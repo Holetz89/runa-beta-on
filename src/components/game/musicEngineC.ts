@@ -3,7 +3,7 @@
 // scheduling com lookahead para evitar picos de CPU e engasgo em mobile/PC.
 // Volume controlável via setVolume(0..1).
 import { isSoundEnabled } from './sound';
-import { TRACKS,VICTORY_FANFARE,type Note,type TrackName } from './musicData';
+import { TRACKS, VICTORY_FANFARE, type Note, type TrackName } from './musicData';
 
 let audioCtx: AudioContext | null = null;
 let masterGain: GainNode | null = null;
@@ -139,6 +139,32 @@ function playNote(
   }
 }
 
+// FIX 0.3 (música adaptativa — Fase 0): notas com `overlap: true` começam
+// JUNTO com a nota anterior (mesmo instante) e NÃO avançam o relógio — mesma
+// semântica do buildEvents do MusicEngineA. Antes o engine C somava a duração
+// de TODAS as notas (overlap incluso) em TODAS as camadas: os 53 acordes
+// `overlap: true` do TRACKS viravam ARPEJOS (notas em sequência, uma após
+// outra) e a duração da camada ficava inflada, alongando o loop.
+// Web Audio aceita inícios exatamente simultâneos — não precisa do epsilon
+// de 0.01s que o Tone.js exige.
+export interface CLaneEvent { note: Note; time: number }
+export function buildLane(notes: Note[]): { events: CLaneEvent[]; duration: number } {
+  const events: CLaneEvent[] = [];
+  let t = 0;
+  let groupStart = 0;
+  for (const note of notes) {
+    if (note.freq > 0) {
+      // overlap: toca na posição da última nota não-overlap (acorde simultâneo)
+      events.push({ note, time: note.overlap ? groupStart : t });
+    }
+    if (!note.overlap) {
+      groupStart = t;
+      t += Math.max(0.001, note.dur);
+    }
+  }
+  return { events, duration: t };
+}
+
 function playTrack(trackName: TrackName) {
   const ctx = getCtx();
   if (!ctx || !masterGain) return;
@@ -146,54 +172,42 @@ function playTrack(trackName: TrackName) {
   const track = TRACKS[trackName];
   if (!track) return;
   const { melody, bass, chords, counterMelody, percussion } = track;
-  const melodyDur = melody.reduce((sum, n) => sum + n.dur, 0);
+  // FIX 0.3: duração da melodia agora EXCLUI a inflação das notas overlap —
+  // é o comprimento real do loop (antes: soma ingênua de todas as durações).
+  const melLane = buildLane(melody);
+  const melodyDur = melLane.duration;
   const playOnce = (offset: number) => {
     const baseT = ctx.currentTime + offset;
     // Melodia: detuning ON, reverb ON (camada principal, merece investimento)
-    let t = baseT;
-    for (const note of melody) { playNote(ctx, note, t, { detune: true, reverb: true }); t += note.dur; }
+    for (const ev of melLane.events) {
+      playNote(ctx, ev.note, baseT + ev.time, { detune: true, reverb: true });
+    }
+    // Camadas de apoio (FIX 0.3: lanes com overlap correto, repetidas até
+    // preencher a duração da melodia — mesma semântica do loop antigo, mas
+    // sem arpejar acordes e sem inflar a duração).
+    const tileLane = (lane: Note[] | undefined, opts: { detune: boolean; reverb: boolean }) => {
+      if (!lane) return;
+      const built = buildLane(lane);
+      if (built.duration <= 0) return;
+      let shift = 0;
+      let guard = 0;
+      while (shift < melodyDur && guard < 1000) {
+        for (const ev of built.events) {
+          if (shift + ev.time >= melodyDur) break;
+          playNote(ctx, ev.note, baseT + shift + ev.time, opts);
+        }
+        shift += built.duration;
+        guard++;
+      }
+    };
     // Baixo: detune OFF, reverb OFF (notas rápidas graves, não precisam de reverb)
-    let bt = baseT;
-    while (bt < baseT + melodyDur) {
-      for (const note of bass) {
-        playNote(ctx, note, bt, { detune: false, reverb: false });
-        bt += note.dur;
-        if (bt >= baseT + melodyDur) break;
-      }
-    }
+    tileLane(bass, { detune: false, reverb: false });
     // Acordes: detune OFF, reverb ON (sustentados, som rico com reverb)
-    if (chords) {
-      let ct = baseT;
-      while (ct < baseT + melodyDur) {
-        for (const note of chords) {
-          playNote(ctx, note, ct, { detune: false, reverb: true });
-          ct += note.dur;
-          if (ct >= baseT + melodyDur) break;
-        }
-      }
-    }
+    tileLane(chords, { detune: false, reverb: true });
     // Contramelodia: detune OFF, reverb ON (segunda voz, reverb dá profundidade)
-    if (counterMelody) {
-      let cmt = baseT;
-      while (cmt < baseT + melodyDur) {
-        for (const note of counterMelody) {
-          playNote(ctx, note, cmt, { detune: false, reverb: true });
-          cmt += note.dur;
-          if (cmt >= baseT + melodyDur) break;
-        }
-      }
-    }
+    tileLane(counterMelody, { detune: false, reverb: true });
     // Percussão: detune OFF, reverb OFF (kick/snare não precisam de reverb, sobrecarregam)
-    if (percussion) {
-      let pt = baseT;
-      while (pt < baseT + melodyDur) {
-        for (const note of percussion) {
-          playNote(ctx, note, pt, { detune: false, reverb: false });
-          pt += note.dur;
-          if (pt >= baseT + melodyDur) break;
-        }
-      }
-    }
+    tileLane(percussion, { detune: false, reverb: false });
   };
   // ===== Scheduler baseado no Web Audio clock (não setInterval) =====
   // Usa requestAnimationFrame para verificar o tempo do AudioContext e agendar

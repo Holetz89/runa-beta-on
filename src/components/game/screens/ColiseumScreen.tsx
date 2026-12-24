@@ -6,8 +6,8 @@ import type { GS } from '../ui';
 import type { ToastType } from '../types';
 import { formatGold } from '../data';
 import { getWeekNumber } from '../quests';
-import { SFX,stopHeartbeatLoop } from '../sound';
-import { getTodayScheduledTournament,isRegistered } from '../coliseumLogic';
+import { SFX, stopHeartbeatLoop } from '../sound';
+import { getTodayScheduledTournament, isRegistered } from '../coliseumLogic';
 
 // ===== Hotspots clicáveis no coliseu =====
 export interface ColiseumHotspot {

@@ -6,9 +6,6 @@
 import type React from 'react';
 import type { GS } from '../ui';
 import type { RunePoint } from '../gameLogic';
-import { EL,ELEMENT_LIST } from '../data';
-import RuneGlyphIcon from '../runas/RuneGlyphIcon';
-import { knownElements } from '../runas/story';
 
 export interface SummonScreenProps {
   screen: string;
@@ -36,7 +33,6 @@ export default function SummonScreen({
   showScreen,
 }: SummonScreenProps) {
   const gs = gsRef.current;
-  const known = knownElements(gs);
 
   // Pity system lendário: barra de progresso "Energia Lendária".
   // Enche a cada invocação sem lendário. Quando cheia (≥50), a próxima
@@ -69,15 +65,6 @@ export default function SummonScreen({
         onPointerUp={onRunePointerUp}
         onPointerLeave={onRunePointerUp}
       ></canvas>
-      <ul className="rr-known-runes" aria-label="Runas que você já conhece">
-        {ELEMENT_LIST.map((el) => (
-          <li key={el}>
-            {known.has(el)
-              ? <><RuneGlyphIcon element={el} size={26} />{EL[el].name}</>
-              : <span className="rr-rune-unknown" aria-label="runa ainda não descoberta">?</span>}
-          </li>
-        ))}
-      </ul>
       <div style={{ width: '100%', maxWidth: 320, marginTop: 8 }}>
         <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 4, marginBottom: 4 }}>
           <i className="fas fa-star" style={{ fontSize: 10, color: pityFull ? '#ffd700' : 'var(--rr-a)' }}></i>

@@ -14,8 +14,9 @@
 // Os efeitos são disparados via pixelEffects.spawn() de qualquer lugar.
 // =============================================================================
 
-import { useEffect,useRef,useState } from 'react';
-import { pixelEffects,type ActiveEffect } from './registry';
+import { useEffect, useRef, useState } from 'react';
+import { pixelEffects, type ActiveEffect } from './registry';
+import { Easing } from './engine';
 
 export function PixelEffectLayer({ enabled, screen }: { enabled: boolean; screen: string }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);

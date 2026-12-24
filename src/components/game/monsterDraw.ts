@@ -1,5 +1,5 @@
-import type { Monster,Enemy,ElementInfo,FusionData,FormIndex,ElementKey } from './types';
-import { EL,EM,FN,EXCL_NAMES,EXCL_PAIRS,FUS_NAMES } from './data';
+import type { Monster, Enemy, ElementInfo, FusionData, FormIndex, ElementKey } from './types';
+import { EL, EM, FN, EXCL_NAMES, EXCL_PAIRS, FUS_NAMES } from './data';
 
 // Utilidade: mistura de cores
 export function bh(c1: string, c2: string, t: number): string {
@@ -111,10 +111,10 @@ export function gFN(m: Monster | Enemy): string {
     const k = a + '_' + b2;
     const exclKey = a + '+' + b2;
     // Só usa nome exclusivo se o par FOR exclusivo de verdade
-    if (EXCL_PAIRS[exclKey]) return EXCL_NAMES[k] || EXCL_NAMES[b2 + '_' + a] || 'Híbrido Exclusivo';
+    if (EXCL_PAIRS[exclKey]) return EXCL_NAMES[k] || EXCL_NAMES[b2 + '_' + a] || 'Hibrido Exclusivo';
     // Par não-exclusivo: usa nome da fusão (fusionData.name) ou nome genérico
     if (m.fusionData) return m.fusionData.name;
-    return 'Híbrido';
+    return 'Hibrido';
   }
   // v0.44.5: híbrido COMUM de forma 2 (progressão, flag false) usa o nome da
   // fusão — não o nome da forma pura do bodyElement (evita um híbrido
@@ -5219,6 +5219,55 @@ export function drawColiseumArena(
   ctx.fill();
 }
 
+export function drawBattleEnv(
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  type: string,
+  t: number,
+): void {
+  const es: Record<string, { s: [string, string, string]; g: [string, string] }> = {
+    meadow: { s: ['#3a6a9a', '#6a9aca', '#90c0e0'], g: ['#4a8a3a', '#3a7a2a'] },
+    volcanic: { s: ['#1a0808', '#4a1515', '#7a2020'], g: ['#3a1a0a', '#2a1005'] },
+    ocean: { s: ['#1a2a4a', '#3a5a8a', '#6a8aba'], g: ['#1a4a6a', '#0a3a5a'] },
+    dark: { s: ['#08080f', '#15152a', '#25254a'], g: ['#15152a', '#0a0a1a'] },
+    sky: { s: ['#2a4a7a', '#5a8aba', '#8ab0e0'], g: ['#4a7a9a', '#3a6a8a'] },
+    desert: { s: ['#5a4a30', '#8a7a50', '#baa070'], g: ['#8a7a40', '#6a6a30'] },
+  };
+  const env = es[type] || es.meadow;
+  const sg = ctx.createLinearGradient(0, 0, 0, h * 0.6);
+  sg.addColorStop(0, env.s[0]);
+  sg.addColorStop(0.5, env.s[1]);
+  sg.addColorStop(1, env.s[2]);
+  ctx.fillStyle = sg;
+  ctx.fillRect(0, 0, w, h * 0.6);
+  const gg = ctx.createLinearGradient(0, h * 0.55, 0, h);
+  gg.addColorStop(0, env.g[0]);
+  gg.addColorStop(1, env.g[1]);
+  ctx.fillStyle = gg;
+  ctx.fillRect(0, h * 0.55, w, h * 0.45);
+  if (type === 'volcanic') {
+    for (let i = 0; i < 3; i++) {
+      ctx.beginPath();
+      const vx = w * (0.2 + i * 0.3);
+      const vy = h * 0.5;
+      ctx.moveTo(vx - 20, vy);
+      ctx.lineTo(vx, vy - 30 - Math.sin(t * 2 + i) * 5);
+      ctx.lineTo(vx + 20, vy);
+      ctx.fillStyle = 'rgba(255,80,0,' + (0.3 + Math.sin(t * 3 + i) * 0.2) + ')';
+      ctx.fill();
+    }
+  }
+  if (type === 'dark') {
+    ctx.fillStyle = 'rgba(100,50,150,' + (0.1 + Math.sin(t) * 0.05) + ')';
+    for (let i = 0; i < 5; i++) {
+      ctx.beginPath();
+      ctx.arc(Math.sin(t * 0.5 + i * 2) * w * 0.3 + w * 0.5, Math.cos(t * 0.3 + i * 3) * h * 0.2 + h * 0.3, 30 + Math.sin(t + i) * 10, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+}
+
 // Galeria: lista todas as chaves de forma possíveis para a galeria
 // Inclui formas base (24) + formas exclusivas de fusão (5 pares opostos) + formas híbridas (15 pares)
 export interface GalleryForm {
@@ -5261,7 +5310,7 @@ export function getAllFormKeys(): GalleryForm[] {
     const [e1raw, e2raw] = pair.split('+') as [ElementKey, ElementKey];
     const [e1, e2] = [e1raw, e2raw].sort() as [ElementKey, ElementKey];
     const key = 'fx_' + e1 + '_' + e2;
-    const label = EXCL_NAMES[e1 + '_' + e2] || EXCL_NAMES[e2 + '_' + e1] || 'Híbrido Exclusivo';
+    const label = EXCL_NAMES[e1 + '_' + e2] || EXCL_NAMES[e2 + '_' + e1] || 'Hibrido Exclusivo';
     result.push({ key, element: e1, form: 2, label, bodyElement: e1, colorElement: e2, isFusion: true, isExclusive: true });
   }
   return result;

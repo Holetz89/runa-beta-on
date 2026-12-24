@@ -1,40 +1,40 @@
-import { NextRequest,NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
-import { verifyToken,extractToken } from '@/lib/auth';
-import { GUILD_RANKS } from '@/components/game/guild';
+import { verifyToken, extractToken } from '@/lib/auth';
+import { GUILD_RANKS, getRankForPR } from '@/components/game/guild';
 import type { PvpMonsterSnapshot } from '@/lib/pvpBattleResolver';
 
 export const runtime = 'nodejs';
 
 // GET /api/pvp/preview?code=XXXXXX — dados da sessão para pré-visualização
-// Retorna: { code, hostName, hostRankName, hostRankColor, hostRankIdx, monster, wager }
-// NÃO entra na sessão — apenas consulta.
+// Retorna: { code, hostName, hostRankName, hostRankColor, hostRankIdx, monster }
+// NÃO entra na sessão — apenas consulta. (v0.46: sem wager — fim da aposta)
 export async function GET(req: NextRequest) {
   try {
     const token = extractToken(req);
     if (!token) {
-      return NextResponse.json({ error: 'Não autenticado.' }, { status: 401 });
+      return NextResponse.json({ error: 'Nao autenticado.' }, { status: 401 });
     }
     const payload = verifyToken(token);
     if (!payload) {
-      return NextResponse.json({ error: 'Token inválido ou expirado.' }, { status: 401 });
+      return NextResponse.json({ error: 'Token invalido ou expirado.' }, { status: 401 });
     }
 
     const { searchParams } = new URL(req.url);
     const code = searchParams.get('code');
     if (!code) {
-      return NextResponse.json({ error: 'Código não fornecido.' }, { status: 400 });
+      return NextResponse.json({ error: 'Codigo nao fornecido.' }, { status: 400 });
     }
 
     const battle = await db.pvpBattle.findUnique({ where: { code: code.toUpperCase() } });
     if (!battle) {
-      return NextResponse.json({ error: 'Sessão não encontrada.' }, { status: 404 });
+      return NextResponse.json({ error: 'Sessao nao encontrada.' }, { status: 404 });
     }
     if (battle.status !== 'waiting') {
-      return NextResponse.json({ error: 'Sessão não está mais aguardando oponente.' }, { status: 400 });
+      return NextResponse.json({ error: 'Sessao nao esta mais aguardando oponente.' }, { status: 400 });
     }
     if (battle.playerAId === payload.userId) {
-      return NextResponse.json({ error: 'Você não pode entrar na própria sessão.' }, { status: 400 });
+      return NextResponse.json({ error: 'Voce nao pode entrar na propria sessao.' }, { status: 400 });
     }
 
     // Rank do host (estimado pelo save online — se disponível, usa PR salvo)
@@ -65,7 +65,6 @@ export async function GET(req: NextRequest) {
       hostRankColor: hostRank.color,
       hostRankIdx,
       monster,
-      wager: battle.wager,
     });
   } catch (e: any) {
     console.error('PvP preview error:', e);

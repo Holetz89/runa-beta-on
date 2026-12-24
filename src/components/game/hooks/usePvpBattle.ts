@@ -8,10 +8,11 @@
 //   - Polling de estado a cada 2.5s (quando não é meu turno)
 //   - Envio de ações (attack/magic/skill/defend/flee) via API
 //   - Detecção de fim de batalha (KO/flee/timeout)
-//   - Aplicação de aposta no save local
+//   - v0.46: sem aposta — o recorde (vitórias/derrotas) é POR MONSTRO e é
+//     aplicado pelo RunaRancher ao fim da sessão.
 // =============================================================================
 
-import { useState,useEffect,useRef,useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { authFetch } from '@/lib/auth-context';
 import { createPvpSkillDefs } from '../pvpSkillDefs';
 import type {
@@ -27,7 +28,6 @@ export interface PvpSession {
   state: PvpBattleState | null;
   isMyTurn: boolean;
   opponentName: string | null;
-  wager: number;
   status: 'waiting' | 'active' | 'finished';
   winner: 'A' | 'B' | null;
   endReason: string | null;
@@ -36,7 +36,6 @@ export interface PvpSession {
 export interface PvpLobbySession {
   code: string;
   hostName: string;
-  wager: number;
   createdAt: string;
 }
 
@@ -46,7 +45,7 @@ export interface UsePvpBattleResult {
   error: string | null;
   lobby: PvpLobbySession[];
   fetchLobby: () => Promise<void>;
-  createSession: (monster: PvpMonsterSnapshot, skillDefs: Record<string, PvpSkillDef>, wager: number) => Promise<{ ok: boolean; error?: string }>;
+  createSession: (monster: PvpMonsterSnapshot, skillDefs: Record<string, PvpSkillDef>) => Promise<{ ok: boolean; error?: string }>;
   joinSession: (code: string, monster: PvpMonsterSnapshot) => Promise<{ ok: boolean; error?: string }>;
   sendAction: (action: PvpAction) => Promise<{ ok: boolean; error?: string }>;
   cancelSession: () => Promise<{ ok: boolean; error?: string }>;
@@ -65,7 +64,6 @@ export interface PvpResumeInfo {
   code: string;
   status: 'waiting' | 'active';
   isHost: boolean;
-  wager: number;
   opponentName: string | null;
 }
 
@@ -137,11 +135,10 @@ export function usePvpBattle(): UsePvpBattleResult {
             winner: data.winner,
             endReason: data.endReason,
             opponentName: data.opponentName ?? prev.opponentName,
-            wager: data.wager ?? prev.wager,
           };
         });
         // Batalha terminou: para o polling e libera o slot. A session FICA com o
-        // resultado (finished/winner) para o efeito de aposta do RunaRancher —
+        // resultado (finished/winner) para o efeito de recorde do RunaRancher —
         // a próxima create/join a sobrescreve.
         if (data.status === 'finished') {
           scheduleNext = false;
@@ -218,7 +215,6 @@ export function usePvpBattle(): UsePvpBattleResult {
         state: null, // preenchido pelo primeiro poll
         isMyTurn: false,
         opponentName: s.opponentName ?? null,
-        wager: s.wager ?? 0,
         status: s.status,
         winner: null,
         endReason: null,
@@ -230,7 +226,6 @@ export function usePvpBattle(): UsePvpBattleResult {
         code: s.code,
         status: s.status,
         isHost: s.isHost,
-        wager: s.wager ?? 0,
         opponentName: s.opponentName ?? null,
       };
     } catch {
@@ -243,7 +238,6 @@ export function usePvpBattle(): UsePvpBattleResult {
   const createSession = useCallback(async (
     monster: PvpMonsterSnapshot,
     skillDefs: Record<string, PvpSkillDef>,
-    wager: number,
   ): Promise<{ ok: boolean; error?: string }> => {
     setLoading(true);
     setError(null);
@@ -251,11 +245,11 @@ export function usePvpBattle(): UsePvpBattleResult {
       const res = await authFetch('/api/pvp/create', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ monster, skillDefs, wager }),
+        body: JSON.stringify({ monster, skillDefs }),
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error || 'Erro ao criar sessão.');
+        setError(data.error || 'Erro ao criar sessao.');
         return { ok: false, error: data.error };
       }
       sessionCodeRef.current = data.code;
@@ -267,7 +261,6 @@ export function usePvpBattle(): UsePvpBattleResult {
         state: null,
         isMyTurn: false,
         opponentName: null,
-        wager,
         status: 'waiting',
         winner: null,
         endReason: null,
@@ -276,8 +269,8 @@ export function usePvpBattle(): UsePvpBattleResult {
       kickPolling(2500);
       return { ok: true };
     } catch (e: any) {
-      setError('Erro de conexão.');
-      return { ok: false, error: 'Erro de conexão.' };
+      setError('Erro de conexao.');
+      return { ok: false, error: 'Erro de conexao.' };
     } finally {
       setLoading(false);
     }
@@ -302,7 +295,7 @@ export function usePvpBattle(): UsePvpBattleResult {
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error || 'Erro ao entrar na sessão.');
+        setError(data.error || 'Erro ao entrar na sessao.');
         return { ok: false, error: data.error };
       }
       sessionCodeRef.current = code.toUpperCase();
@@ -313,7 +306,6 @@ export function usePvpBattle(): UsePvpBattleResult {
         state: data.battleState,
         isMyTurn: data.battleState?.turn === 'B',
         opponentName: null, // será preenchido pelo poll
-        wager: data.wager || 0,
         status: 'active',
         winner: null,
         endReason: null,
@@ -322,8 +314,8 @@ export function usePvpBattle(): UsePvpBattleResult {
       kickPolling(2500);
       return { ok: true };
     } catch (e: any) {
-      setError('Erro de conexão.');
-      return { ok: false, error: 'Erro de conexão.' };
+      setError('Erro de conexao.');
+      return { ok: false, error: 'Erro de conexao.' };
     } finally {
       setLoading(false);
     }
@@ -334,7 +326,7 @@ export function usePvpBattle(): UsePvpBattleResult {
     action: PvpAction,
   ): Promise<{ ok: boolean; error?: string }> => {
     if (!sessionCodeRef.current) {
-      return { ok: false, error: 'Nenhuma sessão ativa.' };
+      return { ok: false, error: 'Nenhuma sessao ativa.' };
     }
     try {
       const res = await authFetch('/api/pvp/action', {
@@ -344,7 +336,7 @@ export function usePvpBattle(): UsePvpBattleResult {
       });
       const data = await res.json();
       if (!res.ok || !data.ok) {
-        return { ok: false, error: data.error || 'Erro ao enviar ação.' };
+        return { ok: false, error: data.error || 'Erro ao enviar acao.' };
       }
       // Atualiza estado local imediatamente
       setSession((prev) => prev ? {
@@ -365,7 +357,7 @@ export function usePvpBattle(): UsePvpBattleResult {
       }
       return { ok: true };
     } catch (e: any) {
-      return { ok: false, error: 'Erro de conexão.' };
+      return { ok: false, error: 'Erro de conexao.' };
     }
   }, []);
 
@@ -392,7 +384,7 @@ export function usePvpBattle(): UsePvpBattleResult {
       clearSession();
       return { ok: true };
     } catch (e: any) {
-      return { ok: false, error: 'Erro de conexão.' };
+      return { ok: false, error: 'Erro de conexao.' };
     }
   }, [clearSession]);
 

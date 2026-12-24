@@ -10,22 +10,30 @@
 //   1. Calendário — eventos dos próximos 28 dias (regionais + grandes)
 //   2. Inscrições — torneios com inscrições abertas + botão inscrever
 //   3. Torneio — bracket do torneio ativo (se houver)
-//   4. Amistoso — duelos 1x1 com aposta (Etapa 2.1)
+//   4. Amistoso — duelos 1x1 (Etapa 2.1; v0.46: sem aposta, recorde por monstro)
 // =============================================================================
 
-import { useState,useEffect } from 'react';
-import type { Monster,TournamentType,ScheduledTournament } from './types';
+import { useState, useEffect, useRef } from 'react';
+import type { InventoryState, Monster, TournamentType, ScheduledTournament } from './types';
 import {
-  TOURNAMENT_DEFS,getMonsterTier,
+  TOURNAMENT_DEFS,
+  MONSTER_TIERS,
+  getMonsterTier,
   getMonsterStatPoints,
   getTournamentRewards,
   getTitleRoundCount,
   getRoundName,
   getRoundFullName,
-  getRoundLetter
+  getRoundLetter,
+  type TournamentReward,
 } from './coliseum';
 import {
-  getCalendar,registerForTournament,getActiveTournamentForToday,
+  getColiseum,
+  getCalendar,
+  canRegister,
+  registerForTournament,
+  isRegistered,
+  getActiveTournamentForToday,
   getTodayScheduledTournament,
   getPlayerNextMatch,
   forfeitTournament,
@@ -34,20 +42,20 @@ import {
   finalizeTournamentAfterSpectating,
   claimPendingReward,
   applyTournamentEnergyDrink,
-  generateSpectatorBracket
+  generateSpectatorBracket,
 } from './coliseumLogic';
 import { getItemDef } from './itemsData';
-import { formatGold,EL } from './data';
+import { EL } from './data';
 import { SFX } from './sound';
 import { pixelEffects } from './pixelEffects';
-import { SEASONS,getSeasonIndex,getYear } from './calendar';
-import { GUILD_RANKS,getRankForPR } from './guild';
+import { SEASONS, getSeasonIndex, getYear } from './calendar';
+import { GUILD_RANKS, getRankForPR } from './guild';
 import { getTournamentCalendar } from './coliseum';
 import type { UsePvpBattleResult } from './hooks/usePvpBattle';
-import { authFetch,useAuth } from '@/lib/auth-context';
+import { authFetch, useAuth } from '@/lib/auth-context';
 // v0.45: skillDefs PvP centralizadas em pvpSkillDefs.ts (fix PVP "Skill invalida.")
 import { createPvpSkillDefs } from './pvpSkillDefs';
-import { monsterToPvpSnapshot,type PvpMonsterSnapshot } from '@/lib/pvpBattleResolver';
+import { monsterToPvpSnapshot, type PvpMonsterSnapshot } from '@/lib/pvpBattleResolver';
 
 // ===== v0.44.7: PADRÃO VISUAL DE BOTÕES DE COMPRA (referência: loja da cidade) =====
 // Botão de inscrição do torneio segue a MOEDA: ouro = outline da loja; tokens =
@@ -317,22 +325,22 @@ function ColiseumTutorialModal({ step, onNext, onSkip }: {
     {
       icon: 'fa-landmark',
       title: 'Bem-vindo ao Coliseu!',
-      text: 'Aqui você participa de torneios de combate entre rancheiros. Inscreva-se com antecedência, lute no dia do evento e ganhe ouro, tokens e itens. Torneios especiais podem promover seu rank na guilda!',
+      text: 'Aqui voce participa de torneios de combate entre rancheiros. Inscreva-se com antecedencia, lute no dia do evento e ganhe ouro, tokens e itens. Torneios especiais podem promover seu rank na guilda!',
     },
     {
       icon: 'fa-calendar-days',
-      title: 'Calendário — Próximos Eventos',
-      text: 'Veja os torneios dos próximos 28 dias. Clique em um torneio para ver detalhes (recompensas, custo, categoria) e se inscrever. Inscrições abrem 1 semana antes do evento.',
+      title: 'Calendario — Proximos Eventos',
+      text: 'Veja os torneios dos proximos 28 dias. Clique em um torneio para ver detalhes (recompensas, custo, categoria) e se inscrever. Inscricoes abrem 1 semana antes do evento.',
     },
     {
       icon: 'fa-clipboard-list',
       title: 'Torneios Inscritos e Recompensas',
-      text: 'A aba "Torneios Inscritos" mostra onde você já está inscrito. Após um torneio terminar, suas recompensas ficam pendentes — resgate-as na aba "Resultados" (até 7 dias após o evento).',
+      text: 'A aba "Torneios Inscritos" mostra onde voce ja esta inscrito. Apos um torneio terminar, suas recompensas ficam pendentes — resgate-as na aba "Resultados" (ate 7 dias apos o evento).',
     },
     {
       icon: 'fa-trophy',
-      title: 'Categorias e Bebida Energética',
-      text: 'Torneios são limitados por categoria: Regional (Bronze-Prata), Grande (até Ouro), Ascensão (até Platina) e Campeões (Diamante). Batalhas do torneio não custam energia inicial, e você pode usar uma bebida energética (+40 energia) uma vez por torneio.',
+      title: 'Categorias e Bebida Energetica',
+      text: 'Torneios sao limitados por categoria: Regional (Bronze-Prata), Grande (ate Ouro), Ascensao (ate Platina) e Campeoes (Diamante). Batalhas do torneio nao custam energia inicial, e voce pode usar uma bebida energetica (+40 energia) uma vez por torneio.',
     },
   ];
   const current = steps[step] || steps[0];
@@ -389,7 +397,7 @@ function ColiseumTutorialModal({ step, onNext, onSkip }: {
             {isLast ? (
               <><i className="fas fa-check mr-1"></i>Entendi!</>
             ) : (
-              <><i className="fas fa-arrow-right mr-1"></i>Próximo</>
+              <><i className="fas fa-arrow-right mr-1"></i>Proximo</>
             )}
           </button>
         </div>
@@ -872,15 +880,151 @@ function RegistrationPanel({ openRegs, onRegister, gs }: {
 // TournamentPanel — bracket do torneio ativo
 // =============================================================================
 
+function TournamentPanel({ activeTournament, playerNextMatch, monster, onStartBattle, onForfeit, gs }: {
+  activeTournament: any;
+  playerNextMatch: any;
+  monster: Monster | null;
+  onStartBattle: () => void;
+  onForfeit: () => void;
+  gs: any;
+}) {
+  const bracket = activeTournament.bracket;
+  const def = TOURNAMENT_DEFS[activeTournament.type as TournamentType];
+  return (
+    <div>
+      <div className="text-sm font-semibold mb-2" style={{ color: def.color }}>
+        <i className={`fas ${def.icon} mr-2`}></i>
+        {def.name} — Dia {activeTournament.eventDay}
+      </div>
+
+      {/* Próxima batalha */}
+      {playerNextMatch && monster && (
+        <div
+          className="rr-card mb-3"
+          style={{ padding: 14, borderColor: '#ff6b35', background: 'rgba(255,107,53,0.05)' }}
+        >
+          <div className="text-xs uppercase tracking-widest mb-2" style={{ color: '#ff6b35' }}>
+            Próxima Batalha — {getRoundFullName(playerNextMatch.round, bracket.participants)}
+          </div>
+          <div className="flex items-center justify-center gap-4">
+            {/* Player */}
+            <div className="text-center">
+              <div
+                style={{
+                  width: 50, height: 50, borderRadius: 6,
+                  background: `${EL[monster.element].color}25`,
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  border: `2px solid ${EL[monster.element].color}`,
+                  margin: '0 auto',
+                }}
+              >
+                <i className={`fas ${EL[monster.element].icon} text-xl`} style={{ color: EL[monster.element].color }}></i>
+              </div>
+              <div className="text-sm font-bold mt-1" style={{ color: '#fff' }}>{monster.name}</div>
+              <div className="text-xs" style={{ color: getMonsterTier(monster).color }}>
+                {getMonsterTier(monster).emoji} {getMonsterTier(monster).name}
+              </div>
+            </div>
+            {/* VS */}
+            <div className="text-2xl font-bold" style={{ color: '#ff6b35' }}>VS</div>
+            {/* Opponent */}
+            <div className="text-center">
+              <div
+                style={{
+                  width: 50, height: 50, borderRadius: 6,
+                  background: `${EL[playerNextMatch.elementA || playerNextMatch.elementB]?.color || '#888'}25`,
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  border: `2px solid ${EL[playerNextMatch.elementA || playerNextMatch.elementB]?.color || '#888'}`,
+                  margin: '0 auto',
+                }}
+              >
+                <i className={`fas ${EL[playerNextMatch.elementA || playerNextMatch.elementB]?.icon || 'fa-question'}`} style={{ color: EL[playerNextMatch.elementA || playerNextMatch.elementB]?.color || '#888' }}></i>
+              </div>
+              <div className="text-sm font-bold mt-1" style={{ color: '#fff' }}>
+                {playerNextMatch.nameA === monster.name ? playerNextMatch.nameB : playerNextMatch.nameA}
+              </div>
+              <div className="text-xs" style={{ color: MONSTER_TIERS.find((t) => t.id === (playerNextMatch.tierA || playerNextMatch.tierB))?.color }}>
+                {MONSTER_TIERS.find((t) => t.id === (playerNextMatch.tierA || playerNextMatch.tierB))?.emoji} {MONSTER_TIERS.find((t) => t.id === (playerNextMatch.tierA || playerNextMatch.tierB))?.name}
+              </div>
+            </div>
+          </div>
+          <button
+            className="rr-btn w-full mt-3"
+            onClick={onStartBattle}
+            style={{ background: 'linear-gradient(135deg, #a83015, #7a1f0c)', borderColor: '#ff6b35', color: '#fff', textShadow: '0 1px 3px rgba(0,0,0,.8)' }}
+          >
+            <i className="fas fa-swords mr-2"></i>LUTAR
+          </button>
+          <button className="rr-btn rr-btn-sm rr-btn-danger w-full mt-1" onClick={onForfeit}>
+            <i className="fas fa-flag mr-1"></i>Desistir
+          </button>
+        </div>
+      )}
+
+      {/* Bracket visual */}
+      <div className="text-xs font-semibold mb-2" style={{ color: 'var(--rr-al)' }}>Chave do Torneio</div>
+      <div className="flex gap-3 overflow-x-auto" style={{ paddingBottom: 8 }}>
+        {bracketRoundIds(bracket.participants).map((round) => {
+          const roundMatches = bracket.matches.filter((m: any) => m.round === round);
+          // v0.44.7: sem matches da bronze (saves antigos) → não renderiza coluna vazia
+          if (roundMatches.length === 0) return null;
+          const roundName = getRoundName(round, bracket.participants);
+          return (
+            <div key={round} className="flex flex-col gap-2" style={{ minWidth: 120 }}>
+              <div className="text-xs font-bold text-center" style={{ color: '#daa520' }}>{roundName}</div>
+              {roundMatches.map((match: any, i: number) => (
+                <div
+                  key={i}
+                  className="rr-card"
+                  style={{
+                    padding: 6,
+                    borderColor: match.isPlayerMatch ? '#ff6b35' : 'var(--rr-br)',
+                    background: match.isPlayerMatch ? 'rgba(255,107,53,0.08)' : 'transparent',
+                    opacity: match.played || (match.nameA && match.nameB) ? 1 : 0.4,
+                  }}
+                >
+                  <div className="flex items-center justify-between text-xs">
+                    <span style={{ color: match.winner === match.participantA ? '#2ecc71' : 'var(--rr-m)' }}>
+                      {match.nameA || 'TBD'}
+                    </span>
+                    {match.played && <i className="fas fa-check" style={{ color: '#2ecc71', fontSize: 9 }}></i>}
+                  </div>
+                  <div className="flex items-center justify-between text-xs mt-0.5">
+                    <span style={{ color: match.winner === match.participantB ? '#2ecc71' : 'var(--rr-m)' }}>
+                      {match.nameB || 'TBD'}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Recompensas por colocação — v0.44.8: agora com os ícones de moedas via
+          RewardRow (mesmo padrão do modal de detalhes), incluindo PR e itens. */}
+      <div className="mt-3 text-xs" style={{ color: 'var(--rr-m)' }}>
+        <b style={{ color: '#daa520' }}>Recompensas:</b>
+        <div className="flex flex-col gap-1 mt-1">
+          {[1, 2, 3].map((p) => (
+            <RewardRow key={p} placement={p} rewards={getTournamentRewards(activeTournament.type, p)} />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // =============================================================================
 // FriendlyPanel — Amistosos (Etapa 2.1)
 // =============================================================================
 // v0.42: O hook PvP (usePvpBattle) vem via PROPS do RunaRancher — instância única,
 //   fonte única de verdade. A detecção de "oponente entrou" (início da batalha) e
-//   a aplicação da aposta/estatísticas AGORA ACONTECEM NO RunaRancher (efeitos de
+//   a aplicação do recorde POR MONSTRO AGORA ACONTECEM NO RunaRancher (efeitos de
 //   nível raiz), corrigindo:
-//     - a aposta nunca era aplicada (o painel desmonta quando a batalha começa)
+//     - o recorde nunca era aplicado (o painel desmonta quando a batalha começa)
 //     - a sessão se perdia ao fechar o modal / no refresh da página
+// v0.46: sem aposta — só vitórias/derrotas do MONSTRO ATIVO.
 // =============================================================================
 
 function FriendlyPanel({ gs, monster, onMutate, addToast, pvp }: {
@@ -891,7 +1035,6 @@ function FriendlyPanel({ gs, monster, onMutate, addToast, pvp }: {
   pvp?: UsePvpBattleResult;
 }) {
   const [joinSessionId, setJoinSessionId] = useState<string>('');
-  const [wagerGold, setWagerGold] = useState<number>(0);
   const [authWarning, setAuthWarning] = useState<boolean>(false);
 
   // v0.42: estado de autenticação via CONTEXTO (AuthProvider do layout) — reativo
@@ -915,7 +1058,6 @@ function FriendlyPanel({ gs, monster, onMutate, addToast, pvp }: {
     hostRank: string;
     hostRankColor: string;
     hostMonster: PvpMonsterSnapshot;
-    wager: number;
     rankDiff: boolean;
   } | null>(null);
 
@@ -938,11 +1080,10 @@ function FriendlyPanel({ gs, monster, onMutate, addToast, pvp }: {
   const handleCreateSession = async () => {
     if (!monster) { addToast('Você precisa de um monstro ativo.', 'danger'); return; }
     if (!isAuthed) { setAuthWarning(true); addToast('Conecte sua conta para jogar online.', 'danger'); return; }
-    if (gs.gold < wagerGold) { addToast('Ouro insuficiente para a aposta.', 'danger'); return; }
     const snapshot = createMonsterSnapshot(monster);
     // v0.45: defs compartilhadas — incluem a Ultimate Instável (unstableSkill)
     const skillDefs = createPvpSkillDefs(monster);
-    const result = await pvp.createSession(snapshot, skillDefs, wagerGold);
+    const result = await pvp.createSession(snapshot, skillDefs);
     if (result.ok) {
       addToast(`Sessão criada: ${pvp.session?.code}. Compartilhe com seu oponente!`, 'gold');
       SFX.achievement();
@@ -974,7 +1115,6 @@ function FriendlyPanel({ gs, monster, onMutate, addToast, pvp }: {
         hostRank: data.hostRankName,
         hostRankColor: data.hostRankColor,
         hostMonster: data.monster,
-        wager: data.wager || 0,
         rankDiff,
       });
     } catch (e) {
@@ -1081,7 +1221,6 @@ function FriendlyPanel({ gs, monster, onMutate, addToast, pvp }: {
               : s.winner === (s.isHost ? 'A' : 'B') ? 'Você venceu!' : 'Você perdeu.')}
           </div>
           {s.opponentName && <div className="text-xs mt-1" style={{ color: 'var(--rr-m)' }}>vs {s.opponentName}</div>}
-          {s.wager > 0 && <div className="text-xs mt-1" style={{ color: '#daa520' }}><i className="fas fa-coins mr-1"></i>Aposta: {s.wager}g</div>}
         </div>
 
         {isWaiting && (
@@ -1090,7 +1229,7 @@ function FriendlyPanel({ gs, monster, onMutate, addToast, pvp }: {
             <div className="text-xs" style={{ color: 'var(--rr-m)' }}>
               Compartilhe o código acima com seu oponente.
             </div>
-            <div className="text-xs mt-1" style={{ color: 'var(--rr-m)' }}>
+            <div className="text-xs mt-1" style={{ color: 'var(--rr-br)' }}>
               A batalha começa automaticamente quando ele entrar.
             </div>
           </div>
@@ -1152,21 +1291,8 @@ function FriendlyPanel({ gs, monster, onMutate, addToast, pvp }: {
         );
       })()}
 
-      {/* v0.40.6: Aposta + Criar/Entrar lado a lado */}
+      {/* v0.46: Criar/Entrar (sem aposta — o card mantém o padrão visual do painel) */}
       <div className="rr-card mb-3" style={{ padding: 12, borderColor: '#daa520' }}>
-        <div className="flex items-center gap-2 mb-3">
-          <span className="text-sm font-semibold" style={{ color: '#daa520' }}>
-            <i className="fas fa-coins mr-1"></i>Aposta:
-          </span>
-          <button className="rr-btn rr-btn-sm" style={{ padding: '2px 8px' }} onClick={() => setWagerGold(Math.max(0, wagerGold - 50))}>
-            <i className="fas fa-minus"></i>
-          </button>
-          <span className="text-lg font-bold" style={{ color: '#daa520', minWidth: 50, textAlign: 'center' }}>{wagerGold}</span>
-          <button className="rr-btn rr-btn-sm" style={{ padding: '2px 8px' }} onClick={() => setWagerGold(Math.min(gs.gold, wagerGold + 50))}>
-            <i className="fas fa-plus"></i>
-          </button>
-          <span className="text-xs ml-1" style={{ color: 'var(--rr-m)' }}>({formatGold(gs.gold)}g)</span>
-        </div>
         <div className="grid grid-cols-2 gap-2">
           {/* Criar sessão */}
           <button
@@ -1234,12 +1360,11 @@ function FriendlyPanel({ gs, monster, onMutate, addToast, pvp }: {
                 title={`Entrar na sessão de ${s.hostName}`}
               >
                 <span style={{ color: '#fff' }}>{s.hostName}</span>
-                <span style={{ color: '#daa520' }}>{s.wager}g</span>
                 <span style={{ color: '#5dade2', letterSpacing: 2 }}>{s.code}</span>
               </button>
             ))}
           </div>
-          <div className="text-xs mt-1 text-center" style={{ color: 'var(--rr-m)' }}>
+          <div className="text-xs mt-1 text-center" style={{ color: 'var(--rr-br)' }}>
             Clique em uma sessão para preencher o ID, depois clique em Conectar.
           </div>
         </div>
@@ -1253,13 +1378,23 @@ function FriendlyPanel({ gs, monster, onMutate, addToast, pvp }: {
         </div>
       )}
 
-      {/* Estatísticas de amistosos */}
-      <div className="grid grid-cols-4 gap-2 mt-3">
-        <StatBox label="Vitórias" value={gs.coliseum?.friendlyStats?.wins || 0} color="#2ecc71" icon="fa-trophy" />
-        <StatBox label="Derrotas" value={gs.coliseum?.friendlyStats?.losses || 0} color="#e74c3c" icon="fa-skull" />
-        <StatBox label="Apostado" value={gs.coliseum?.friendlyStats?.goldWagered || 0} color="#daa520" icon="fa-coins" />
-        <StatBox label="Ganho" value={gs.coliseum?.friendlyStats?.goldWon || 0} color="#2ecc71" icon="fa-coins" />
-      </div>
+      {/* v0.46: Recorde de amistosos POR MONSTRO (o monstro ativo carrega o próprio
+          histórico — substitui as estatísticas globais + aposta removidas) */}
+      {monster ? (
+        <div>
+          <div className="text-xs font-semibold mb-1 mt-3" style={{ color: '#daa520' }}>
+            <i className="fas fa-scroll mr-1"></i>Recorde de {monster.name}:
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <StatBox label="Vitórias" value={monster.pvpWins || 0} color="#2ecc71" icon="fa-trophy" />
+            <StatBox label="Derrotas" value={monster.pvpLosses || 0} color="#e74c3c" icon="fa-skull" />
+          </div>
+        </div>
+      ) : (
+        <div className="text-xs mt-3" style={{ color: 'var(--rr-m)' }}>
+          <i className="fas fa-paw mr-1"></i>Sem monstro ativo — invoque um monstro para duelar.
+        </div>
+      )}
 
       {/* v0.40.8: Modal de confirmação com dados do inimigo + aviso de rank */}
       {previewSession && (() => {
@@ -1308,15 +1443,6 @@ function FriendlyPanel({ gs, monster, onMutate, addToast, pvp }: {
                     )}
                   </div>
                 </div>
-                {/* Aposta */}
-                {previewSession.wager > 0 && (
-                  <div className="rr-card mb-3" style={{ padding: 8, borderColor: '#daa520' }}>
-                    <div className="text-xs" style={{ color: '#daa520' }}>
-                      <i className="fas fa-coins mr-1"></i>
-                      Aposta: <b>{previewSession.wager}g</b> (perdedor paga ao vencedor)
-                    </div>
-                  </div>
-                )}
                 {/* Código */}
                 <div className="text-xs mb-3 text-center" style={{ color: 'var(--rr-m)' }}>
                   Sessão: <b style={{ letterSpacing: 2 }}>{previewSession.code}</b>
@@ -1550,14 +1676,14 @@ export function TournamentLiveModal({ gsRef, onMutate, onStartNextBattle, onOpen
                             }}>
                               <div className="flex items-center justify-between gap-1">
                                 <span style={{ color: match.played && match.winner === match.participantA ? '#2ecc71' : 'var(--rr-m)', fontWeight: isPlayerA ? 700 : 400, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                  {match.nameA || 'A definir'} {isPlayerA && '👤'}
+                                  {match.nameA || 'TBD'} {isPlayerA && '👤'}
                                 </span>
                                 {match.played && match.winner === match.participantA && <i className="fas fa-check" style={{ color: '#2ecc71', fontSize: 8, flexShrink: 0 }}></i>}
                               </div>
                               <div style={{ height: 1, background: 'rgba(90,74,42,0.3)', margin: '3px 0' }} />
                               <div className="flex items-center justify-between gap-1">
                                 <span style={{ color: match.played && match.winner === match.participantB ? '#2ecc71' : 'var(--rr-m)', fontWeight: isPlayerB ? 700 : 400, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                  {match.nameB || 'A definir'} {isPlayerB && '👤'}
+                                  {match.nameB || 'TBD'} {isPlayerB && '👤'}
                                 </span>
                                 {match.played && match.winner === match.participantB && <i className="fas fa-check" style={{ color: '#2ecc71', fontSize: 8, flexShrink: 0 }}></i>}
                               </div>
@@ -1577,7 +1703,7 @@ export function TournamentLiveModal({ gsRef, onMutate, onStartNextBattle, onOpen
                   {(() => {
                     const finalMatch = bracket.matches.find((m: any) => m.round === getTitleRoundCount(bracket.participants) - 1);
                     if (!finalMatch?.played) {
-                      return <div className="rr-card" style={{ padding: 8, textAlign: 'center', opacity: 0.3 }}><i className="fas fa-trophy" style={{ color: '#daa520', fontSize: 16 }}></i><div style={{ fontSize: 9, color: 'var(--rr-m)' }}>A definir</div></div>;
+                      return <div className="rr-card" style={{ padding: 8, textAlign: 'center', opacity: 0.3 }}><i className="fas fa-trophy" style={{ color: '#daa520', fontSize: 16 }}></i><div style={{ fontSize: 9, color: 'var(--rr-m)' }}>TBD</div></div>;
                     }
                     const winnerName = finalMatch.winner === finalMatch.participantA ? finalMatch.nameA : finalMatch.nameB;
                     const isPlayer = winnerName === gs.monster?.name;
@@ -1593,7 +1719,7 @@ export function TournamentLiveModal({ gsRef, onMutate, onStartNextBattle, onOpen
             const participants = activeTournament.participants || [];
             if (participants.length === 0) return null;
             // Calcula V/X de cada participante por rodada
-            const standings = participants.filter((p: any) => !p.isBye).map((p: any, pIdx: number) => {
+            const standings = participants.map((p: any, pIdx: number) => {
               const actualIdx = participants.findIndex((pp: any) => pp.name === p.name);
               const perRound: ('V' | 'X' | null)[] = [];
               let wins = 0;
@@ -1778,7 +1904,7 @@ export function TournamentLiveModal({ gsRef, onMutate, onStartNextBattle, onOpen
               onClick={onStartNextBattle}
               style={{ background: 'linear-gradient(135deg, #daa520, #b8860b)', borderColor: '#daa520' }}
             >
-              <i className="fas fa-hand-fist mr-2"></i>{nextMatch.round === getTitleRoundCount(bracket.participants) ? 'Disputa de 3º Lugar' : 'Próxima Batalha'}
+              <i className="fas fa-swords mr-2"></i>{nextMatch.round === getTitleRoundCount(bracket.participants) ? 'Disputa de 3º Lugar' : 'Próxima Batalha'}
             </button>
           )}
           {/* Se venceu o torneio (campeão) */}
@@ -1833,6 +1959,78 @@ export function TournamentLiveModal({ gsRef, onMutate, onStartNextBattle, onOpen
           rewards={getTournamentRewards(activeTournament.type, 1)}
           onClose={handleContinue}
         />
+      )}
+    </div>
+  );
+}
+// ===== Componente: Chip do bracket (estilo DS) =====
+function BracketChip({ seed, name, isPlayer, won, lost }: {
+  seed: number;
+  name: string;
+  isPlayer: boolean;
+  won: boolean;
+  lost: boolean;
+}) {
+  return (
+    <div
+      style={{
+        display: 'flex', alignItems: 'center', gap: 4,
+        padding: '3px 6px',
+        background: won
+          ? 'rgba(46,204,113,0.15)'
+          : lost
+            ? 'rgba(231,76,60,0.10)'
+            : 'rgba(90,74,42,0.20)',
+        borderRadius: 4,
+        border: `1px solid ${won ? '#2ecc71' : lost ? 'rgba(231,76,60,0.3)' : '#5a4a2a'}`,
+        opacity: lost ? 0.5 : 1,
+      }}
+    >
+      {/* Seed (quadrado escuro) */}
+      <div style={{
+        width: 18, height: 18,
+        background: '#2a1a0a',
+        color: '#daa520',
+        fontSize: 9, fontWeight: 700,
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        borderRadius: 2, flexShrink: 0,
+        border: '1px solid #5a4a2a',
+      }}>
+        {seed}
+      </div>
+      {/* Nome */}
+      <span style={{
+        fontSize: 10,
+        color: isPlayer ? '#2ecc71' : won ? '#fff' : '#a89870',
+        fontWeight: isPlayer ? 700 : 400,
+        flex: 1,
+        overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+      }}>
+        {name} {isPlayer && '👤'}
+      </span>
+      {/* Status */}
+      {won && <i className="fas fa-check" style={{ color: '#2ecc71', fontSize: 8 }}></i>}
+      {lost && <i className="fas fa-xmark" style={{ color: '#e74c3c', fontSize: 8 }}></i>}
+    </div>
+  );
+}
+
+// ===== Componente: Célula de resultado da tabela =====
+function ResultCell({ result }: { result: 'win' | 'loss' | null }) {
+  return (
+    <div style={{
+      width: 22, height: 20,
+      display: 'flex', alignItems: 'center', justifyContent: 'center',
+      fontSize: 10, fontWeight: 700,
+      background: result === null ? 'rgba(0,0,0,0.3)' : 'transparent',
+      borderRadius: 2, margin: '0 1px',
+    }}>
+      {result === 'win' ? (
+        <span style={{ color: '#2ecc71' }}>O</span>
+      ) : result === 'loss' ? (
+        <span style={{ color: '#e74c3c' }}>X</span>
+      ) : (
+        <span style={{ color: '#3a2a1a' }}>·</span>
       )}
     </div>
   );
@@ -1929,14 +2127,14 @@ export function SpectateTournamentModal({ gsRef, onClose }: {
                           }}>
                             <div className="flex items-center justify-between gap-1">
                               <span style={{ color: match.played && match.winner === match.participantA ? '#2ecc71' : 'var(--rr-m)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                {match.nameA || 'A definir'}
+                                {match.nameA || 'TBD'}
                               </span>
                               {match.played && match.winner === match.participantA && <i className="fas fa-check" style={{ color: '#2ecc71', fontSize: 8, flexShrink: 0 }}></i>}
                             </div>
                             <div style={{ height: 1, background: 'rgba(90,74,42,0.3)', margin: '3px 0' }} />
                             <div className="flex items-center justify-between gap-1">
                               <span style={{ color: match.played && match.winner === match.participantB ? '#2ecc71' : 'var(--rr-m)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                {match.nameB || 'A definir'}
+                                {match.nameB || 'TBD'}
                               </span>
                               {match.played && match.winner === match.participantB && <i className="fas fa-check" style={{ color: '#2ecc71', fontSize: 8, flexShrink: 0 }}></i>}
                             </div>
@@ -1960,7 +2158,7 @@ export function SpectateTournamentModal({ gsRef, onClose }: {
                   ) : (
                     <div className="rr-card" style={{ padding: 8, textAlign: 'center', opacity: 0.3 }}>
                       <i className="fas fa-trophy" style={{ color: '#daa520', fontSize: 16 }}></i>
-                      <div style={{ fontSize: 9, color: 'var(--rr-m)' }}>A definir</div>
+                      <div style={{ fontSize: 9, color: 'var(--rr-m)' }}>TBD</div>
                     </div>
                   )}
                 </div>
@@ -1970,7 +2168,7 @@ export function SpectateTournamentModal({ gsRef, onClose }: {
 
           {/* Classificação por pontos (V/X) — mesmo visual do placar */}
           {(() => {
-            const standings = participants.filter((p: any) => !p.isBye).map((p: any) => {
+            const standings = participants.map((p: any) => {
               const actualIdx = participants.findIndex((pp: any) => pp.name === p.name);
               const perRound: ('V' | 'X' | null)[] = [];
               let wins = 0;
@@ -2374,7 +2572,7 @@ export function CalendarModal({ gsRef, onMutate, monster, onClose, addToast }: {
                         <i className="fas fa-pen mr-1"></i>{def.entryCost.label}
                       </button>
                     ) : t.eventDay < currentDay ? (
-                      <span className="text-xs" style={{ color: 'var(--rr-m)' }}>Finalizado</span>
+                      <span className="text-xs" style={{ color: 'var(--rr-br)' }}>Finalizado</span>
                     ) : (
                       <span className="text-xs" style={{ color: 'var(--rr-m)' }}>
                         {t.daysUntilRegistration > 0 ? `Inscr. em ${t.daysUntilRegistration}d` : '—'}

@@ -119,7 +119,6 @@ export interface Monster extends MonsterStats {
   // Persiste ao congelar/descongelar — o contador acompanha o monstro.
   // Anti-abuso: não pode resetar congelando e descongelando.
   elixirPerMonster?: Record<string, number>;
-  coliseumWins?: number; // vitórias deste monstro no Coliseu
   // Geração: G1 = invocado, G2 = primeira fusão, G3 = fundido de G2, etc.
   // G3+ sofre diluição de stats para evitar power creep infinito.
   generation?: number;
@@ -165,6 +164,13 @@ export interface Monster extends MonsterStats {
   // undefined = monstro de save antigo (pré-v0.44.5) — mantém o comportamento
   // legado (aparência exclusiva preservada, nada muda para saves existentes).
   isExclusiveFusion?: boolean;
+  // ===== v0.46: Recorde PvP POR MONSTRO (amistosos online) =====
+  // Vitórias/derrotas contabilizadas para ESTE monstro — o recorde pertence a
+  // quem lutou (trocar o monstro ativo mostra o recorde do novo, começando do
+  // zero). Substitui o antigo friendlyStats GLOBAL do coliseu (removido junto
+  // com a aposta). migrateMonster garante 0 para saves legados.
+  pvpWins?: number;
+  pvpLosses?: number;
 }
 
 // Buffs temporários duradouros — camada de stats que bypassa o cap.
@@ -247,7 +253,6 @@ export interface BattleState {
   // do streak (não apenas o primeiro). Antes, só o primeiro inimigo recebia o multiplicador
   // — inimigos subsequentes tinham stats base, resultando em HP ~metade do esperado.
   difficultyMult?: number;
-  scenery?: string; // cenário do bioma; sem ele, vale o elemento do inimigo
   routeName?: string; // Playtest log: nome da rota atual (para o log)
   isWildVisit?: boolean; // true se é combate de criatura visitante (sem streak, fundo do rancho)
   // Rastreamento de turnos para o battle-log: turnNumber incrementa a cada ação do jogador,
@@ -385,7 +390,6 @@ export interface SaveSlotData {
   battleHistory: BattleHistoryEntry[];
   savedAt: number;
   tutorialStep?: number; // -1=concluído, 0=não iniciado, 1-8=passo atual
-  chaptersRead?: number;
   mapTutorialSeen?: boolean; // Task: tutorial do mapa-mundi já visto (não repete)
   slotName: string;
   // Anti-abuso de fusão: limite de 2 fusões por dia

@@ -12,7 +12,7 @@
 //   - Turnos intercalados (estilo Pokémon): A joga, depois B, depois A...
 //   - Sem modo auto (controlado pelo cliente — botão Auto escondido em isPvP)
 //   - Timeout de 5 min por turno (controlado pela API via timestamp)
-//   - Sem recompensas de XP/gold normais (só a aposta é transferida no fim)
+//   - Sem recompensas de XP/gold normais (v0.46: sem aposta — só recorde por monstro)
 // =============================================================================
 
 export type PvpElement = 'ignis' | 'terra' | 'aqua' | 'ventus' | 'umbra' | 'lux';

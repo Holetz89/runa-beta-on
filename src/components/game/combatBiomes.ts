@@ -83,12 +83,12 @@ export interface CombatBiome {
 export const COMBAT_BIOMES: CombatBiome[] = [
   {
     id: 'volcano',
-    name: 'Vulcão Primordial',
+    name: 'Vulcao Primordial',
     icon: 'fa-fire',
     color: '#e74c3c',
     color2: '#ff6b35',
     description:
-      'Crateras ativas onde lava escorre e cinzas obscurecem o céu. Lar ancestral dos monstros Ignis.',
+      'Crateras ativas onde lava escorre e cinzas obscurecem o ceu. Lar ancestral dos monstros Ignis.',
     elements: ['ignis', 'terra', 'umbra'],
     envType: 'volcanic',
     mapX: 0.18,
@@ -113,12 +113,12 @@ export const COMBAT_BIOMES: CombatBiome[] = [
   },
   {
     id: 'sunken_marsh',
-    name: 'Pântano Submerso',
+    name: 'Pantano Submerso',
     icon: 'fa-water',
     color: '#20b2aa',
     color2: '#6b8e23',
     description:
-      'Terras baixas alagadas onde água e lama se misturam. Plantas ancestrais brotam do solo encharcado.',
+      'Terras baixas alagadas onde agua e lama se misturam. Plantas ancestrais brotam do solo encharcado.',
     elements: ['aqua', 'terra', 'umbra'],
     envType: 'ocean',
     mapX: 0.20,
@@ -143,12 +143,12 @@ export const COMBAT_BIOMES: CombatBiome[] = [
   },
   {
     id: 'golden_plains',
-    name: 'Planícies Douradas',
+    name: 'Planicies Douradas',
     icon: 'fa-wheat-awn',
     color: '#d4a017',
     color2: '#8b6914',
     description:
-      'Vastos campos de trigo selvagem que ondulam ao vento. Região central de treinamento para iniciantes.',
+      'Vastos campos de trigo selvagem que ondulam ao vento. Regiao central de treinamento para iniciantes.',
     elements: ['terra', 'lux', 'ventus'],
     envType: 'meadow',
     mapX: 0.42,
@@ -178,7 +178,7 @@ export const COMBAT_BIOMES: CombatBiome[] = [
     color: '#4a2060',
     color2: '#daa520',
     description:
-      'Ruínas ancestrais na borda remota da ilha. Onde luz e sombra se entrelaçam em equilíbrio instável.',
+      'Ruinas ancestrais na borda remota da ilha. Onde luz e sombra se entrelacam em equilibrio instavel.',
     elements: ['umbra', 'lux', 'ignis'],
     envType: 'dark',
     mapX: 0.88,
@@ -189,7 +189,7 @@ export const COMBAT_BIOMES: CombatBiome[] = [
   {
     id: 'central_crossroads',
     name: 'Encruzilhada Central',
-    icon: 'fa-signs-post',
+    icon: 'fa-signpost',
     color: '#8b6914',
     color2: '#daa520',
     description:
@@ -208,7 +208,7 @@ export const COMBAT_BIOMES: CombatBiome[] = [
     color: '#8899aa',
     color2: '#008b8b',
     description:
-      'Costa oriental batida por tempestades perpétuas. Ventos uivam e ondas quebram contra os penhascos.',
+      'Costa oriental batida por tempestades perpetuas. Ventos uivam e ondas quebram contra os penhascos.',
     elements: ['ventus', 'aqua', 'ignis'],
     envType: 'sky',
     mapX: 0.82,
@@ -223,7 +223,7 @@ export const COMBAT_BIOMES: CombatBiome[] = [
     color: '#ff4500',
     color2: '#8b6914',
     description:
-      'Terras esturricadas entre o vulcão e as planícies. Brasas vagam sob terra rachada e crateras adormecidas.',
+      'Terras esturricadas entre o vulcao e as planicies. Brasas vagam sob terra rachada e crateras adormecidas.',
     elements: ['ignis', 'terra', 'umbra'],
     envType: 'volcanic',
     mapX: 0.32,
@@ -248,6 +248,19 @@ export function getBiomeById(id: BiomeId): CombatBiome | undefined {
 // bioma encontrado na ordem do array COMBAT_BIOMES e retornado.
 export function getBiomeForRoute(routeId: string): CombatBiome | undefined {
   return COMBAT_BIOMES.find((b) => b.routeIds.includes(routeId));
+}
+
+// Retorna TODOS os biomas onde o elemento informado e nativo (aparece em
+// `elements`). Retorna array vazio se nenhum bioma tiver esse elemento.
+export function getBiomeForElement(el: ElementKey): CombatBiome[] {
+  return COMBAT_BIOMES.filter((b) => b.elements.includes(el));
+}
+
+// Retorna todos os biomas definidos (copia do array exportado).
+// Utility para consumidores que preferem chamar uma funcao em vez de importar
+// a constante diretamente (facilita mock/testes no futuro).
+export function getAllBiomes(): CombatBiome[] {
+  return COMBAT_BIOMES;
 }
 
 // ===== Layout de biomas: grade com jitter por seed (posições únicas por jogador) =====

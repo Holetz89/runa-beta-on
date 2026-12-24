@@ -10,7 +10,7 @@
 // chama `rerender()` para disparar re-renders.
 
 import { useCallback } from 'react';
-import type { Enemy,Monster,ToastType,BattleState } from '../types';
+import type { Enemy, Monster, ToastType, BattleState } from '../types';
 import type { LevelUpResult } from '../gameLogic';
 import type { CombatEvent } from '../combatEvents';
 import type { QuestType } from '../quests';
@@ -18,12 +18,11 @@ import type { GS } from '../ui';
 import { authFetch } from '@/lib/auth-context';
 import type { PvpVisualEvent } from '@/lib/pvpBattleResolver';
 
-import { formatGold,EL } from '../data';
+import { formatGold, EL } from '../data';
 import type { ElementKey } from '../types';
-import { makeFormKey,gBE } from '../monsterDraw';
+import { makeFormKey, gBE } from '../monsterDraw';
 import {
   generateEnemy,
-  ROOKIE_WINS,
   checkLevelUp,
   rollSadRefusal,
   monsterAge,
@@ -39,27 +38,26 @@ import {
   BATTLE_START_ENERGY,
   BATTLE_ACTION_ENERGY,
 } from '../gameLogic';
-import { getElementMultiplier,getElementRelation,getSkillElementMultiplier,getUnstableElementMultiplier } from '../elementTypes';
+import { getElementMultiplier, getElementRelation, getSkillElementMultiplier, getUnstableElementMultiplier } from '../elementTypes';
 import { rollCombatEvent } from '../combatEvents';
-import { BOSS_MONSTERS,rollBoss,getRoute,getRaidBoss,FORGOTTEN_REALM_ALPHA_REQUIREMENT } from '../battleRoutes';
-import { getBiomeForRoute,getBiomeElementBias,rollBiomeBiasedElement } from '../combatBiomes';
-import { getItemDef,generateItemUid } from '../itemsData';
+import { BOSS_MONSTERS, rollBoss, getRoute, getElementalRouteBoss, getRaidBoss, FORGOTTEN_REALM_ALPHA_REQUIREMENT } from '../battleRoutes';
+import { getBiomeForRoute, getBiomeElementBias, rollBiomeBiasedElement } from '../combatBiomes';
+import { getItemDef, generateItemUid } from '../itemsData';
 import {
-  DUNGEON_DISCOVERY_CHANCE,DUNGEON_MIN_STREAK,DUNGEON_TYPES,getRoomEnemy,clearCurrentRoom
+  DUNGEON_DISCOVERY_CHANCE, DUNGEON_MIN_STREAK, DUNGEON_TYPES,
+  generateDungeon, getRoomEnemy, clearCurrentRoom,
 } from '../dungeonLogic';
 import type { DungeonType } from '../types';
-import { resolveSkillEffect,resolveSkillEffectCtx } from '../effects/skillEffectResolver';
-import { SFX,stopHeartbeatLoop } from '../sound';
-import { Music } from '../music';
-import { getWeekNumber,setMonthlyQuestProgress } from '../quests';
-import { SKILLS,getSkillCooldown,getUnstableSkill,type Skill } from '../skills';
-import type { EffectKind,EffectSide,EffectContext } from '../effects/types';
+import { resolveSkillEffect, resolveSkillEffectCtx } from '../effects/skillEffectResolver';
+import { SFX, stopHeartbeatLoop } from '../sound';
+import { Music, playFanfare } from '../music';
+import { getWeekNumber, setMonthlyQuestProgress } from '../quests';
+import { SKILLS, getSkillCooldown, getUnstableSkill, type Skill } from '../skills';
 import * as PlaytestLog from '../playtestLog';
-import { getGuild,trackGuildKill,applyRankBonus,buildPreyEnemy } from '../guildLogic';
-import { getColiseum,startTournament,getPlayerNextMatch,resolvePlayerMatch,getActiveTournamentForToday } from '../coliseumLogic';
-import { buildColiseumEnemy,getTitleRoundCount } from '../coliseum';
+import { getGuild, trackGuildKill, applyRankBonus, buildPreyEnemy, getGuildRank } from '../guildLogic';
+import { getColiseum, startTournament, getPlayerNextMatch, resolvePlayerMatch, getActiveTournamentForToday } from '../coliseumLogic';
+import { buildColiseumEnemy, getTournamentKey, getTitleRoundCount } from '../coliseum';
 import { pixelEffects } from '../pixelEffects';
-import { BATTLE_SPOT } from '../renderScale';
 
 // v0.39: Helper para mapear coordenadas do canvas de batalha (840x280) para
 // coordenadas da viewport. O canvas é redimensionado via CSS (width:100%), então
@@ -173,7 +171,7 @@ export interface UseBattleParams {
   trackQuest: (type: QuestType, amount?: number) => void;
   spawnDmgNumber: (val: number, type: 'player' | 'enemy' | 'miss' | 'heal' | 'crit', side: 'player' | 'enemy') => void;
   triggerShake: (side: 'player' | 'enemy') => void;
-  spawnEffect: (kind: EffectKind, side: EffectSide, ctx: Partial<EffectContext>) => void;
+  spawnEffect: (kind: string, side: 'player' | 'enemy', ctx: Record<string, any>) => void;
   updateVignettes: () => void;
   setBattleWarning: (w: BattleWarning | null) => void;
   setBattleEventState: (s: CombatEvent | null) => void;
@@ -256,7 +254,7 @@ export function useBattle(params: UseBattleParams) {
         return;
       }
       if (rollSadRefusal(m)) {
-        addToast(`${m.name} se recusou a fazer o que você pediu, pois está triste.`, 'danger');
+        addToast(`${m.name} se recusou a fazer o que voce pediu, pois esta triste.`, 'danger');
         SFX.error();
         // monstros infiéis contam o dia
         gs.day++;
@@ -271,7 +269,7 @@ export function useBattle(params: UseBattleParams) {
       const route = routeId ? getRoute(routeId) : undefined;
       // verifica nível mínimo da rota (definido em battleRoutes.ts)
       if (route && route.minLevel && m.level < route.minLevel) {
-        addToast(`Requer nível ${route.minLevel}`, 'danger');
+        addToast(`Requer nivel ${route.minLevel}`, 'danger');
         SFX.error(); return;
       }
       // LIST-0609-BATCH3: bloqueia entrada em rotas elementais já conquistadas na semana.
@@ -307,8 +305,7 @@ export function useBattle(params: UseBattleParams) {
       // Passa m.level e m.maxHp para escalar o boss ao jogador (HP = max(500, 3x playerMaxHp)).
       // Rotas elementais NÃO rolam boss aleatório nas 5 primeiras batalhas — o boss
       // elemental da rota é forçado na 6ª batalha (após 5 vitórias).
-      const isRookie = gs.totalWins < ROOKIE_WINS;
-      const boss = !isElementalRoute && !isRookie ? rollBoss(route, route?.bossChance, m.level, m.maxHp) : null;
+      const boss = !isElementalRoute ? rollBoss(route, route?.bossChance, m.level, m.maxHp) : null;
       let enemy: Enemy;
       if (boss) {
         enemy = {
@@ -330,7 +327,7 @@ export function useBattle(params: UseBattleParams) {
         };
         addToast(`⚠ BOSS: ${boss.name} apareceu! ${boss.title}`, 'gold');
       } else {
-        enemy = generateEnemy(m.level, 0, route?.maxEnemyLevel, !isRookie);
+        enemy = generateEnemy(m.level, 0, route?.maxEnemyLevel);
         // aplica multiplicador de dificuldade da rota
         if (route) {
           enemy.maxHp = Math.floor(enemy.maxHp * route.difficultyMult);
@@ -359,7 +356,6 @@ export function useBattle(params: UseBattleParams) {
         isBoss: !!boss,
         routeMaxLevel: route?.maxEnemyLevel,
         difficultyMult: route?.difficultyMult ?? 1.0, // BUG FIX 0809-48: armazena para aplicar no streak
-        scenery: routeId ? getBiomeForRoute(routeId)?.envType : undefined,
         routeName: route?.name ?? 'Trilha Selvagem', // Playtest log: nome da rota para o log
         turnNumber: 0,
         currentTurnStart: 0,
@@ -378,7 +374,7 @@ export function useBattle(params: UseBattleParams) {
       if (boss) {
         gs.battle.log.push({ msg: `⚠ ${boss.name} — ${boss.title} (Nv.${boss.level})` });
       } else {
-        gs.battle.log.push({ msg: `${enemy.name} apareceu! (Nv.${enemy.level})` });
+        gs.battle.log.push({ msg: `Um ${enemy.name} selvagem apareceu! (Nv.${enemy.level})` });
       }
       SFX.battleStart();
       showScreen('battle');
@@ -743,8 +739,8 @@ export function useBattle(params: UseBattleParams) {
       }
       // Encontra o próximo match do jogador
       const nextMatch = getPlayerNextMatch(gs);
-      if (!nextMatch || !col.activeTournament) {
-        addToast('Nenhuma luta pendente. O torneio pode ter terminado.', 'info');
+      if (!nextMatch) {
+        addToast('Nenhum match pendente. O torneio pode ter terminado.', 'info');
         return;
       }
       // ===== v0.44.7: HP pré-semifinal (regra da disputa de 3º lugar) =====
@@ -934,7 +930,7 @@ export function useBattle(params: UseBattleParams) {
       return;
     }
     if (rollSadRefusal(m)) {
-      addToast(`${m.name} se recusou a fazer o que você pediu, pois está triste.`, 'danger');
+      addToast(`${m.name} se recusou a fazer o que voce pediu, pois esta triste.`, 'danger');
       SFX.error();
       return;
     }
@@ -997,8 +993,7 @@ export function useBattle(params: UseBattleParams) {
     // checa boss aleatório (2% chance) — apenas em rotas NÃO elementais
     const streakRoute = b.currentRouteId ? getRoute(b.currentRouteId) : undefined;
     const fallbackRoute = streakRoute || (b.routeMaxLevel ? { minLevel: 1, maxEnemyLevel: b.routeMaxLevel, difficultyMult: b.difficultyMult ?? 1.0 } as any : undefined);
-    const isRookie = gs.totalWins < ROOKIE_WINS;
-    const contBoss = !isElementalRoute && !isRookie ? rollBoss(fallbackRoute, undefined, m.level, m.maxHp) : null;
+    const contBoss = !isElementalRoute ? rollBoss(fallbackRoute, undefined, m.level, m.maxHp) : null;
     let enemy: Enemy;
     if (contBoss) {
       enemy = {
@@ -1011,7 +1006,7 @@ export function useBattle(params: UseBattleParams) {
         defending: false, isBossMonster: true,
       };
     } else {
-      enemy = generateEnemy(m.level, b.streak, b.routeMaxLevel, !isRookie);
+      enemy = generateEnemy(m.level, b.streak, b.routeMaxLevel);
       // BUG FIX 0809-48: aplica difficultyMult da rota a TODOS os inimigos do streak
       const diffMult = b.difficultyMult ?? 1.0;
       if (diffMult > 1.0) {
@@ -1108,7 +1103,7 @@ export function useBattle(params: UseBattleParams) {
       // Boss elemental da rota — loga com aviso especial de BOSS ELEMENTAL.
       b.log.push({ msg: `⚠ BOSS ELEMENTAL: ${enemy.name} apareceu! (Nv.${enemy.level})`, color: '#ff6b35' });
     } else if (b.streak > 0) {
-      b.log.push({ msg: `Um ${enemy.name} apareceu! (Nv.${enemy.level}) — Sequência: ${b.streak + 1}` });
+      b.log.push({ msg: `Um ${enemy.name} apareceu! (Nv.${enemy.level}) — Sequencia: ${b.streak + 1}` });
     } else {
       b.log.push({ msg: `Um ${enemy.name} apareceu! (Nv.${enemy.level})` });
     }
@@ -1255,11 +1250,12 @@ export function useBattle(params: UseBattleParams) {
     const diffMult = b.difficultyMult ?? 1.0;
     const rewardMult = 1.0 + (diffMult - 1.0) / 2; // metade do bônus: 2.5→1.75, 2.0→1.5, 1.5→1.25
 
-    // ===== v0.40: Batalha PvP — não dá recompensas normais (só a aposta, resolvida pelo PvpBattleSync) =====
+    // ===== v0.40/v0.46: Batalha PvP — não dá recompensas normais (v0.46: sem aposta;
+//   o recorde vitórias/derrotas é aplicado no monstro pelo efeito raiz do RunaRancher) =====
     // O estado da batalha (HP, vencedor) já foi resolvido no servidor. Aqui só marcamos como done.
     if (b.isPvP) {
       b.done = true;
-      b.won = !!b.pvpIsMyTurn; // se ainda era meu turno quando acabou, venci (placeholder)
+      b.won = b.pvpIsMyTurn; // se ainda era meu turno quando acabou, venci (placeholder)
       // O PvpBattleSync já atualizou b.won/b.playerDied com o resultado real do servidor
       autoSave();
       return; // skip todas as recompensas/drops normais
@@ -1291,7 +1287,7 @@ export function useBattle(params: UseBattleParams) {
         if (col.coliseumWinCount === 1) unlockAchievement('coliseum_first_win');
         if (col.coliseumWinCount >= 10) unlockAchievement('coliseum_10_wins');
         if (col.coliseumWinCount >= 100) unlockAchievement('coliseum_100_wins');
-        if ((m.coliseumWins ?? 0) >= 20) unlockAchievement('coliseum_20_same');
+        if (m.coliseumWins >= 20) unlockAchievement('coliseum_20_same');
         // Conquista: vencer sem usar energético
         if (col.activeTournament && !col.energyDrinkUsed) {
           // Marca que venceu uma batalha sem energético (para checar ao final do torneio)
@@ -1399,7 +1395,7 @@ export function useBattle(params: UseBattleParams) {
       leveledUp: m.exp >= m.expNext,
       newLevel: m.exp >= m.expNext ? m.level + 1 : undefined,
     });
-    addBattleLog(`Vitória! +${formatGold(goldReward)} ouro, +${expReward} EXP. (Sequência ${b.streak + 1})`);
+    addBattleLog(`Vitoria! +${formatGold(goldReward)} ouro, +${expReward} EXP. (Sequencia ${b.streak + 1})`);
     SFX.victory();
     trackQuest('battle_wins', 1);
     // ===== v0.34: rastreia progresso de missões da guilda =====
@@ -1716,7 +1712,7 @@ export function useBattle(params: UseBattleParams) {
           updateVignettes();
           rerender();
         } else if ((res.result as any)?.maxedOut) {
-          addToast(`${m.name} atingiu o nível máximo (${m.maxLevel})!`, 'gold');
+          addToast(`${m.name} atingiu o nivel maximo (${m.maxLevel})!`, 'gold');
           SFX.achievement();
         }
       }, 500);
@@ -1778,7 +1774,7 @@ export function useBattle(params: UseBattleParams) {
       }
       // petrified: skip turn
       if (e.petrified) {
-        addBattleLog(`${b.enemy.name} está petrificado e não pode agir!`);
+        addBattleLog(`${b.enemy.name} esta petrificado e nao pode agir!`);
         processDebuffs(b);
         b.turn = 'player';
         rerender();
@@ -2096,7 +2092,7 @@ export function useBattle(params: UseBattleParams) {
         const magStat = (p as any).magic || 10;
         const burnPctBase = Math.min(0.05, 0.01 + (magStat * 0.0005));
         e.burnPotency = burnPctBase;
-        log(`${enemy.name} está queimando! (~${(burnPctBase * 100).toFixed(1)}% HP max/turno por stack)`);
+        log(`${enemy.name} esta queimando! (~${(burnPctBase * 100).toFixed(1)}% HP max/turno por stack)`);
         break;
       }
       case 'ventus': // atordoamento: reduz ataque por 50% por 2 turnos
@@ -2113,7 +2109,7 @@ export function useBattle(params: UseBattleParams) {
         if (!e.petrified) {
           e.petrified = true;
           e.petrifyTurns = 2;
-          log(`${enemy.name} foi petrificado! Não poderá agir!`);
+          log(`${enemy.name} foi petrificado! Nao podera agir!`);
         }
         break;
       case 'lux': // redução de precisão: 40% chance de errar por 3 turnos
@@ -2123,7 +2119,7 @@ export function useBattle(params: UseBattleParams) {
         break;
       case 'umbra': // life leech: cura 50% do dano causado no próximo ataque
         p.lifeLeechNext = true;
-        log(`${player.name} absorverá vida no próximo ataque!`);
+        log(`${player.name} absorvera vida no proximo ataque!`);
         break;
       case 'aqua': // redução de defesa
         if (!e.defReduced) {
@@ -2159,7 +2155,7 @@ export function useBattle(params: UseBattleParams) {
         // percent e impomos um piso de 1% e teto de 10% por stack para evitar degeneracao.
         const burnPctSkill = Math.min(0.1, Math.max(0.01, (potency || 5) / 100));
         target.burnPotency = burnPctSkill;
-        log(`${name} está queimando! (~${(burnPctSkill * 100).toFixed(1)}% HP max/turno por stack)`);
+        log(`${name} esta queimando! (~${(burnPctSkill * 100).toFixed(1)}% HP max/turno por stack)`);
         break;
       }
       case 'stun':
@@ -2178,7 +2174,7 @@ export function useBattle(params: UseBattleParams) {
         if (!target.petrified) {
           target.petrified = true;
           target.petrifyTurns = turns;
-          log(`${name} foi petrificado! Não poderá agir!`);
+          log(`${name} foi petrificado! Nao podera agir!`);
         }
         break;
       case 'blind':
@@ -2436,7 +2432,6 @@ export function useBattle(params: UseBattleParams) {
     skill: Skill,
     addLog: (msg: string, color?: string) => void,
     chargeMult: number = 1.0,
-    runeMult: number = 1.0,
   ): number => {
     // Retorna o dano causado (para lifeLeech e reflectDamage opcional)
     let damageDealt = 0;
@@ -2481,7 +2476,6 @@ export function useBattle(params: UseBattleParams) {
       if (chargeMult > 1) {
         dmg = Math.floor(dmg * chargeMult);
       }
-      dmg = Math.max(1, Math.floor(dmg * runeMult));
       if (e.defending) dmg = Math.floor(dmg * 0.6);
       const enemyHpBeforeAttack = e.hp;
       e.hp -= dmg;
@@ -2542,7 +2536,7 @@ export function useBattle(params: UseBattleParams) {
       };
       const elaborateEffect = SKILL_EFFECT_MAP[skill.id];
       // v0.39: Posição do efeito alinhada ao monstro inimigo real (conversão canvas→viewport)
-      const enemyPos = battleCanvasToViewport(BATTLE_SPOT.enemyX, BATTLE_SPOT.y); // canvas coords: w*0.72=605, h*0.45=126
+      const enemyPos = battleCanvasToViewport(605, 126); // canvas coords: w*0.72=605, h*0.45=126
       const effectX = enemyPos.x;
       const effectY = enemyPos.y;
       const effectSeed = Date.now() & 0xffff;
@@ -2846,7 +2840,7 @@ export function useBattle(params: UseBattleParams) {
   }, [spawnDmgNumber, triggerShake, spawnEffect]);
 
   const battleAction = useCallback(
-    (action: 'attack' | 'magic' | 'defend' | 'flee' | 'skill' | 'charge', skillId?: string, runeMult: number = 1) => {
+    (action: 'attack' | 'magic' | 'defend' | 'flee' | 'skill' | 'charge', skillId?: string) => {
       safe(() => {
         const gs = gsRef.current;
         const b = gs.battle;
@@ -2942,7 +2936,7 @@ export function useBattle(params: UseBattleParams) {
         if (action === 'skill' && skillId) {
           skill = SKILLS[skillId];
           if (!skill) {
-            addToast('Skill inválida!', 'danger');
+            addToast('Skill invalida!', 'danger');
             SFX.error();
             return;
           }
@@ -3036,14 +3030,14 @@ export function useBattle(params: UseBattleParams) {
           const rel = getElementRelation(gBE(m), e.element);
           const relTag = rel.type === 'strong' ? ' (SUPER EFETIVO!)' : rel.type === 'weak' ? ' (pouco efetivo)' : '';
           const chargedTag = chargeMult > 1 ? ' (CARREGADO!)' : '';
-          const critTag = isCrit ? ' (CRÍTICO!)' : '';
+          const critTag = isCrit ? ' (CRITICO!)' : '';
           const logColor = isCrit ? '#ff6b35' : chargeMult > 1 ? '#e74c3c' : rel.type === 'strong' ? '#ff6b35' : undefined;
           addBattleLog(`${m.name} atacou! Causou ${dmg} de dano${chargedTag}${critTag}${relTag}.`, logColor);
           spawnDmgNumber(dmg, 'enemy', 'enemy');
           triggerShake('enemy');
           spawnEffect('attackHit', 'enemy', { magnitude: dmg, isCrit, isCharged: chargeMult > 1, relation: rel.type, element: gBE(m) });
           // v0.39: Efeito pixel art de sword slash no inimigo (alinhado ao canvas)
-          const slashPos = battleCanvasToViewport(BATTLE_SPOT.enemyX, BATTLE_SPOT.y);
+          const slashPos = battleCanvasToViewport(605, 126);
           pixelEffects.spawn('swordSlash', { x: slashPos.x, y: slashPos.y, scale: isCrit ? 1.5 : 1.0, angle: -0.3, seed: Date.now() & 0xffff });
           if (isCrit || chargeMult > 1 || rel.type === 'strong') SFX.critical();
           else SFX.attack();
@@ -3056,18 +3050,17 @@ export function useBattle(params: UseBattleParams) {
           // v0.17.4: Crítico
           const isCrit = Math.random() < calcCritChance(m);
           if (isCrit) { dmg = Math.floor(dmg * 1.5); }
-          dmg = Math.max(1, Math.floor(dmg * runeMult));
           if (e.defending) dmg = Math.floor(dmg * 0.6);
           e.hp -= dmg;
           const rel = getElementRelation(gBE(m), e.element);
           const relTag = rel.type === 'strong' ? ' (SUPER EFETIVO!)' : rel.type === 'weak' ? ' (pouco efetivo)' : '';
           const chargedTag = chargeMult > 1 ? ' (CARREGADO!)' : '';
           const logColor = chargeMult > 1 ? '#e74c3c' : rel.type === 'strong' ? '#ff6b35' : undefined;
-          addBattleLog(`${m.name} usou magia! Causou ${dmg} de dano mágico${chargedTag}${relTag}.`, logColor);
+          addBattleLog(`${m.name} usou magia! Causou ${dmg} de dano magico${chargedTag}${relTag}.`, logColor);
           spawnDmgNumber(dmg, 'enemy', 'enemy');
           triggerShake('enemy');
           // v0.39: Efeito pixel art de magic hit no inimigo (alinhado ao canvas)
-          const magicPos = battleCanvasToViewport(BATTLE_SPOT.enemyX, BATTLE_SPOT.y);
+          const magicPos = battleCanvasToViewport(605, 126);
           pixelEffects.spawn('magicHit', { x: magicPos.x, y: magicPos.y, scale: 1.2, palette: ['#5dade2', '#ffffff'], seed: Date.now() & 0xffff });
           if (chargeMult > 1 || rel.type === 'strong') SFX.critical();
           else SFX.magic();
@@ -3103,7 +3096,7 @@ export function useBattle(params: UseBattleParams) {
           let fleeChance = Math.min(1.0, Math.max(0.66, 0.66 + (spdRatio - 1) * 0.34));
           if (b.playerBuffs?.fleeGuaranteed) {
             fleeChance = 1.0;
-            addBattleLog(`${m.name} tem Vento Favorável — fuga garantida!`, '#5dade2');
+            addBattleLog(`${m.name} tem Vento Favoravel — fuga garantida!`, '#5dade2');
           }
           if (Math.random() < fleeChance) {
             addBattleLog(`Conseguiu fugir! (${Math.round(fleeChance * 100)}% de chance)`, '#5dade2');
@@ -3125,7 +3118,7 @@ export function useBattle(params: UseBattleParams) {
             rerender();
             return;
           } else {
-            addBattleLog(`Não conseguiu fugir! (${Math.round(fleeChance * 100)}% de chance)`, '#e74c3c');
+            addBattleLog(`Nao conseguiu fugir! (${Math.round(fleeChance * 100)}% de chance)`, '#e74c3c');
             SFX.error();
             // ===== Playtest log: registra turno do player (fuga falhou) =====
             PlaytestLog.logTurn({ b, m, actor: 'player', action: 'flee-fail' });
@@ -3136,7 +3129,7 @@ export function useBattle(params: UseBattleParams) {
           // applySkillEffect centraliza: damage, debuff, buff, heal, shield, cureDebuff,
           // stealStat, reflectDamage, extraAttack, ignoreDefense, debuffImmune, fleeGuaranteed, lifeLeech.
           // LIST-0609-BATCH2: passa chargeMult para aplicar +50% quando b.isCharging.
-          applySkillEffect(b, m, e, skill, addBattleLog, chargeMult, runeMult);
+          applySkillEffect(b, m, e, skill, addBattleLog, chargeMult);
           // define cooldown: 3 turnos para elementais/exclusivas, 2 para gerais, 1 para básicas, 4 para Mestre
           if (!b.skillCooldowns) b.skillCooldowns = {};
           b.skillCooldowns[skill.id] = getSkillCooldown(skill);
@@ -3200,7 +3193,7 @@ export function useBattle(params: UseBattleParams) {
         b.turn = 'enemy';
         rerender();
         setTimeout(() => enemyTurn(), 800);
-      }, 'Erro na ação de batalha');
+      }, 'Erro na acao de batalha');
     },
     [addBattleLog, rerender, onBattleWin, enemyTurn, spawnDmgNumber, triggerShake, updateVignettes, unlockAchievement],
   );
@@ -3277,7 +3270,7 @@ export function useBattle(params: UseBattleParams) {
       if (!b) return;
       const m = b.player.monster;
       // ===== v0.40: PvP — derrota NÃO mata o monstro (apenas desmaiou) =====
-      // Restaura HP e volta ao coliseu. A aposta já foi resolvida pelo PvpBattleSync.
+      // Restaura HP e volta ao coliseu. O recorde (por monstro) já foi aplicado pelo RunaRancher.
       if (b.isPvP) {
         if (b.playerDied) {
           m.hp = Math.max(1, Math.floor(m.maxHp * 0.3));
@@ -3533,7 +3526,7 @@ export function useBattle(params: UseBattleParams) {
           SFX.levelUp();
           if (res.result.isCrit) SFX.critical();
         } else if ((res.result as any)?.maxedOut) {
-          addToast(`${gs.monster!.name} atingiu o nível máximo!`, 'gold');
+          addToast(`${gs.monster!.name} atingiu o nivel maximo!`, 'gold');
           SFX.achievement();
         }
         rerender();
@@ -3567,12 +3560,12 @@ export function useBattle(params: UseBattleParams) {
       const b = gs.battle;
       if (!b || b.done || b.turn !== 'player') return;
       const def = getItemDef(itemId);
-      if (!def || !def.effect) { addToast('Item inválido!', 'danger'); SFX.error(); return; }
-      if (!def.usableInBattle) { addToast('Este item não pode ser usado em batalha!', 'danger'); SFX.error(); return; }
+      if (!def || !def.effect) { addToast('Item invalido!', 'danger'); SFX.error(); return; }
+      if (!def.usableInBattle) { addToast('Este item nao pode ser usado em batalha!', 'danger'); SFX.error(); return; }
       const inv = gs.inventory;
-      if (!inv) { addToast('Sem inventário!', 'danger'); SFX.error(); return; }
+      if (!inv) { addToast('Sem inventario!', 'danger'); SFX.error(); return; }
       const have = inv.stackable[itemId] || 0;
-      if (have <= 0) { addToast('Você não tem este item!', 'danger'); SFX.error(); return; }
+      if (have <= 0) { addToast('Voce nao tem este item!', 'danger'); SFX.error(); return; }
       inv.stackable[itemId] = have - 1;
       if (inv.stackable[itemId] <= 0) delete inv.stackable[itemId];
 
@@ -3581,7 +3574,7 @@ export function useBattle(params: UseBattleParams) {
       const eff = def.effect;
       // v0.16.2: não permite poção de cura com vida cheia
       if ((eff.kind === 'heal_hp' || eff.kind === 'heal_hp_pct') && b.player.hp >= b.player.maxHp) {
-        addToast('Vida já está cheia!', 'danger');
+        addToast('Vida ja esta cheia!', 'danger');
         SFX.error();
         if (!gs.inventory) gs.inventory = { stackable: {}, equipments: [], learnedRecipes: [] };
         gs.inventory.stackable[itemId] = (gs.inventory.stackable[itemId] || 0) + 1;

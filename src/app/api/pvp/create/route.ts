@@ -1,13 +1,14 @@
-import { NextRequest,NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
-import { verifyToken,extractToken } from '@/lib/auth';
+import { verifyToken, extractToken } from '@/lib/auth';
 import { gcPvpSessions } from '@/lib/pvpGc';
 
 export const runtime = 'nodejs';
 
 // POST /api/pvp/create — cria uma sessão de amistoso
-// Body: { monster: PvpMonsterSnapshot, skillDefs: Record<string, PvpSkillDef>, wager: number }
+// Body: { monster: PvpMonsterSnapshot, skillDefs: Record<string, PvpSkillDef> }
 // Retorna: { code, battleId }
+// v0.46: fim da aposta — o campo wager foi removido do schema e do payload.
 // v0.44.4 (Bloco A): GC antes de criar — o jogador nunca acumula sessões
 //   waiting/active antigas (era a causa do lixo que quebrava a localização de
 //   sessão e da oscilação entre estados na 2ª luta seguida).
@@ -15,20 +16,18 @@ export async function POST(req: NextRequest) {
   try {
     const token = extractToken(req);
     if (!token) {
-      return NextResponse.json({ error: 'Não autenticado.' }, { status: 401 });
+      return NextResponse.json({ error: 'Nao autenticado.' }, { status: 401 });
     }
     const payload = verifyToken(token);
     if (!payload) {
-      return NextResponse.json({ error: 'Token inválido ou expirado.' }, { status: 401 });
+      return NextResponse.json({ error: 'Token invalido ou expirado.' }, { status: 401 });
     }
 
-    const { monster, skillDefs, wager } = await req.json();
+    const { monster, skillDefs } = await req.json();
 
     if (!monster || !monster.name || !monster.element) {
-      return NextResponse.json({ error: 'Snapshot do monstro inválido.' }, { status: 400 });
+      return NextResponse.json({ error: 'Snapshot do monstro invalido.' }, { status: 400 });
     }
-
-    const wagerAmount = Math.max(0, Math.min(10000, wager || 0));
 
     // v0.44.4: limpa sessões velhas/duplicadas do jogador ANTES de criar
     await gcPvpSessions(payload.userId);
@@ -46,7 +45,6 @@ export async function POST(req: NextRequest) {
             playerAName: payload.username,
             monsterA: JSON.stringify(monster),
             skillDefs: JSON.stringify(skillDefs || {}),
-            wager: wagerAmount,
           },
         });
       } catch (e: any) {
@@ -55,7 +53,7 @@ export async function POST(req: NextRequest) {
       }
     }
     if (!battle) {
-      return NextResponse.json({ error: 'Não foi possível gerar um código único. Tente de novo.' }, { status: 500 });
+      return NextResponse.json({ error: 'Nao foi possivel gerar um codigo unico. Tente de novo.' }, { status: 500 });
     }
 
     return NextResponse.json({ code: battle.code, battleId: battle.id });

@@ -15,10 +15,11 @@
 // Ao sair para descansar/curar, algumas salas podem ser repovoadas com monstros.
 
 import type {
-  DungeonState,DungeonRoom,DungeonType,RelicType,Enemy,TrapType,TrapAction
+  DungeonState, DungeonRoom, DungeonType, RelicType, Enemy, ElementKey,
+  TrapType, TrapAction,
 } from './types';
 import { generateEnemy } from './gameLogic';
-import { generateItemUid,getItemDef } from './itemsData';
+import { generateItemUid, getItemDef } from './itemsData';
 
 // ===== PRNG determinístico (mulberry32) — reuse do monsterDraw =====
 function mulberry32(seed: number): () => number {
@@ -35,7 +36,11 @@ function mulberry32(seed: number): () => number {
 //   Ajuste TODAS as probabilidades/custos da masmorra em:
 //   src/components/game/dungeonConfig.ts
 import {
-  DUNGEON_DURATION_DAYS,DUNGEON_HIDDEN_FIND_CHANCE,
+  DUNGEON_DURATION_DAYS,
+  DUNGEON_DISCOVERY_CHANCE,
+  DUNGEON_MIN_STREAK,
+  DUNGEON_SEARCH_ENERGY_COST,
+  DUNGEON_HIDDEN_FIND_CHANCE,
   DUNGEON_TRAP_IDENTIFY_CHANCE,
   TRAP_PREPARED_BONUS,
   TRAP_DEFEND_DAMAGE_MULT,
@@ -49,7 +54,7 @@ import {
   PEDESTAL_NOTHING_CHANCE_MIN,
   PEDESTAL_NOTHING_STEP,
   PEDESTAL_MAX_FAVOR,
-  DUNGEON_REPOPULATE_CHANCE
+  DUNGEON_REPOPULATE_CHANCE,
 } from './dungeonConfig';
 
 // Re-exporta para manter as importações existentes funcionando.
@@ -148,6 +153,9 @@ export const RELIC_DEFS: Array<{
 export function getRelicDef(type: RelicType) {
   return RELIC_DEFS.find((r) => r.type === type)!;
 }
+
+// IDs dos itens de relíquia (para itemsData.ts).
+export const RELIC_ITEM_IDS = RELIC_DEFS.map((r) => r.itemId);
 
 // ===== v0.41.5: Geração de masmorra (Physics Push + MST + Loops) =====
 // Substitui o BSP antigo. Algoritmo:

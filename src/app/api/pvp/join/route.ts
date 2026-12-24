@@ -1,7 +1,7 @@
-import { NextRequest,NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
-import { verifyToken,extractToken } from '@/lib/auth';
-import { createPvpBattleState,type PvpMonsterSnapshot } from '@/lib/pvpBattleResolver';
+import { verifyToken, extractToken } from '@/lib/auth';
+import { createPvpBattleState, type PvpMonsterSnapshot } from '@/lib/pvpBattleResolver';
 import { gcPvpSessions } from '@/lib/pvpGc';
 
 export const runtime = 'nodejs';
@@ -13,31 +13,31 @@ export async function POST(req: NextRequest) {
   try {
     const token = extractToken(req);
     if (!token) {
-      return NextResponse.json({ error: 'Não autenticado.' }, { status: 401 });
+      return NextResponse.json({ error: 'Nao autenticado.' }, { status: 401 });
     }
     const payload = verifyToken(token);
     if (!payload) {
-      return NextResponse.json({ error: 'Token inválido ou expirado.' }, { status: 401 });
+      return NextResponse.json({ error: 'Token invalido ou expirado.' }, { status: 401 });
     }
 
     const { code, monster, skillDefs } = await req.json();
 
     if (!code || code.length < 4) {
-      return NextResponse.json({ error: 'Código de sessão inválido.' }, { status: 400 });
+      return NextResponse.json({ error: 'Codigo de sessao invalido.' }, { status: 400 });
     }
     if (!monster || !monster.name || !monster.element) {
-      return NextResponse.json({ error: 'Snapshot do monstro inválido.' }, { status: 400 });
+      return NextResponse.json({ error: 'Snapshot do monstro invalido.' }, { status: 400 });
     }
 
     const battle = await db.pvpBattle.findUnique({ where: { code: code.toUpperCase() } });
     if (!battle) {
-      return NextResponse.json({ error: 'Sessão não encontrada.' }, { status: 404 });
+      return NextResponse.json({ error: 'Sessao nao encontrada.' }, { status: 404 });
     }
     if (battle.status !== 'waiting') {
-      return NextResponse.json({ error: 'Sessão não está aguardando oponente.' }, { status: 400 });
+      return NextResponse.json({ error: 'Sessao nao esta aguardando oponente.' }, { status: 400 });
     }
     if (battle.playerAId === payload.userId) {
-      return NextResponse.json({ error: 'Você não pode entrar na própria sessão.' }, { status: 400 });
+      return NextResponse.json({ error: 'Voce nao pode entrar na propria sessao.' }, { status: 400 });
     }
 
     // v0.44.4 (Bloco A): GC do ENTRANTE antes de ingressar — sessões waiting
@@ -67,7 +67,7 @@ export async function POST(req: NextRequest) {
       // JSON legado corrompido — recomeça o mapa do zero
     }
     if (skillDefs && typeof skillDefs === 'object' && !Array.isArray(skillDefs)) {
-      mergedSkillDefs = { ...skillDefs, ...mergedSkillDefs };
+      mergedSkillDefs = { ...mergedSkillDefs, ...skillDefs };
     }
 
     const updated = await db.pvpBattle.update({
@@ -85,7 +85,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       battleId: updated.id,
       battleState,
-      wager: updated.wager,
     });
   } catch (e: any) {
     console.error('PvP join error:', e);

@@ -34,7 +34,7 @@ export const RARITIES: Record<Rarity, RarityInfo> = {
   },
   epic: {
     id: 'epic',
-    name: 'Épico',
+    name: 'Epico',
     color: '#a855f7',
     glowColor: 'rgba(168,85,247,.6)',
     icon: 'fa-star',
@@ -43,7 +43,7 @@ export const RARITIES: Record<Rarity, RarityInfo> = {
   },
   legendary: {
     id: 'legendary',
-    name: 'Lendário',
+    name: 'Lendario',
     color: '#f59e0b',
     glowColor: 'rgba(245,158,11,.7)',
     icon: 'fa-crown',

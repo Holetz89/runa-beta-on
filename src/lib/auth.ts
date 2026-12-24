@@ -1,4 +1,4 @@
-import { scryptSync,randomBytes,timingSafeEqual } from 'crypto';
+import { scryptSync, randomBytes, timingSafeEqual } from 'crypto';
 import jwt from 'jsonwebtoken';
 import type { NextRequest } from 'next/server';
 
@@ -44,9 +44,8 @@ export function generateToken(payload: AuthPayload): string {
 }
 
 export function verifyToken(token: string): AuthPayload | null {
-  const secret = getJwtSecret();
   try {
-    const decoded = jwt.verify(token, secret) as AuthPayload;
+    const decoded = jwt.verify(token, getJwtSecret()) as AuthPayload;
     if (!decoded || !decoded.userId || !decoded.username) return null;
     return { userId: decoded.userId, username: decoded.username };
   } catch {

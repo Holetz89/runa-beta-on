@@ -1,6 +1,6 @@
 // debuff — drip colorido para baixo
-import type { EffectModule,EffectInstance,EffectContext,EffectSide } from '../types';
-import { resolveColor,fadeAlpha } from '../types';
+import type { EffectModule, EffectInstance, EffectContext, EffectSide } from '../types';
+import { resolveColor, fadeAlpha } from '../types';
 
 interface Drip { x: number; y: number; vy: number; life: number; size: number }
 

@@ -5,8 +5,8 @@
 
 import type { GS } from '../ui';
 import type { ToastType } from '../types';
-import { EL,FOODS,TRAINS,formatGold } from '../data';
-import { gE,gBE,gFN } from '../monsterDraw';
+import { EL, FOODS, TRAINS, formatGold } from '../data';
+import { gE, gBE, gFN } from '../monsterDraw';
 import {
   monsterAge,
   monsterMaxAge,
@@ -17,14 +17,11 @@ import {
   getCurableHpRatio,
 } from '../gameLogic';
 import { RARITIES } from '../rarity';
-import { getYear,getDayInYear,getMonthName } from '../calendar';
-import { getStrengths,getWeaknesses } from '../elementTypes';
-import { getWeekNumber,maybeResetQuests } from '../quests';
-import { SFX,stopHeartbeatLoop } from '../sound';
+import { getYear, getDayInYear, getMonthInYear, getMonthName } from '../calendar';
+import { getStrengths, getWeaknesses } from '../elementTypes';
+import { getWeekNumber, maybeResetQuests } from '../quests';
+import { SFX, stopHeartbeatLoop } from '../sound';
 import { getActiveTournamentForToday } from '../coliseumLogic';
-import { nextStep,type GuideAction } from '../runas/ranchGuide';
-import { openChapters } from '../runas/story';
-import { shareMonsterCard } from '../runas/monsterCard';
 
 type MiniPanelType = 'feeding' | 'training' | null;
 interface MiniPanelPos {
@@ -60,7 +57,6 @@ export interface RanchScreenProps {
   // v0.16.1: Abre o painel de equipamento do monstro (amuleto + catalyst).
   onShowEquipment: () => void;
   setGalleryOpen: (open: boolean) => void;
-  openJournal: () => void;
   setSaveModalMode: (mode: 'save' | 'load' | null) => void;
   setRouteSelectOpen: (open: boolean) => void;
   showScreen: (id: string) => void;
@@ -111,7 +107,6 @@ export default function RanchScreen({
   setSkillsModalOpen,
   onShowEquipment,
   setGalleryOpen,
-  openJournal,
   setSaveModalMode,
   showScreen,
   isLevelMaxed,
@@ -139,31 +134,6 @@ export default function RanchScreen({
 }: RanchScreenProps) {
   const gs = gsRef.current;
   const m = gs.monster;
-  const guide = nextStep(gs, completedQuestsCount());
-
-  const openQuests = () => {
-    gs.dailyQuests = maybeResetQuests(gs.dailyQuests, gs.day);
-    setQuestsOpen(true);
-    SFX.click();
-  };
-
-  const followGuide = (action: GuideAction) => {
-    const run: Record<GuideAction, () => void> = {
-      journal: openJournal,
-      feed: () => openMiniPanel('feeding'),
-      treat: treatMonster,
-      rest: restMonster,
-      play: playMonster,
-      quests: openQuests,
-    };
-    run[action]();
-  };
-
-  const shareCard = () => {
-    if (!m) return;
-    SFX.click();
-    shareMonsterCard(m, gs.day).catch(() => addToast('Não deu para gerar o retrato.', 'danger'));
-  };
 
   return (
     <>
@@ -424,7 +394,7 @@ export default function RanchScreen({
               <i className="fas fa-coins mr-1" style={{ color: 'var(--rr-a)' }}></i>
               <span id="ranch-gold">{formatGold(gs.gold)}</span>
             </span>
-            <span className="rr-level-display rr-font-cinzel text-sm font-bold flex items-center gap-2" style={{ color: 'var(--rr-m)' }} title="Nível do monstro">
+            <span className="rr-level-display rr-font-cinzel text-sm font-bold flex items-center gap-2" style={{ color: 'var(--rr-m)' }} title="Nivel do monstro">
               <span>
                 Nv.<span id="ranch-level">{m ? m.level : '-'}</span>
                 {m ? `/${m.maxLevel}` : ''}
@@ -454,7 +424,7 @@ export default function RanchScreen({
                 return newCount > 0 ? <span className="rr-top-btn-badge">{newCount}</span> : null;
               })()}
             </button>
-            <button className="rr-top-btn" onClick={() => setDetailedStatsOpen(true)} title="Estatísticas" aria-label="Estatísticas">
+            <button className="rr-top-btn" onClick={() => setDetailedStatsOpen(true)} title="Estatisticas" aria-label="Estatisticas">
               <i className="fas fa-chart-bar"></i>
             </button>
             <button className="rr-top-btn" onClick={() => setTutorialOpen(true)} title="Como Jogar" aria-label="Como Jogar">
@@ -470,15 +440,15 @@ export default function RanchScreen({
               className={`rr-top-btn ${soundOn ? '' : 'muted'}`}
               onClick={toggleSoundState}
               title={soundOn ? 'Som ligado' : 'Som desligado'}
-              aria-label={soundOn ? 'Desligar som' : 'Ligar som'}
+              aria-label="Toggle sound"
             >
               <i className={`fas ${soundOn ? 'fa-volume-high' : 'fa-volume-xmark'}`}></i>
             </button>
             <button
               className="rr-top-btn rr-top-btn-settings"
               onClick={() => { setSettingsOpen(true); SFX.click(); }}
-              title="Configurações"
-              aria-label="Configurações"
+              title="Configuracoes"
+              aria-label="Configuracoes"
             >
               <i className="fas fa-gear"></i>
             </button>
@@ -782,7 +752,7 @@ export default function RanchScreen({
                                 <span id={s.id} title={s.tip} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: isCapped ? '#888' : gE(m).color, fontWeight: 800 }}>
                                   {/* +X buff badge ANTES do valor base (se houver buff) */}
                                   {hasBuff && (
-                                    <span style={{ fontSize: 9, color: '#f0c040', fontWeight: 700, background: 'rgba(240,192,64,.15)', border: '1px solid rgba(240,192,64,.4)', borderRadius: 3, padding: '0 3px' }} title={`Buff temporário +${s.buff}`}>
+                                    <span style={{ fontSize: 9, color: '#f0c040', fontWeight: 700, background: 'rgba(240,192,64,.15)', border: '1px solid rgba(240,192,64,.4)', borderRadius: 3, padding: '0 3px' }} title={`Buff temporario +${s.buff}`}>
                                       +{s.buff}
                                     </span>
                                   )}
@@ -872,45 +842,44 @@ export default function RanchScreen({
 
               {/* AREA DE ACOES */}
               <div className="rr-ranch-actions-panel">
-                {guide && (
-                  <div className="rr-next-step">
-                    <p>{guide.text}</p>
-                    {guide.button && (
-                      <button className="rr-btn rr-btn-sm" onClick={() => followGuide(guide.button!.action)}>{guide.button.label}</button>
-                    )}
-                  </div>
-                )}
-                  <button id="btn-map" data-tutorial="map" className="rr-btn rr-btn-map rr-btn-main"
+                <div className="rr-ranch-btns-grid">
+                  {/* ===== Task 3: botão MAPA substitui os antigos LUTAR+LOJA =====
+                      O acesso a rotas de combate agora é feito via mapa-mundi:
+                      clique em MAPA → veja rotas disponíveis → clique num marcador
+                      → modal de detalhe → iniciar batalha. A loja é acessível
+                      via CIDADE no mapa (ou pelo atalho do Inventário). */}
+                  <button id="btn-map" data-tutorial="map" className="rr-btn rr-btn-map"
                     onClick={() => showScreen('map')}
                     disabled={!m || m.hp <= 0}
                     title="Abrir o Mapa do Mundo — rotas, cidade e coliseu">
                     <i className="fas fa-map mr-1"></i>Mapa
                   </button>
-                <div className="rr-ranch-btns-grid" role="group" aria-label="Cuidar">
                   <button id="btn-open-feeding" data-tutorial="feed" className="rr-btn" onClick={() => openMiniPanel('feeding')} disabled={!(m.hunger < 95)} title="Alimentar seu monstro (custa ouro)">
                     <i className="fas fa-drumstick-bite mr-1"></i>Alimentar
                   </button>
                   <button id="btn-open-training" data-tutorial="train" className="rr-btn" onClick={() => openMiniPanel('training')} disabled={!(m.energy >= 20)} title="Treinar para ganhar stats (custa ouro e energia)">
                     <i className="fas fa-dumbbell mr-1"></i>Treinar
                   </button>
-                  <button id="btn-play" className="rr-btn" onClick={playMonster} disabled={!(m.hunger >= 15 && m.energy >= 15)} title="Brincar: +15 felicidade, passa o dia, -fome, -energia">
-                    <i className="fas fa-baseball mr-1"></i>Brincar
-                  </button>
-                  <button id="btn-treat" data-tutorial="treat" className="rr-btn" onClick={treatMonster} disabled={!(m.hp < m.maxHp && m.hunger >= 15 && m.energy >= 10)} title="Tratar (medicamento): +40% do HP máximo, passa o dia, -fome, -energia">
-                    <i className="fas fa-plus mr-1"></i>Tratar
-                  </button>
                   <button id="btn-rest" className="rr-btn" onClick={restMonster} disabled={!(m.energy < 90)} title="Descansar para avançar o dia e restaurar energia. Pode triggerar eventos!">
                     <i className="fas fa-bed mr-1"></i>Descansar
                   </button>
-                </div>
-                <div className="rr-ranch-btns-grid" role="group" aria-label="Rancho">
-                  <button id="btn-inventory" className="rr-btn" onClick={() => { setInventoryOpen(true); SFX.click(); }} title="Inventário — itens, equipamentos e crafting">
-                    <i className="fas fa-bag-shopping mr-1"></i>Inventário
+                  <button id="btn-treat" data-tutorial="treat" className="rr-btn" onClick={treatMonster} disabled={!(m.hp < m.maxHp && m.hunger >= 15 && m.energy >= 10)} title="Tratar (medicamento): +40% do HP maximo, passa o dia, -fome, -energia">
+                    <i className="fas fa-plus mr-1"></i>Tratar
+                  </button>
+                  <button id="btn-play" className="rr-btn" onClick={playMonster} disabled={!(m.hunger >= 15 && m.energy >= 15)} title="Brincar: +15 felicidade, passa o dia, -fome, -energia">
+                    <i className="fas fa-baseball mr-1"></i>Brincar
+                  </button>
+                  <button id="btn-inventory" className="rr-btn" onClick={() => { setInventoryOpen(true); SFX.click(); }} title="Inventario — itens, equipamentos e crafting">
+                    <i className="fas fa-bag-shopping mr-1"></i>Inventario
                   </button>
                   <button
                     id="btn-quests"
                     className="rr-btn"
-                    onClick={openQuests}
+                    onClick={() => {
+                      gsRef.current.dailyQuests = maybeResetQuests(gsRef.current.dailyQuests, gsRef.current.day);
+                      setQuestsOpen(true);
+                      SFX.click();
+                    }}
                     title="Desafios diários, semanais e mensais"
                   >
                     <i className="fas fa-scroll mr-1"></i>Desafios
@@ -921,22 +890,13 @@ export default function RanchScreen({
                     )}
                   </button>
                   <button id="btn-fusion" className="rr-btn" onClick={() => showScreen('fusion')} title="Ir para tela de Fusão">
-                    <i className="fas fa-atom mr-1"></i>Fusão
+                    <i className="fas fa-atom mr-1"></i>Fusao
                   </button>
-                  <button id="btn-gallery" className="rr-btn" onClick={() => setGalleryOpen(true)} title="Ver formas descobertas">
+                  <button id="btn-gallery" className="rr-btn rr-btn-gallery" onClick={() => setGalleryOpen(true)} title="Ver formas descobertas">
                     <i className="fas fa-book mr-1"></i>Galeria
                   </button>
-                  <button className="rr-btn" onClick={openJournal} title="A história do rancho">
-                    <i className="fas fa-feather mr-1"></i>Diário
-                    {openChapters(gs) > gs.chaptersRead && <span className="rr-new-dot" aria-label="página nova"></span>}
-                  </button>
-                </div>
-                <div className="rr-ranch-btns-grid rr-ranch-btns-quiet" role="group" aria-label="Criatura">
-                  <button className="rr-btn" onClick={shareCard} title="Gerar uma imagem para compartilhar">
-                    <i className="fas fa-image mr-1"></i>Retrato
-                  </button>
-                  <button id="btn-cryo" className="rr-btn" onClick={cryoStore} disabled={!(gs.freezer.length < 6)} title="Guardar esta criatura congelada (até 6). Dá para descongelar depois.">
-                    <i className="fas fa-snowflake mr-1"></i>Congelar
+                  <button id="btn-cryo" className="rr-btn rr-btn-cryo" onClick={cryoStore} disabled={!(gs.freezer.length < 6)} title="Congelar monstro no CRYO (max 6)">
+                    <i className="fas fa-snowflake mr-1"></i>CRYO
                     <span className="rr-cryo-slots" aria-hidden="true">
                       {Array.from({ length: 6 }).map((_, i) => (
                         <span key={i} className={`rr-cryo-slot ${i < gs.freezer.length ? 'filled' : ''}`}></span>
@@ -958,18 +918,18 @@ export default function RanchScreen({
               </p>
               <button
                 id="btn-summon-ranch"
-                className="rr-btn rr-btn-main rr-empty-cta"
+                className="rr-btn rr-btn-fuse rr-anim-pulse rr-empty-cta"
                 onClick={goSummonFromRanch}
                 style={{ fontSize: 16, padding: '12px 28px', minHeight: 48 }}
               >
                 <i className="fas fa-hat-wizard mr-2"></i>Invocar Monstro
               </button>
-              <p className="text-xs mt-3" style={{ color: 'var(--rr-m)' }}>
+              <p className="text-xs mt-3" style={{ color: 'var(--rr-br)' }}>
                 {gs.freezer.length > 0 ? 'Ou descongele um monstro do CRYO.' : 'Sem monstros congelados no CRYO.'}
               </p>
               <button
                 data-tutorial="cryo"
-                className="rr-btn rr-btn-cryo rr-empty-cta"
+                className="rr-btn rr-btn-cryo rr-cryo-fog rr-empty-cta"
                 onClick={() => showScreen('fusion')}
                 disabled={gs.freezer.length === 0}
                 style={{ fontSize: 14, padding: '10px 22px', minHeight: 44, opacity: gs.freezer.length === 0 ? 0.4 : 1, filter: gs.freezer.length === 0 ? 'grayscale(0.7)' : 'none' }}

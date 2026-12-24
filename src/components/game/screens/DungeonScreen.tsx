@@ -15,17 +15,17 @@
 // armadilhas ocultas (tipo NUNCA revelado), pedestal, repovoamento, colapso
 // pós-boss e saída pela entrada.
 
-import { useRef,useEffect,useState,useCallback } from 'react';
-import type { DungeonState,DungeonRoom } from '../types';
+import { useRef, useEffect, useState, useCallback } from 'react';
+import type { DungeonState, DungeonRoom } from '../types';
 import {
-  getCurrentRoom,getAdjacentRooms,moveToRoom,searchRoom,collectTreasure,
-  repopulateRooms,getDungeonTypeDef,isBossDefeated,DUNGEON_SEARCH_ENERGY_COST,
-  getRelicDef,addItemToInventory,
-  resetToEntrance,hasAdjacentHidden,resolveTrap,activatePedestal,
-  type TrapResult,type PedestalResult,
+  getCurrentRoom, getAdjacentRooms, moveToRoom, searchRoom, collectTreasure,
+  repopulateRooms, getDungeonTypeDef, isBossDefeated, DUNGEON_SEARCH_ENERGY_COST,
+  getRelicDef, addItemToInventory,
+  resetToEntrance, hasAdjacentHidden, resolveTrap, activatePedestal,
+  type TrapResult, type PedestalResult,
 } from '../dungeonLogic';
 import { drawDungeonArt } from '../dungeonArt';
-import { drawMonster,gE } from '../monsterDraw';
+import { drawMonster, gE } from '../monsterDraw';
 import type { TrapAction } from '../types';
 import { getItemDef } from '../itemsData';
 import { SFX } from '../sound';
@@ -240,7 +240,7 @@ export default function DungeonScreen({
         setDiscoveryModal({
           type: 'treasure',
           title: 'Tesouro Encontrado!',
-          icon: 'fa-box-open',
+          icon: 'fa-treasure-chest',
           color: '#daa520',
           body: <div className="text-center">{bodyParts}</div>,
         });
@@ -625,7 +625,7 @@ export default function DungeonScreen({
           onSellItem={() => {}} onSellEquipment={() => {}}
           onDestroyItem={() => {}} onDestroyEquipment={() => {}}
           onCraft={() => {}}
-          guildTokens={gsRef.current.guild?.tokens}
+          guild={gsRef.current.guild ? { tokens: gsRef.current.guild.tokens || 0, reputation: gsRef.current.guild.reputation || 0 } : undefined}
           onClose={() => setInventoryOpen(false)}
           zIndex={150}
         />
@@ -664,7 +664,7 @@ export default function DungeonScreen({
                 onClick={handleFight}
                 style={{ '--pixc': '#8a2020', background: 'linear-gradient(135deg,#4a1414,#2a0808)', color: '#ff6b6b' } as React.CSSProperties}
               >
-                <i className="fas fa-hand-fist mr-1"></i>{isMystery ? 'Enfrentar' : 'Lutar'}
+                <i className="fas fa-swords mr-1"></i>{isMystery ? 'Enfrentar' : 'Lutar'}
               </button>
             </div>
           </DgModal>

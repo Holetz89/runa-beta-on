@@ -1,6 +1,6 @@
 // buff — aura pulsante colorida ao redor do alvo
-import type { EffectModule,EffectInstance,EffectContext,EffectSide } from '../types';
-import { resolveColor,fadeAlpha } from '../types';
+import type { EffectModule, EffectInstance, EffectContext, EffectSide } from '../types';
+import { resolveColor, fadeAlpha } from '../types';
 
 export const buffEffect: EffectModule = {
   kind: 'buff', defaultDuration: 0.6,

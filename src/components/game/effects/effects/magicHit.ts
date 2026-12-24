@@ -1,6 +1,6 @@
 // magicHit — impacto mágico: orbe explosivo + anéis + partículas + flash de tela
-import type { EffectModule,EffectInstance,EffectContext,EffectSide } from '../types';
-import { resolveColor,fadeAlpha } from '../types';
+import type { EffectModule, EffectInstance, EffectContext, EffectSide } from '../types';
+import { resolveColor, fadeAlpha } from '../types';
 
 interface Particle { x: number; y: number; vx: number; vy: number; life: number; size: number }
 

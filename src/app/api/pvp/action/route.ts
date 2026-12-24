@@ -1,7 +1,7 @@
-import { NextRequest,NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
-import { verifyToken,extractToken } from '@/lib/auth';
-import { resolveTurn,checkTimeout,type PvpAction,type PvpBattleState,type PvpSkillDef } from '@/lib/pvpBattleResolver';
+import { verifyToken, extractToken } from '@/lib/auth';
+import { resolveTurn, checkTimeout, type PvpAction, type PvpBattleState, type PvpSkillDef } from '@/lib/pvpBattleResolver';
 
 export const runtime = 'nodejs';
 
@@ -12,32 +12,32 @@ export async function POST(req: NextRequest) {
   try {
     const token = extractToken(req);
     if (!token) {
-      return NextResponse.json({ error: 'Não autenticado.' }, { status: 401 });
+      return NextResponse.json({ error: 'Nao autenticado.' }, { status: 401 });
     }
     const payload = verifyToken(token);
     if (!payload) {
-      return NextResponse.json({ error: 'Token inválido ou expirado.' }, { status: 401 });
+      return NextResponse.json({ error: 'Token invalido ou expirado.' }, { status: 401 });
     }
 
     const { code, action } = await req.json() as { code: string; action: PvpAction };
 
     if (!code || !action || !action.type) {
-      return NextResponse.json({ error: 'Parâmetros inválidos.' }, { status: 400 });
+      return NextResponse.json({ error: 'Parametros invalidos.' }, { status: 400 });
     }
 
     const battle = await db.pvpBattle.findUnique({ where: { code: code.toUpperCase() } });
     if (!battle) {
-      return NextResponse.json({ error: 'Batalha não encontrada.' }, { status: 404 });
+      return NextResponse.json({ error: 'Batalha nao encontrada.' }, { status: 404 });
     }
     if (battle.status !== 'active') {
-      return NextResponse.json({ error: 'Batalha não está ativa.' }, { status: 400 });
+      return NextResponse.json({ error: 'Batalha nao esta ativa.' }, { status: 400 });
     }
 
     // Determina se o jogador é A ou B
     const isPlayerA = battle.playerAId === payload.userId;
     const isPlayerB = battle.playerBId === payload.userId;
     if (!isPlayerA && !isPlayerB) {
-      return NextResponse.json({ error: 'Você não está nesta batalha.' }, { status: 403 });
+      return NextResponse.json({ error: 'Voce nao esta nesta batalha.' }, { status: 403 });
     }
     const actor = isPlayerA ? 'A' : 'B';
 
@@ -74,7 +74,7 @@ export async function POST(req: NextRequest) {
         battleState: state,
         events: [],
         ok: false,
-        error: 'Tempo esgotado! Você perdeu por WO.',
+        error: 'Tempo esgotado! Voce perdeu por WO.',
       });
     }
 
@@ -86,11 +86,6 @@ export async function POST(req: NextRequest) {
 
     if (!result.ok) {
       return NextResponse.json({ battleState: state, events: [], ok: false, error: result.error });
-    }
-
-    // Se a batalha terminou, resolve a aposta
-    if (result.state.status === 'finished' && result.state.winner) {
-      await resolveWager(battle, result.state.winner, isPlayerA ? 'A' : 'B', payload.userId);
     }
 
     // Salva o novo estado
@@ -120,14 +115,6 @@ export async function POST(req: NextRequest) {
   }
 }
 
-// ===== Resolve a aposta: transfere gold do perdedor para o vencedor =====
-// v0.40: Implementação simplificada — registra o resultado; o cliente aplica
-// o gold localmente no save. Uma implementação completa transferiria gold
-// entre contas via banco, mas isso requer sincronização de save online.
-// Por ora, o cliente aplica +wager (vencedor) / -wager (perdedor) no save local.
-async function resolveWager(battle: any, winner: 'A' | 'B', mySide: 'A' | 'B', userId: string): Promise<void> {
-  // Apenas marca o resultado; o cliente lê winner/wager e aplica no save.
-  // Futuro: transferir gold entre RancherUser via tabela de saldo.
-  // Por ora, não há tabela de saldo de gold online separada do save.
-  // O cliente aplica o resultado ao sincronizar o save.
-}
+// v0.46: resolveWager REMOVIDO — fim do sistema de aposta nos amistosos.
+//   (A função era um no-op: o resultado era aplicado pelo cliente via wager
+//   do snapshot — agora o recorde é por monstro e não há transferência de ouro.)

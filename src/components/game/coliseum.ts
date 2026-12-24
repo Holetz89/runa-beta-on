@@ -13,7 +13,7 @@
 //   - Ranking de monstros por total de stat points (leveling para matchmaking justo)
 //   - Sistema de eliminação direta (bracket tree) — 8 monstros, 1 vencedor
 //   - Recompensas: ouro, tokens da guilda, itens (consumíveis, materiais, equipamentos)
-//   - Amistosos (Etapa 2.1): duelos 1x1 com aposta de gold/itens via WebSocket
+//   - Amistosos (Etapa 2.1): duelos 1x1 entre rancheiros via API (sem aposta — v0.46)
 //
 // Regras:
 //   - Avisos: Regionais 2 semanas antes, Grandes 4 semanas antes
@@ -22,7 +22,7 @@
 //   - 1 monstro ativo por rancheiro (o monstro ativo do jogador)
 // =============================================================================
 
-import type { ElementKey,Monster } from './types';
+import type { ElementKey, Monster, ItemDef } from './types';
 import type { RankId } from './guild';
 
 // ===== Tipos de Torneio =====
@@ -139,9 +139,9 @@ export const TOURNAMENT_DEFS: Record<TournamentType, TournamentDef> = {
   },
   // ===== v0.40.8: Torneios de Festivais =====
   // Cada festival tem um torneio especial que ocorre durante sua semana.
-  // A categoria do festival usa o MAIOR rank já obtido (gs.guild.bestRankIdx)
-  // para definir maxTierIdx — todos os níveis podem participar, mas os
-  // oponentes escalam com o histórico do jogador.
+  // v0.46.1: a categoria do festival escala com o rank ATUAL do jogador
+  //   (derivado do PR acumulado — ver generateTournamentOpponents), com
+  //   teto máximo de 500 pts (Diamante). Todos os níveis podem participar.
   festival_flores: {
     type: 'festival_flores',
     name: 'Torneio das Flores',
@@ -152,7 +152,7 @@ export const TOURNAMENT_DEFS: Record<TournamentType, TournamentDef> = {
     participants: 8,
     noticeWeeks: 1,
     registrationWeeks: 1,
-    description: 'Torneio especial do Festival das Flores. A categoria escala com seu maior rank obtido.',
+    description: 'Torneio especial do Festival das Flores. A categoria escala com seu rank atual na guilda.',
     minRank: 'recruta',
     entryCost: { type: 'gold', amount: 150, label: '150 ouro' },
     isSpecial: true,
@@ -170,7 +170,7 @@ export const TOURNAMENT_DEFS: Record<TournamentType, TournamentDef> = {
     participants: 8,
     noticeWeeks: 1,
     registrationWeeks: 1,
-    description: 'Torneio especial do Festival da Noite Eterna. A categoria escala com seu maior rank obtido.',
+    description: 'Torneio especial do Festival da Noite Eterna. A categoria escala com seu rank atual na guilda.',
     minRank: 'recruta',
     entryCost: { type: 'gold', amount: 150, label: '150 ouro' },
     isSpecial: true,
@@ -188,7 +188,7 @@ export const TOURNAMENT_DEFS: Record<TournamentType, TournamentDef> = {
     participants: 8,
     noticeWeeks: 1,
     registrationWeeks: 1,
-    description: 'Torneio especial do Festival das Abóboras. A categoria escala com seu maior rank obtido.',
+    description: 'Torneio especial do Festival das Abóboras. A categoria escala com seu rank atual na guilda.',
     minRank: 'recruta',
     entryCost: { type: 'gold', amount: 150, label: '150 ouro' },
     isSpecial: true,
@@ -205,7 +205,7 @@ export const TOURNAMENT_DEFS: Record<TournamentType, TournamentDef> = {
     participants: 8,
     noticeWeeks: 1,
     registrationWeeks: 1,
-    description: 'Torneio especial do Festival da Estrela Guia. A categoria escala com seu maior rank obtido.',
+    description: 'Torneio especial do Festival da Estrela Guia. A categoria escala com seu rank atual na guilda.',
     minRank: 'recruta',
     entryCost: { type: 'gold', amount: 200, label: '200 ouro' },
     isSpecial: true,
@@ -229,12 +229,21 @@ export interface TierDef {
   maxPoints: number;
 }
 
+// v0.46.1 — RECALIBRAGEM DAS CATEGORIAS (faixas comprimidas). O teto de
+//   categoria de cada torneio (cap = maxPoints do tier do cap) passa a ser:
+//     Regional (cap Prata)    ≤ 200 pts
+//     Grande   (cap Ouro)     ≤ 300 pts
+//     Ascensão (cap Platina)  ≤ 400 pts
+//     Campeões (cap Diamante) ≤ 500 pts
+//     Festivais               escala com o rank ATUAL (teto 500)
+//   Acima de 500 o monstro CONTINUA Diamante — o teto vale para o
+//   MATCHMAKING, não para o rótulo (ver getMonsterTier).
 export const MONSTER_TIERS: TierDef[] = [
   { id: 'bronze',   name: 'Bronze',   color: '#cd7f32', emoji: '🥉', minPoints: 0,    maxPoints: 150 },
-  { id: 'silver',   name: 'Prata',    color: '#c0c0c0', emoji: '🥈', minPoints: 151,  maxPoints: 300 },
-  { id: 'gold',     name: 'Ouro',     color: '#ffd700', emoji: '🥇', minPoints: 301,  maxPoints: 400 },
-  { id: 'platinum', name: 'Platina',  color: '#e5e4e2', emoji: '💎', minPoints: 401,  maxPoints: 500 },
-  { id: 'diamond',  name: 'Diamante', color: '#5dade2', emoji: '🔷', minPoints: 501,  maxPoints: 99999 },
+  { id: 'silver',   name: 'Prata',    color: '#c0c0c0', emoji: '🥈', minPoints: 151,  maxPoints: 200 },
+  { id: 'gold',     name: 'Ouro',     color: '#ffd700', emoji: '🥇', minPoints: 201,  maxPoints: 300 },
+  { id: 'platinum', name: 'Platina',  color: '#e5e4e2', emoji: '💎', minPoints: 301,  maxPoints: 400 },
+  { id: 'diamond',  name: 'Diamante', color: '#5dade2', emoji: '🔷', minPoints: 401,  maxPoints: 500 },
 ];
 
 export function getMonsterTier(monster: Monster): TierDef {
@@ -242,11 +251,21 @@ export function getMonsterTier(monster: Monster): TierDef {
   for (const t of MONSTER_TIERS) {
     if (points >= t.minPoints && points <= t.maxPoints) return t;
   }
-  return MONSTER_TIERS[0];
+  // v0.46.1: acima do teto do Diamante (500) o monstro CONTINUA Diamante —
+  //   a última categoria é ABERTA no rótulo. O teto de 500 só limita o
+  //   orçamento dos oponentes nos torneios (matchmaking); jamais rebaixa
+  //   um monstro lendário a Bronze (comportamento do range antigo
+  //   501..99999, preservado para quem já passou do teto).
+  const last = MONSTER_TIERS[MONSTER_TIERS.length - 1];
+  return points >= last.minPoints ? last : MONSTER_TIERS[0];
 }
 
 export function getMonsterStatPoints(m: Monster): number {
   return m.attack + m.defense + m.speed + m.magic + Math.floor(m.maxHp / 10);
+}
+
+export function getTierById(id: MonsterTier): TierDef {
+  return MONSTER_TIERS.find((t) => t.id === id) || MONSTER_TIERS[0];
 }
 
 // ===== v0.45: Estrutura da chave — suporte a 8 e 16 participantes =====
@@ -255,14 +274,15 @@ export function getMonsterStatPoints(m: Monster): number {
 //   16 participantes → 4 rodadas (oitavas, quartas, semis, final) + bronze
 // Índices derivados (titleRounds = getTitleRoundCount):
 //   rodada inicial = 0 · semi = titleRounds-2 · final = titleRounds-1 · bronze = titleRounds
-// Saves legados (formato de 6, pré-v0.44.9) eram alocados em 8 slots → 3 rodadas:
-//   getTitleRoundCount(6) = 3 preserva exatamente esse formato.
+// v0.46: apenas 8 e 16 (potências de 2) — o formato de 6 (pré-v0.44.9) foi
+//   REMOVIDO; saves legados com bracket de 6 em andamento são purgados na
+//   migração do save (saveManager), então nenhum valor fora de 8/16 chega aqui.
 export function getTitleRoundCount(participants: number): number {
   const p = Math.max(2, Math.floor(participants));
   return Math.max(2, Math.ceil(Math.log2(p)));
 }
 
-// Tamanho real da chave (potência de 2 >= participantes). Legado de 6 → 8 slots.
+// Tamanho real da chave (potência de 2 >= participantes).
 export function getBracketSize(participants: number): number {
   return 1 << getTitleRoundCount(participants);
 }
@@ -451,6 +471,12 @@ export function getTournamentCalendar(
 export function getTodayTournament(currentDay: number, ranchSeed: number = 1, playerRankIdx: number = 0): ScheduledTournament | null {
   const calendar = getTournamentCalendar(currentDay, 0, ranchSeed, playerRankIdx);
   return calendar.find((t) => t.isToday) || null;
+}
+
+// Retorna torneios com inscrições abertas agora.
+export function getOpenRegistrations(currentDay: number, ranchSeed: number = 1, playerRankIdx: number = 0): ScheduledTournament[] {
+  const calendar = getTournamentCalendar(currentDay, 28, ranchSeed, playerRankIdx);
+  return calendar.filter((t) => t.registrationOpen);
 }
 
 // ===== Recompensas de Torneio =====
@@ -672,8 +698,7 @@ export function getTournamentRewards(type: TournamentType, placement: number): T
 // getTitleRoundCount(N) rodadas do título + 1 disputa de 3º lugar:
 //   8 participantes  = quartas(0)→semis(1)→final(2) + bronze(3)
 //   16 participantes = oitavas(0)→quartas(1)→semis(2)→final(3) + bronze(4)
-// LEGADO: brackets de saves antigos (formato de 6, pré-v0.44.9) podiam conter
-// byes — o código de simulação continua tratando isBye para não quebrá-los.
+// v0.46: fim do formato de 6 — brackets SEMPRE têm participantes reais (sem byes).
 // v0.44.7: última rodada-extra = DISPUTA DE 3º LUGAR (bronze) — os dois
 //   perdedores das semis lutam pelo bronze; o vencedor fica em 3º, o perdedor
 //   em 4º. Só existe em brackets novos (saves antigos não têm o match).
@@ -729,12 +754,12 @@ export interface ColiseumState {
     bracket: TournamentBracket;
     // Snapshots dos oponentes (gerados ao iniciar o torneio)
     opponents: { name: string; element: ElementKey; form: 0 | 1 | 2; tier: MonsterTier; level: number; statPoints: number; archetype?: OpponentArchetype }[];
-    // v0.35.5: Lista completa de participantes (8 slots, com byes) na ordem
-    // embaralhada. Armazenada para que advanceWinners/simulateRound possam
-    // acessar os dados corretos pelos mesmos índices do bracket.
+    // v0.35.5: Lista completa de participantes na ordem embaralhada. Armazenada
+    // para que advanceWinners/simulateRound possam acessar os dados corretos
+    // pelos mesmos índices do bracket. v0.46: sem isBye (fim do formato de 6).
     // v0.44.7: hpPct (0..1) — fração de HP remanescente dos vencedores AI
     //   após cada vitória (usada na disputa de 3º lugar).
-    participants: { name: string; element: ElementKey; tier: MonsterTier; level: number; statPoints: number; isPlayer: boolean; isBye?: boolean; hpPct?: number }[];
+    participants: { name: string; element: ElementKey; tier: MonsterTier; level: number; statPoints: number; isPlayer: boolean; hpPct?: number }[];
     // v0.44.7: HP do monstro do jogador ANTES da semifinal — na disputa de
     //   3º lugar ele entra com esse HP (regra da bronze). Gravado ao iniciar
     //   a batalha da semi (startTournamentBattle).
@@ -744,16 +769,11 @@ export interface ColiseumState {
   totalTournaments: number;
   totalWins: number;
   bestPlacement: number; // melhor colocação (1 = vencedor)
-  // Amistosos (Etapa 2.1)
-  friendlyStats: {
-    wins: number;
-    losses: number;
-    goldWagered: number;
-    goldWon: number;
-  };
+  // v0.46: recorde de amistosos (PvP) agora é POR MONSTRO (Monster.pvpWins/
+  //   pvpLosses) — o antigo friendlyStats global (wins/losses/goldWagered/
+  //   goldWon) foi REMOVIDO junto com a aposta. Saves antigos podem carregar
+  //   o campo friendlyStats no JSON; ele é ignorado (nunca lido).
   visitedOnce: boolean;
-  coliseumWinCount?: number; // vitórias em batalhas do Coliseu
-  _wonWithoutEnergy?: boolean;
   // v0.35.3: Dia em que o lembrete de torneio foi exibido (evita repetir no mesmo dia).
   // -1 = nenhum lembrete exibido ainda.
   tournamentNotifiedDay: number;
@@ -779,7 +799,6 @@ export function createInitialColiseumState(): ColiseumState {
     totalTournaments: 0,
     totalWins: 0,
     bestPlacement: 0,
-    friendlyStats: { wins: 0, losses: 0, goldWagered: 0, goldWon: 0 },
     visitedOnce: false,
     tournamentNotifiedDay: -1,
     energyDrinkUsed: false,
@@ -835,6 +854,10 @@ export function generateTournamentOpponents(
   eventDay: number,
   playerMonster: Monster,
   count: number,
+  // v0.46.1: índice do rank ATUAL do jogador em GUILD_RANKS (0..5). Usado
+  //   apenas pelos torneios de FESTIVAL para escalar a categoria junto com
+  //   o rank vigente (derivado do PR) — o teto nunca passa de 500 pts.
+  playerRankIdx?: number,
 ): { name: string; element: ElementKey; form: 0 | 1 | 2; tier: MonsterTier; level: number; statPoints: number; archetype?: OpponentArchetype }[] {
   const def = TOURNAMENT_DEFS[type];
   let seed = (eventDay * 7919 + playerMonster.seed * 31) | 0;
@@ -862,13 +885,20 @@ export function generateTournamentOpponents(
   //   monstro inscrito (getMonsterStatPoints — a MESMA métrica do oponente),
   //   com dificuldade progressiva por tipo de torneio. O cap de categoria
   //   (maxTierIdx) continua valendo como TETO — jogador Diamante domina um
-  //   Regional (≤300 pts) como no design v0.39, mas NINGUÉM abaixo do diamante
-  //   encara um diamante real.
+  //   Regional (≤200 pts v0.46.1) como no design v0.39, mas NINGUÉM abaixo do
+  //   diamante encara um diamante real.
+  // v0.46.1: FESTIVAIS escalam com o rank ATUAL do jogador (antes: fixo no
+  //   Diamante): Recruta→Bronze · Aprendiz→Prata · Caçador→Ouro ·
+  //   Veterano→Platina · Elite/Lenda→Diamante. O teto NUNCA passa de 500
+  //   (novo maxPoints do Diamante).
+  const effMaxTierIdx = type.startsWith('festival_')
+    ? Math.max(0, Math.min(4, playerRankIdx ?? 4))
+    : Math.max(0, Math.min(4, def.maxTierIdx));
   const rawPoints = getMonsterStatPoints(playerMonster);
   // Sem monstro (espectador sem save): usa o piso da categoria do torneio como referência.
   const playerPoints = Number.isFinite(rawPoints) && rawPoints > 0
     ? rawPoints
-    : MONSTER_TIERS[Math.max(0, Math.min(4, def.maxTierIdx))].minPoints;
+    : MONSTER_TIERS[effMaxTierIdx].minPoints;
   const baseLevel = Number.isFinite((playerMonster as any).level) && (playerMonster as any).level > 0
     ? (playerMonster as any).level as number
     : 10;
@@ -882,8 +912,9 @@ export function generateTournamentOpponents(
   const band: [number, number] = type.startsWith('festival_')
     ? [0.85, 1.10]
     : (diffBands[type] || [0.85, 1.15]);
-  // Teto de categoria (flavor v0.39): Regional ≤ Prata (300), Grand ≤ Ouro (400) etc.
-  const capPoints = MONSTER_TIERS[Math.max(0, Math.min(4, def.maxTierIdx))].maxPoints;
+  // Teto de categoria (v0.46.1): Regional ≤ Prata (200), Grand ≤ Ouro (300),
+  //   Ascensão ≤ Platina (400), Campeões/Festival top ≤ Diamante (500).
+  const capPoints = MONSTER_TIERS[effMaxTierIdx].maxPoints;
   // Piso relativo: nem toda a chave pode virar pushover (mínimo 55% do jogador, ou 40 pts).
   const floorPoints = Math.max(40, Math.round(playerPoints * 0.55));
   for (let i = 0; i < count; i++) {
@@ -919,7 +950,7 @@ export function generateTournamentOpponents(
     //   categoria do torneio (um oponente de Regional nunca é rotulado Ouro+).
     let oppTierIdx = MONSTER_TIERS.findIndex((t) => statPoints <= t.maxPoints);
     if (oppTierIdx < 0) oppTierIdx = 4;
-    oppTierIdx = Math.min(oppTierIdx, Math.max(0, Math.min(4, def.maxTierIdx)));
+    oppTierIdx = Math.min(oppTierIdx, effMaxTierIdx);
     const tier = MONSTER_TIERS[oppTierIdx].id;
     // Nv. próximo do jogador (±2) — ANTES vinha do tier (diamante => Nv.26-30).
     const level = Math.max(1, baseLevel + Math.floor(rng() * 5) - 2);

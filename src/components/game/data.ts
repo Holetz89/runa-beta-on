@@ -1,4 +1,4 @@
-import type { ElementKey,ElementInfo } from './types';
+import type { ElementKey, ElementInfo } from './types';
 
 export const SAVE_VERSION = 2;
 // ===== Versão do jogo (exibida na tela inicial) =====
@@ -226,7 +226,8 @@ export const SAVE_VERSION = 2;
 // v0.44.8 — Feedback do jogador (1ª leva): INVENTÁRIO — fim dos chips de moedas no header; PR (Pontos de Rank) NÃO é moeda e sai do inventário (só na Insígnia da guilda); TK vira MATERIAL consultável ("Tokens da Guilda", gem roxa, invendável) e EP redescrita ("Essência de Presa (EP): ..."). GUILDA — ícones de recompensa padronizados (EXP = raio azul fa-bolt #5dade2, PR = estrela branca fa-star, TK = gem roxa — fa-star-of-life abolido); card de missão reestruturado: título em cima, descrição/recompensas na LARGURA TOTAL e botão Aceitar como linha inteira embaixo (fim da coluna direita); cooldown mostra "Disponível em Xd"; header de Fragmentos Elementais com gem ROXA (era azul). COLISEU — barra "Seu monstro" fixa ACIMA das abas (sempre visível; sem monstro avisa); aba Torneios Inscritos com empty-state em card; TODOS os displays de recompensa com ícones das moedas (moedas/TK/PR + PR incluído onde faltava); legenda "PR = Pontos de Rank"; FIX crash pré-existente: monsterName indefinido no VictoryOverlay do torneio. MAPA — quadro da MASMORRA quando ativa (nome/nível/salas/colapso) na tela do mapa E na listagem "Escolha sua Rota" (seção Masmorra Descoberta; clica e entra). 
 // v0.44.9 — Coliseu (feedback): FIM do formato de 6 participantes — Regional e os 3 festivais (Flores, Noite Eterna, Abóboras) passam a 8 participantes REAIS; todos os torneios agora têm chave limpa quartas(4)→semis(2)→final + disputa de 3º, SEM byes fantasma (o mecanismo de bye permanece apenas como legado para saves antigos com bracket de 6 em andamento); modo espectador gera N = def.participants NPCs (antes hardcoded 8, inconsistente com defs de 6); descrições atualizadas (fim de "4-6"/"6-8 participantes").
 // v0.45.0 — Coliseu (feedback): TORNEIO DE ASCENSÃO COM 16 PARTICIPANTES — o torneio de subida de categoria ganha a chave grande: oitavas(8)→quartas(4)→semis(2)→final + disputa de 3º (16 = 2^4 encaixa perfeito na eliminação direta, sem byes; o campeão luta 4 partidas, 1 a mais que a chave de 8). TODA a lógica de rodadas virou DINÂMICA (helpers getTitleRoundCount/getBracketSize/getRoundName/getRoundFullName/getRoundLetter em coliseum.ts): buildBracket/advanceWinners/setupBronzeMatch/resolvePlayerMatch/simulateRestOfTournament/espectador derivam semi/final/bronze do tamanho da chave (saves legados de 6/8 continuam idênticos); UI da chave (colunas Oitavas→3º, gaps de árvore, classificação com colunas O/Q/S/F/3º, campeão, placar) 100% dinâmica. Colocações corretas por tamanho: eliminado nas oitavas = 9º-16º (9), quartas = 5º-8º (5). FUGIR É W.O.: fugir da arena no meio de uma partida de torneio resolve o match como DERROTA por walkover (sem retry — antes a fuga não resolvia nada e o jogador podia refazer a partida!); mesmas regras de derrota (semi → cai para a bronze; final → vice; rodada inicial → eliminado), monstro volta com metade do HP restante; Desistir do torneio = W.O. geral (colocação = último da chave). Debug: rr.tournament('ascension') força a chave de 16.
-export const GAME_VERSION = 'v0.45.0';
+// v0.46.0 — Revisão de código (3 mudanças aprovadas): (1) FIM DO FORMATO DE 6 PARTICIPANTES — o legado foi REMOVIDO do código: makeByeParticipant/isBye/bye-padding do buildBracket/tratamento de bye na simulação e na bronze/fallback de buildParticipantsList deletados; brackets agora são SEMPRE potência de 2 (8/16) com participantes reais; MIGRAÇÃO de save anula activeTournament legado (count nao-potência-de-2, sem lista de participantes pre-v0.35.5 ou qualquer isBye — console.warn avisa; sem reembolso, hardcore). (2) FIM DA APOSTA nos amistosos: coluna `wager` dropada do PvpBattle (Prisma/Neon), campos removidos de TODAS as rotas (create/lobby/join/preview/state/active) e do resolveWager (era no-op morto); UI: stepper de aposta, exibicao no lobby/preview/resultado e checks de ouro removidos; nenhuma transferencia de ouro em vitoria/derrota. (3) RECORDE PvP POR MONSTRO: novo campos Monster.pvpWins/pvpLosses (migrateMonster default 0) — quem LUTA carrega o proprio recorde; painel do amistoso mostra "Recorde de {monstro}" (Vitorias/Derrotas); friendlyStats GLOBAL do coliseu removido (type/initial state/getColiseumStats); CONQUISTAS PvP LIGADAS: pvp_first_win/pvp_10_wins/pvp_50_wins eram dead code (declaradas, nunca verificadas — travava "Dominando o Jogo") e agora leem o recorde do monstro ativo.
+export const GAME_VERSION = 'v0.46.0';
 
 export const EL: Record<ElementKey, ElementInfo> = {
   ignis: { name: 'Ignis', icon: 'fa-fire', color: '#FF4500', color2: '#FF8C00', color3: '#FFA500' },
@@ -239,12 +240,12 @@ export const EL: Record<ElementKey, ElementInfo> = {
 
 // Nomes de formas — 4 formas por elemento base (3ª = lendária exclusiva)
 export const FN: Record<ElementKey, [string, string, string, string]> = {
-  ignis: ['Chama', 'Fênix', 'Inferno', 'Fênix Imperial'],
+  ignis: ['Chama', 'Fenix', 'Inferno', 'Fenix Imperial'],
   terra: ['Cristal', 'Golem', 'Monolito', 'Colosso de Cristal'],
   aqua: ['Blob', 'Serpente', 'Abismo', 'Kraken Abissal'],
-  ventus: ['Brisa', 'Vórtice', 'Furacão', 'Tufão Celestial'],
+  ventus: ['Brisa', 'Vortice', 'Furacao', 'Tufao Celestial'],
   umbra: ['Espinho', 'Espectro', 'Pesadelo', 'Devorador de Almas'],
-  lux: ['Orbe', 'Estrela', 'Constelação', 'Seraph Solar'],
+  lux: ['Orbe', 'Estrela', 'Constelacao', 'Seraph Solar'],
 };
 
 // Pares exclusivos (fusão de opostos gera forma exclusiva form=2)
@@ -284,6 +285,17 @@ export interface FoodPref {
   happy?: number;
 }
 
+// FOOD_PREFS: índices alinhados com FOODS (0=Maca, 1=Carne, 2=Peixe, 3=Erva, 4=Cogumelo, 5=Bolo)
+// Comida favorita dá: 2x o stat base da comida + 5 felicidade extra (implementado em feedMonster).
+export const FOOD_PREFS: Record<ElementKey, Record<number, FoodPref>> = {
+  ignis: { 0: { hp: 8 }, 1: { stat: 'attack', bonus: 2 }, 5: { happy: 10 } },
+  terra: { 0: { hp: 10 }, 1: { stat: 'defense', bonus: 2 }, 3: { hp: 8 }, 4: { stat: 'defense', bonus: 2 } },
+  aqua: { 2: { stat: 'speed', bonus: 2 }, 3: { stat: 'magic', bonus: 2 } },
+  ventus: { 2: { stat: 'speed', bonus: 2 }, 5: { happy: 10 } },
+  umbra: { 3: { stat: 'magic', bonus: 2 }, 5: { happy: 15 }, 4: { stat: 'defense', bonus: 2 } },
+  lux: { 0: { hp: 12 }, 3: { stat: 'magic', bonus: 2 }, 5: { happy: 8 } },
+};
+
 export interface FoodDef {
   name: string;
   icon: string;
@@ -299,8 +311,8 @@ export interface FoodDef {
 export const FOODS: FoodDef[] = [
   // 8 alimentos conforme spec (seção 2). Comida sem stat (Ração, Maçã, Bolo, Suplemento)
   // NÃO conta no limite de 2 feeds com stat por dia.
-  { name: 'Ração', icon: 'fa-bowl-food', cost: 3, hunger: 25, hp: 0, stat: null, sv: 0, happy: 0 },
-  { name: 'Maçã', icon: 'fa-apple-whole', cost: 5, hunger: 20, hp: 5, stat: null, sv: 0, happy: 1 },
+  { name: 'Racao', icon: 'fa-bowl-food', cost: 3, hunger: 25, hp: 0, stat: null, sv: 0, happy: 0 },
+  { name: 'Maca', icon: 'fa-apple-whole', cost: 5, hunger: 20, hp: 5, stat: null, sv: 0, happy: 1 },
   { name: 'Carne', icon: 'fa-drumstick-bite', cost: 12, hunger: 30, hp: 0, stat: 'attack', sv: 1, happy: 2 },
   { name: 'Peixe', icon: 'fa-fish', cost: 10, hunger: 25, hp: 0, stat: 'speed', sv: 1, happy: 2 },
   { name: 'Erva', icon: 'fa-leaf', cost: 8, hunger: 15, hp: 0, hpPct: 0.05, stat: 'magic', sv: 1, happy: 0 },
@@ -321,8 +333,8 @@ export interface TrainDef {
 }
 
 export const TRAINS: TrainDef[] = [
-  { name: 'Força', icon: 'fa-hand-fist', stat: 'attack', gain: 3, cost: 10, enCost: 20 },
-  { name: 'Resistência', icon: 'fa-shield-halved', stat: 'defense', gain: 3, cost: 10, enCost: 20 },
+  { name: 'Forca', icon: 'fa-hand-fist', stat: 'attack', gain: 3, cost: 10, enCost: 20 },
+  { name: 'Resistencia', icon: 'fa-shield-halved', stat: 'defense', gain: 3, cost: 10, enCost: 20 },
   { name: 'Agilidade', icon: 'fa-bolt', stat: 'speed', gain: 3, cost: 10, enCost: 20 },
   { name: 'Arcano', icon: 'fa-wand-sparkles', stat: 'magic', gain: 3, cost: 10, enCost: 20 },
 ];
@@ -350,10 +362,10 @@ export const FUS_NAMES: Record<string, string> = {
   'ignis+lux': 'Solar',
   'ignis+terra': 'Magma',
   'ignis+umbra': 'Bruma',
-  'ignis+ventus': 'Fumaça',
+  'ignis+ventus': 'Fumaca',
   'lux+terra': 'Cristal',
-  'lux+umbra': 'Crepúsculo',
-  'lux+ventus': 'Zéfiro',
+  'lux+umbra': 'Crepusculo',
+  'lux+ventus': 'Zefiro',
   'terra+umbra': 'Barro Negro',
   'terra+ventus': 'Areia',
   'umbra+ventus': 'Vazio',

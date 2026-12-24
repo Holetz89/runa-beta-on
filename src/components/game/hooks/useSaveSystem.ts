@@ -13,7 +13,7 @@
 // comportamento não mude. Os deps arrays de cada useCallback também são preservados.
 
 import { useCallback } from 'react';
-import type { SaveSlotData,ToastType } from '../types';
+import type { SaveSlotData, ToastType } from '../types';
 import type { GS } from '../ui';
 import type { AuthUser } from '@/lib/auth-context';
 
@@ -157,7 +157,7 @@ export function useSaveSystem(params: UseSaveSystemParams) {
           SFX.toast();
           setSaveModalMode(null);
         } else {
-          setErrorMsg('Não foi possível salvar o jogo. Verifique o espaço do navegador.');
+          setErrorMsg('Nao foi possivel salvar o jogo. Verifique o espaco do navegador.');
           SFX.error();
         }
       }, 'Erro ao salvar');
@@ -232,7 +232,7 @@ export function useSaveSystem(params: UseSaveSystemParams) {
         reader.onload = (ev) => {
           try {
             const data = JSON.parse(ev.target?.result as string) as SaveSlotData;
-            if (!data.version) throw new Error('Save inválido');
+            if (!data.version) throw new Error('Save invalido');
             // salva no primeiro slot vazio, ou slot 0
             const slots = listAllSlots();
             let slotIdx = slots.findIndex((s) => s === null);
@@ -242,7 +242,7 @@ export function useSaveSystem(params: UseSaveSystemParams) {
             SFX.toast();
             setSaveModalMode(null);
           } catch (err: any) {
-            setErrorMsg('Falha ao importar save: ' + (err?.message || 'arquivo inválido'));
+            setErrorMsg('Falha ao importar save: ' + (err?.message || 'arquivo invalido'));
             SFX.error();
           }
         };

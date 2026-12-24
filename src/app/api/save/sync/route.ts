@@ -1,6 +1,6 @@
-import { NextRequest,NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
-import { verifyToken,extractToken } from '@/lib/auth';
+import { verifyToken, extractToken } from '@/lib/auth';
 
 export const runtime = 'nodejs';
 
@@ -11,12 +11,12 @@ export async function GET(req: NextRequest) {
   try {
     const token = extractToken(req);
     if (!token) {
-      return NextResponse.json({ error: 'Não autenticado.' }, { status: 401 });
+      return NextResponse.json({ error: 'Nao autenticado.' }, { status: 401 });
     }
 
     const payload = verifyToken(token);
     if (!payload) {
-      return NextResponse.json({ error: 'Token inválido ou expirado.' }, { status: 401 });
+      return NextResponse.json({ error: 'Token invalido ou expirado.' }, { status: 401 });
     }
 
     const save = await db.rancherSave.findUnique({
@@ -40,18 +40,18 @@ export async function POST(req: NextRequest) {
   try {
     const token = extractToken(req);
     if (!token) {
-      return NextResponse.json({ error: 'Não autenticado.' }, { status: 401 });
+      return NextResponse.json({ error: 'Nao autenticado.' }, { status: 401 });
     }
 
     const payload = verifyToken(token);
     if (!payload) {
-      return NextResponse.json({ error: 'Token inválido ou expirado.' }, { status: 401 });
+      return NextResponse.json({ error: 'Token invalido ou expirado.' }, { status: 401 });
     }
 
     const { data, version } = await req.json();
 
     if (!data) {
-      return NextResponse.json({ error: 'Dados do save são obrigatórios.' }, { status: 400 });
+      return NextResponse.json({ error: 'Dados do save sao obrigatorios.' }, { status: 400 });
     }
 
     // Upsert: cria se não existe, atualiza se existe

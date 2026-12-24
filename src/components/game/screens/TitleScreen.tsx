@@ -1,11 +1,11 @@
 'use client';
 
-import { readSlot,writeSlot,AUTO_SLOT,ONLINE_AUTO_SLOT } from '../saveManager';
+import { SFX } from '../sound';
+import { INITIAL_GS } from '../ui';
+import { readSlot, writeSlot, getSlotKey, AUTO_SLOT, ONLINE_AUTO_SLOT } from '../saveManager';
 import { authFetch } from '@/lib/auth-context';
-import { useState } from 'react';
-import { ELEMENT_LIST,GAME_VERSION } from '../data';
-import RuneGlyphIcon from '../runas/RuneGlyphIcon';
-import type { SaveSlotData,ToastType } from '../types';
+import { GAME_VERSION } from '../data';
+import type { SaveSlotData, ToastType } from '../types';
 import type { GS } from '../ui';
 
 export interface TitleScreenProps {
@@ -34,21 +34,19 @@ export default function TitleScreen({
   showScreen, rerender, loadGame, applySave, addToast, setTutorialOpen, startNewGameWithTutorial,
   setOnlineContinueLoading, setOnlineSaveInfo, setLoginModalOpen, setUserProfileOpen,
 }: TitleScreenProps) {
-  const canContinue = hasAutoSave || !!user;
-  const [skipTutorial, setSkipTutorial] = useState(false);
   return (
     <div id="screen-title" className={`rr-screen ${screen === 'title' ? 'active' : ''}`} style={{ justifyContent: 'center', position: 'relative' }}>
       <button
         className={`rr-sound-btn rr-title-sound-btn ${soundOn ? '' : 'muted'}`}
         onClick={toggleSoundState}
         title={soundOn ? 'Som ligado' : 'Som desligado'}
-        aria-label={soundOn ? 'Desligar som' : 'Ligar som'}
+        aria-label="Toggle sound"
       >
         <i className={`fas ${soundOn ? 'fa-volume-high' : 'fa-volume-xmark'}`}></i>
       </button>
       <div className="text-center">
-        <div className="rr-title-runes">
-          {ELEMENT_LIST.map((el) => <RuneGlyphIcon key={el} element={el} size={44} />)}
+        <div className="rr-anim-float mb-4">
+          <i className="fas fa-fire text-6xl" style={{ color: 'var(--rr-a)', filter: 'drop-shadow(0 0 20px rgba(212,160,23,.6))' }}></i>
         </div>
         <h1 className="rr-font-cinzel text-5xl md:text-7xl font-black rr-glow-text tracking-wider mb-2" style={{ color: 'var(--rr-al)' }}>
           RUNA RANCHER
@@ -56,14 +54,58 @@ export default function TitleScreen({
         <p className="rr-font-cinzel text-base md:text-lg mb-1" style={{ color: 'var(--rr-m)' }}>
           Desenhe sua runa. Invoque seu monstro.
         </p>
+        <p className="text-xs mb-6" style={{ color: 'var(--rr-m)' }}>
+          Crie, funda e lute
+        </p>
         {/* Versão do jogo */}
-        <p className="text-[10px] mb-6" style={{ color: 'var(--rr-m)', fontFamily: 'Cinzel, serif', letterSpacing: 1 }}>
+        <p className="text-[10px] mb-6" style={{ color: 'var(--rr-br)', fontFamily: 'Cinzel, serif', letterSpacing: 1 }}>
           {GAME_VERSION}
         </p>
         <div className="rr-title-buttons flex flex-col gap-3 items-center">
+          <button
+            className="rr-btn rr-title-btn"
+            onClick={() => {
+              const skip = (document.getElementById('skip-tutorial-checkbox') as HTMLInputElement)?.checked;
+              startNewGameWithTutorial(!!skip);
+            }}
+          >
+            <i className="fas fa-scroll mr-2"></i>Começar
+          </button>
+          <label className="flex items-center gap-2 text-xs cursor-pointer select-none" style={{ color: 'var(--rr-br)' }}>
+            <span
+              style={{
+                display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                width: 18, height: 18, borderRadius: 4,
+                border: '2px solid var(--rr-br)',
+                background: 'rgba(0,0,0,0.3)',
+                cursor: 'pointer', transition: 'all 0.15s ease',
+                pointerEvents: 'none',
+              }}
+              id="skip-tutorial-visual"
+            >
+              <i className="fas fa-check" style={{ fontSize: 10, opacity: 0, color: '#5bc0de', transition: 'opacity 0.15s ease' }} id="skip-tutorial-check-icon"></i>
+            </span>
+            <input
+              type="checkbox"
+              id="skip-tutorial-checkbox"
+              className="hidden"
+              onChange={(e) => {
+                const icon = document.getElementById('skip-tutorial-check-icon');
+                const box = document.getElementById('skip-tutorial-visual');
+                if (icon && box) {
+                  icon.style.opacity = e.target.checked ? '1' : '0';
+                  box.style.borderColor = e.target.checked ? '#5bc0de' : 'var(--rr-br)';
+                  box.style.boxShadow = e.target.checked ? '0 0 8px rgba(91,192,222,0.5)' : 'none';
+                }
+                const label = e.target.parentElement;
+                if (label) label.style.color = e.target.checked ? '#5bc0de' : 'var(--rr-br)';
+              }}
+            />
+            Pular Tutorial
+          </label>
           {hasAutoSave && !user && (
             <button
-              className="rr-btn rr-btn-main rr-title-btn"
+              className="rr-btn rr-btn-fuse rr-title-btn rr-anim-pulse"
               onClick={() => {
                 const autoData = readSlot(AUTO_SLOT);
                 if (autoData) {
@@ -77,7 +119,8 @@ export default function TitleScreen({
           )}
           {user && (
             <button
-              className="rr-btn rr-btn-main rr-title-btn"
+              className="rr-btn rr-title-btn rr-anim-pulse"
+              style={{ borderColor: '#2ecc71', color: '#2ecc71' }}
               disabled={onlineContinueLoading}
               onClick={async () => {
                 setOnlineContinueLoading(true);
@@ -108,13 +151,6 @@ export default function TitleScreen({
               {onlineContinueLoading ? 'Carregando...' : 'Continuar Online'}
             </button>
           )}
-          <button className={`rr-btn rr-title-btn ${canContinue ? '' : 'rr-btn-main'}`} onClick={() => startNewGameWithTutorial(skipTutorial)}>
-            <i className="fas fa-scroll mr-2"></i>{canContinue ? 'Novo jogo' : 'Começar'}
-          </button>
-          <label className="rr-cast-toggle rr-title-skip">
-            <input type="checkbox" id="skip-tutorial-checkbox" checked={skipTutorial} onChange={(e) => setSkipTutorial(e.target.checked)} />
-            Já sei jogar, pular o tutorial
-          </label>
           <button className="rr-btn rr-title-btn" onClick={loadGame}>
             <i className="fas fa-folder-open mr-2"></i>Carregar Save
           </button>

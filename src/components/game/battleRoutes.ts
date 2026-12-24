@@ -106,7 +106,7 @@ export const BATTLE_ROUTES: BattleRoute[] = [
   {
     id: 'hard_ruins',
     type: 'hard',
-    name: 'Ruínas Antigas',
+    name: 'Ruinas Antigas',
     description: 'Estruturas desmoronadas guardam predadores territoriais.',
     icon: 'fa-archway',
     cost: 0,
@@ -120,7 +120,7 @@ export const BATTLE_ROUTES: BattleRoute[] = [
     type: 'hard',
     name: 'Cavernas Profundas',
     description: 'Túneis escuros onde criaturas subterrâneas reinam.',
-    icon: 'fa-dungeon',
+    icon: 'fa-cave',
     cost: 0,
     difficultyMult: 1.5,
     rewardMult: 1.8,
@@ -174,8 +174,8 @@ export const BATTLE_ROUTES: BattleRoute[] = [
   {
     id: 'ignis_route',
     type: 'elemental',
-    name: 'Vulcão Ardente',
-    description: 'Apenas inimigos Ignis nesta área.',
+    name: 'Vulcao Ardente',
+    description: 'Apenas inimigos Ignis nesta area.',
     icon: 'fa-fire',
     cost: 50,
     difficultyMult: 1.2,
@@ -188,8 +188,8 @@ export const BATTLE_ROUTES: BattleRoute[] = [
   {
     id: 'aqua_route',
     type: 'elemental',
-    name: 'Abismo Aquático',
-    description: 'Apenas inimigos Aqua nesta área.',
+    name: 'Abismo Aquatico',
+    description: 'Apenas inimigos Aqua nesta area.',
     icon: 'fa-water',
     cost: 50,
     difficultyMult: 1.2,
@@ -203,7 +203,7 @@ export const BATTLE_ROUTES: BattleRoute[] = [
     id: 'terra_route',
     type: 'elemental',
     name: 'Deserto Antigo',
-    description: 'Apenas inimigos Terra nesta área.',
+    description: 'Apenas inimigos Terra nesta area.',
     icon: 'fa-mountain',
     cost: 50,
     difficultyMult: 1.2,
@@ -217,7 +217,7 @@ export const BATTLE_ROUTES: BattleRoute[] = [
     id: 'umbra_route',
     type: 'elemental',
     name: 'Floresta Sombria',
-    description: 'Apenas inimigos Umbra nesta área.',
+    description: 'Apenas inimigos Umbra nesta area.',
     icon: 'fa-moon',
     cost: 50,
     difficultyMult: 1.2,
@@ -231,7 +231,7 @@ export const BATTLE_ROUTES: BattleRoute[] = [
     id: 'lux_route',
     type: 'elemental',
     name: 'Templo Radiante',
-    description: 'Apenas inimigos Lux nesta área.',
+    description: 'Apenas inimigos Lux nesta area.',
     icon: 'fa-sun',
     cost: 50,
     difficultyMult: 1.2,
@@ -245,7 +245,7 @@ export const BATTLE_ROUTES: BattleRoute[] = [
     id: 'ventus_route',
     type: 'elemental',
     name: 'Pico Ventoso',
-    description: 'Apenas inimigos Ventus nesta área.',
+    description: 'Apenas inimigos Ventus nesta area.',
     icon: 'fa-wind',
     cost: 50,
     difficultyMult: 1.2,
@@ -389,7 +389,7 @@ export const BOSS_MONSTERS: BossMonster[] = [
     id: 'boss_terra',
     element: 'terra',
     name: 'Golem Milenar',
-    title: 'Guardião da Terra Antiga',
+    title: 'Guardiao da Terra Antiga',
     icon: 'fa-mountain',
     color: '#8b6914',
     level: 99,
@@ -405,7 +405,7 @@ export const BOSS_MONSTERS: BossMonster[] = [
   {
     id: 'boss_aqua',
     element: 'aqua',
-    name: 'Leviatã Profundo',
+    name: 'Leviata Profundo',
     title: 'Soberano dos Abismos',
     icon: 'fa-water',
     color: '#008b8b',
@@ -422,7 +422,7 @@ export const BOSS_MONSTERS: BossMonster[] = [
   {
     id: 'boss_ventus',
     element: 'ventus',
-    name: 'Zéfiro Celeste',
+    name: 'Zefiro Celeste',
     title: 'Voz dos Ventos Eternos',
     icon: 'fa-wind',
     color: '#8899aa',
@@ -572,6 +572,17 @@ export function getElementalRouteBoss(
   // o nível do jogador. Usamos maxEnemyLevel da rota para calcular o base.
   const maxLv = route.maxEnemyLevel || 10;
   return buildBossFromRoute(base, route);
+}
+
+// Retorna as rotas normais/hard/extreme (não elementais nem lendárias).
+// A rota "Reino Esquecido" (lendária) é excluída — ela é retornada por
+// `getLegendaryRoutes()` e exibida em seção própria no modal de seleção.
+export function getNormalRoutes(): BattleRoute[] {
+  return BATTLE_ROUTES.filter(
+    (r) =>
+      (r.type === 'normal' || r.type === 'hard' || r.type === 'extreme') &&
+      r.id !== 'forgotten_realm',
+  );
 }
 
 // ===== Task: rotação semanal de rotas básicas (2-3 por tier) =====

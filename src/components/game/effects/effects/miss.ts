@@ -1,5 +1,5 @@
 // miss — poeira cinza de esquiva
-import type { EffectModule,EffectInstance,EffectContext,EffectSide } from '../types';
+import type { EffectModule, EffectInstance, EffectContext, EffectSide } from '../types';
 import { fadeAlpha } from '../types';
 
 interface Dust { x: number; y: number; vx: number; vy: number; life: number; size: number }

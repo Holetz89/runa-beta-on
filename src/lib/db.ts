@@ -1,12 +1,14 @@
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient } from '@prisma/client'
 
-// Reaproveita o client entre hot reloads em dev (evita esgotar conexões do banco).
-const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
+// A conexão vem somente da variável de ambiente DATABASE_URL (Vercel ou .env local).
+const globalForPrisma = globalThis as unknown as {
+  prisma: PrismaClient | undefined
+}
 
 export const db =
   globalForPrisma.prisma ??
   new PrismaClient({
     log: process.env.NODE_ENV === 'production' ? ['error'] : ['error', 'warn'],
-  });
+  })
 
-if (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = db;
+if (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = db

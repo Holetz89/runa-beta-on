@@ -7,7 +7,7 @@
 //
 // Implementação segue INSTRUCOES_IMPLEMENTACAO.txt seção 12 (v3 — correção completa).
 
-import type { ElementKey,Monster } from './types';
+import type { ElementKey, Monster } from './types';
 import { EXCL_PAIRS } from './data';
 import { gBE } from './monsterDraw';
 
@@ -442,7 +442,7 @@ export const ELEMENTAL_SKILLS: Record<ElementKey, Skill[]> = {
       id: 'aq_tsunami',
       name: 'Tsunami',
       description: '150% MAG ignora 50% da DEF inimiga.',
-      icon: 'fa-arrow-up',
+      icon: 'fa-water-arrow-up',
       category: 'offensive',
       element: 'aqua',
       levelReq: 15,
@@ -459,7 +459,7 @@ export const ELEMENTAL_SKILLS: Record<ElementKey, Skill[]> = {
       id: 'aq_tsunami2',
       name: 'Maremoto',
       description: 'Carrega por 1 turno. Causa 160% MAG de dano e cura 30% do dano causado.',
-      icon: 'fa-arrow-up',
+      icon: 'fa-water-arrow-up',
       category: 'offensive',
       element: 'aqua',
       levelReq: 15,
@@ -525,7 +525,7 @@ export const ELEMENTAL_SKILLS: Record<ElementKey, Skill[]> = {
       id: 'mx_aqua_ult',
       name: 'Cataclismo Aquoso',
       description: 'Causa 90% DEF + 90% SPD de dano + 50% chance de atordoar (1 turno) + cura 25% do dano causado.',
-      icon: 'fa-arrow-up',
+      icon: 'fa-water-arrow-up',
       category: 'offensive',
       element: 'aqua',
       levelReq: 15,
@@ -558,7 +558,7 @@ export const ELEMENTAL_SKILLS: Record<ElementKey, Skill[]> = {
     },
     {
       id: 've_tailwind',
-      name: 'Vento Favorável',
+      name: 'Vento Favoravel',
       description: '+50% SPD por 3 turnos (fuga garantida).',
       icon: 'fa-flag',
       category: 'utility',
@@ -706,7 +706,7 @@ export const ELEMENTAL_SKILLS: Record<ElementKey, Skill[]> = {
     },
     {
       id: 'um_curse',
-      name: 'Maldição',
+      name: 'Maldicao',
       description: 'Reduz ATK do inimigo em 40% por 3 turnos.',
       icon: 'fa-skull',
       category: 'utility',
@@ -854,8 +854,8 @@ export const ELEMENTAL_SKILLS: Record<ElementKey, Skill[]> = {
     },
     {
       id: 'lu_blessing',
-      name: 'Bênção',
-      description: '+40% MAG própria por 3 turnos + cura 10% HP.',
+      name: 'Bencao',
+      description: '+40% MAG propria por 3 turnos + cura 10% HP.',
       icon: 'fa-feather',
       category: 'utility',
       element: 'lux',
@@ -1021,7 +1021,7 @@ export const GENERAL_SKILLS: Skill[] = [
   {
     id: 'g_recover',
     name: 'Recuperar',
-    description: 'Cura 15% do HP máximo.',
+    description: 'Cura 15% do HP maximo.',
     icon: 'fa-heart',
     category: 'utility',
     element: 'general',
@@ -1128,9 +1128,9 @@ export const EXCLUSIVE_SKILLS: Record<string, { basic: Skill; super: Skill }> = 
     },
     super: {
       id: 'ex_terra_aqua_ult',
-      name: 'Pântano',
+      name: 'Pantano',
       description: '140% ATK + reduz SPD + 50% chance de atordoar (1T).',
-      icon: 'fa-arrow-down',
+      icon: 'fa-water-arrow-down',
       category: 'offensive',
       element: 'terra',
       levelReq: 15,
@@ -1230,7 +1230,7 @@ export const EXCLUSIVE_SKILLS: Record<string, { basic: Skill; super: Skill }> = 
     },
     super: {
       id: 'ex_aqua_ventus_ult',
-      name: 'Furacão',
+      name: 'Furacao',
       description: '140% SPD atacando 2x + 50% chance de cegar (2T).',
       icon: 'fa-hurricane',
       category: 'offensive',
@@ -1267,7 +1267,7 @@ export const EXCLUSIVE_SKILLS: Record<string, { basic: Skill; super: Skill }> = 
       id: 'ex_terra_umbra_ult',
       name: 'Tumba',
       description: '150% ATK + escudo 50 + drena 30% MAG do inimigo.',
-      icon: 'fa-skull',
+      icon: 'fa-tombstone',
       category: 'offensive',
       element: 'terra',
       levelReq: 15,
@@ -1323,7 +1323,7 @@ export const EXCLUSIVE_SKILLS: Record<string, { basic: Skill; super: Skill }> = 
       id: 'ex_aqua_lux_basic',
       name: 'Prisma',
       description: '120% MAG + 20% chance de cegar (1T) + cura 5% HP.',
-      icon: 'fa-gem',
+      icon: 'fa-prism',
       category: 'offensive',
       element: 'aqua',
       levelReq: 1,
@@ -1338,7 +1338,7 @@ export const EXCLUSIVE_SKILLS: Record<string, { basic: Skill; super: Skill }> = 
     },
     super: {
       id: 'ex_aqua_lux_ult',
-      name: 'Refração',
+      name: 'Refracao',
       description: '150% MAG + 70% chance de cegar (2T) + cura 15% HP.',
       icon: 'fa-rainbow',
       category: 'offensive',
@@ -1376,7 +1376,7 @@ export const EXCLUSIVE_SKILLS: Record<string, { basic: Skill; super: Skill }> = 
     super: {
       id: 'ex_ignis_lux_ult',
       name: 'Renascimento Solar',
-      description: '140% MAG + queimadura garantida (5 HP/3T) + cura 25% HP e purifica maldições.',
+      description: '140% MAG + queimadura garantida (5 HP/3T) + cura 25% HP e purifica maldicoes.',
       icon: 'fa-sun',
       category: 'offensive',
       element: 'ignis',
@@ -1436,7 +1436,7 @@ export const SKILLS_MASTER: Record<ElementKey, Skill[]> = {
     {
       id: 'ig_apocalypse',
       name: 'Apocalipse Flamejante',
-      description: 'Causa 3.0× ATK de dano físico + aplica queimadura (3 stacks). Cura 15% do HP max.',
+      description: 'Causa 3.0× ATK de dano fisico + aplica queimadura (3 stacks). Cura 15% do HP max.',
       icon: 'fa-fire-burner',
       category: 'offensive',
       element: 'ignis',
@@ -1455,7 +1455,7 @@ export const SKILLS_MASTER: Record<ElementKey, Skill[]> = {
     {
       id: 'te_titanomachia',
       name: 'Titanomaquia',
-      description: 'Causa 2.8× MAG de dano mágico + escudo DEF+MAG por 2 turnos + petrifica 1 turno.',
+      description: 'Causa 2.8× MAG de dano magico + escudo DEF+MAG por 2 turnos + petrifica 1 turno.',
       icon: 'fa-mountain-sun',
       category: 'offensive',
       element: 'terra',
@@ -1476,7 +1476,7 @@ export const SKILLS_MASTER: Record<ElementKey, Skill[]> = {
       id: 'aq_maelstrom',
       name: 'Maelstrom Abissal',
       description: 'Causa 2.5× MAG + reduz DEF 50% por 3 turnos + cura 20% HP max.',
-      icon: 'fa-arrow-up',
+      icon: 'fa-water-arrow-up',
       category: 'offensive',
       element: 'aqua',
       levelReq: 25,
@@ -1494,7 +1494,7 @@ export const SKILLS_MASTER: Record<ElementKey, Skill[]> = {
     {
       id: 've_tempestade',
       name: 'Tempestade Final',
-      description: 'Causa 2.8× SPD de dano + atordoa 2 turnos + bônus +50% SPD por 3 turnos.',
+      description: 'Causa 2.8× SPD de dano + atordoa 2 turnos + bonus +50% SPD por 3 turnos.',
       icon: 'fa-wind',
       category: 'offensive',
       element: 'ventus',
@@ -1512,7 +1512,7 @@ export const SKILLS_MASTER: Record<ElementKey, Skill[]> = {
   umbra: [
     {
       id: 'um_annihilation',
-      name: 'Aniquilação Sombria',
+      name: 'Aniquilacao Sombria',
       description: 'Causa 3.0× MAG + rouba 30% ATK do inimigo + drena vida (50% do dano).',
       icon: 'fa-skull',
       category: 'offensive',

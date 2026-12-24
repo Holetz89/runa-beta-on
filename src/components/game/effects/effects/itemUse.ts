@@ -1,6 +1,6 @@
 // itemUse — burst do ícone do item
-import type { EffectModule,EffectInstance,EffectContext,EffectSide } from '../types';
-import { resolveColor,fadeAlpha } from '../types';
+import type { EffectModule, EffectInstance, EffectContext, EffectSide } from '../types';
+import { resolveColor, fadeAlpha } from '../types';
 
 export const itemUseEffect: EffectModule = {
   kind: 'itemUse', defaultDuration: 0.5,

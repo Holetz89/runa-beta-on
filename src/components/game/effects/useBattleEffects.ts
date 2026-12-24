@@ -1,8 +1,8 @@
 /* eslint-disable react-hooks/refs */
 // ===== useBattleEffects — hook React que conecta EffectManager ao canvas =====
-import { useRef,useCallback } from 'react';
+import { useRef, useCallback } from 'react';
 import { EffectManager } from './EffectManager';
-import type { EffectKind,EffectContext,EffectSide } from './types';
+import type { EffectKind, EffectContext, EffectSide } from './types';
 
 export interface BattleEffectPositions {
   playerX: number; playerY: number;

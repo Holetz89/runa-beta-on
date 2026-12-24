@@ -1,12 +1,11 @@
-import type { Monster,Enemy,ElementKey,FormIndex,TempBuffs } from './types';
-import { EXCL_PAIRS,EXCL_NAMES,ELEMENT_LIST } from './data';
-import { gBE,mFD,fN,makeFormKey } from './monsterDraw';
-import { rollRarity,applyRarityBonus,type Rarity } from './rarity';
+import type { Monster, Enemy, BattleState, ElementKey, FormIndex, TempBuffs } from './types';
+import { EL, FN, EXCL_PAIRS, EXCL_NAMES, ELEMENT_LIST } from './data';
+import { gBE, mFD, fN, makeFormKey } from './monsterDraw';
+import { rollRarity, applyRarityBonus, type Rarity } from './rarity';
 import { generateWildName } from './names';
 import { learnSkill as learnSkillForLevel } from './skills';
 import { getItemDef } from './itemsData';
-import { resample } from './runas/runeGlyphs';
-import { EXCL_FUSION_CHANCE,LUCKY_AMULET_FUSION_BONUS,CATALYST_ONLY_PAIRS } from './fusionConfig';
+import { EXCL_FUSION_CHANCE, LUCKY_AMULET_FUSION_BONUS, CATALYST_ONLY_PAIRS } from './fusionConfig';
 
 // ===== v0.44.6: pares exclusivos CATALYST-ONLY =====
 // Apenas as DUAS combinações NOVAS (Chama Celeste = ignis+lux, Miragem = terra+ventus)
@@ -32,14 +31,9 @@ export interface RunePoint {
   y: number;
 }
 
-const MIN_RUNE_POINTS = 60;
-const MIN_RUNE_SIZE = 40;
-
-export function analyzeRune(drawn: RunePoint[][]): RuneAnalysis | null {
-  // Traço rápido chega com poucos pontos; preenche os vãos em vez de recusar a runa.
-  const strokes = drawn.flat().length < MIN_RUNE_POINTS ? drawn.map((s) => resample(s, 6)) : drawn;
+export function analyzeRune(strokes: RunePoint[][]): RuneAnalysis | null {
   const all = strokes.flat();
-  if (all.length < 2) return null;
+  if (all.length < 15) return null;
   let mX = 1e9, mY = 1e9, xX = -1e9, xY = -1e9;
   for (const pt of all) {
     mX = Math.min(mX, pt.x);
@@ -51,7 +45,6 @@ export function analyzeRune(drawn: RunePoint[][]): RuneAnalysis | null {
   const h = Math.max(xY - mY, 1);
   const ar = h / w;
   const sz = Math.max(w, h);
-  if (sz < MIN_RUNE_SIZE) return null;
   let pL = 0;
   for (const s of strokes) {
     for (let j = 1; j < s.length; j++) {
@@ -648,10 +641,7 @@ export function checkLevelUp(m: Monster, currentDay?: number): { triggered: bool
 
 // Inimigo: escala com streak (batalha contínua)
 // routeMaxLevel (opcional): limita o nível do inimigo ao teto da rota (balanced routes)
-/** Vitórias que protegem quem está começando: até lá, nada de Alfa nem de chefe. */
-export const ROOKIE_WINS = 3;
-
-export function generateEnemy(playerLevel: number, streak: number, routeMaxLevel?: number, allowAlpha = true): Enemy {
+export function generateEnemy(playerLevel: number, streak: number, routeMaxLevel?: number): Enemy {
   let baseLv = Math.max(1, playerLevel - 2 + Math.floor(Math.random() * 4));
   if (routeMaxLevel) baseLv = Math.min(baseLv, routeMaxLevel);
   baseLv = Math.max(1, baseLv + Math.floor(streak / 2));
@@ -662,7 +652,6 @@ export function generateEnemy(playerLevel: number, streak: number, routeMaxLevel
   if (streak >= 3 && formRoll > 0.75) eForm = 2;
   else if (formRoll > 0.6) eForm = formRoll > 0.9 ? 2 : 1;
   else eForm = 0;
-  if (eForm === 2 && !allowAlpha) eForm = 1;
   const eName = generateWildName(eEl, eForm === 2);
   // ALFA (forma 2): formScale 1.55 (+55%) — mini-boss desafiador
   // FIX 0809-79: reduzido de 1.75 para 1.55 — ALFAs estavam muito tanky (627 HP Lvl 10 vs player 229 HP)

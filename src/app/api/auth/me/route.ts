@@ -1,6 +1,6 @@
-import { NextRequest,NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
-import { verifyToken,extractToken } from '@/lib/auth';
+import { verifyToken, extractToken } from '@/lib/auth';
 
 export const runtime = 'nodejs';
 

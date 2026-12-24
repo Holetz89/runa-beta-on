@@ -2,7 +2,7 @@
 // Classe pura (sem React). Mantém um array de EffectInstance ativos,
 // atualiza e desenha a cada frame. Cada efeito é um EffectModule registrado.
 
-import type { EffectKind,EffectContext,EffectSide,EffectInstance } from './types';
+import type { EffectKind, EffectContext, EffectSide, EffectInstance, EffectModule } from './types';
 import { getRegistry } from './registry';
 
 let _nextId = 1;

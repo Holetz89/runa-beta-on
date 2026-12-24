@@ -1,22 +1,45 @@
 'use client';
 
-import { useEffect,useRef,useState,useCallback } from 'react';
-import type { Monster,BattleState,SaveSlotData,ToastMsg,BattleHistoryEntry,ElementKey } from './types';
-import { EL,STAT_LABELS,formatGold } from './data';
+import { useEffect, useRef, useState, useCallback } from 'react';
+import type { CSSProperties } from 'react';
+import type { Monster, Enemy, BattleState, SaveSlotData, ToastMsg, ToastType, BattleHistoryEntry, ElementKey } from './types';
+import { SAVE_VERSION, EL, FN, FOODS, TRAINS, STAT_LABELS, EXCL_PAIRS, EXCL_NAMES, ELEMENT_LIST, FOOD_PREFS, formatGold } from './data';
 import {
-  drawMonster,getAllFormKeys,mFD
+  drawMonster,
+  drawRanchEnv,
+  drawBattleEnv,
+  gE,
+  gBE,
+  gET,
+  gFN,
+  gBK,
+  getAllFormKeys,
+  makeFormKey,
+  mFD,
 } from './monsterDraw';
 import { getItemDef } from './itemsData';
 import {
-  getCurableHpMax,type LevelUpResult
+  analyzeRune,
+  makeMonsterFromRune,
+  checkLevelUp,
+  generateEnemy,
+  fuseMonsters,
+  rollSadRefusal,
+  monsterAge,
+  addToGallery,
+  getCurableHpMax,
+  BATTLE_START_ENERGY,
+  BATTLE_ACTION_ENERGY,
+  type LevelUpResult,
+  type RunePoint,
 } from './gameLogic';
-import { listAllSlots } from './saveManager';
+import { readSlot, writeSlot, listAllSlots, migrateMonster, getIncompatIssues, TOTAL_SLOTS } from './saveManager';
 import { createInitialGuildState } from './guild';
 import { createInitialColiseumState } from './coliseum';
-import { ACHIEVEMENTS,type Achievement } from './achievements';
-import { SHOP_ITEMS,getDynamicCost } from './shop';
-import { exportItemsCsv,exportAchievementsCsv,exportSpellsCsv } from './csvExport';
-import { SKILLS,getSkillCooldown,type Skill } from './skills';
+import { ACHIEVEMENTS, type Achievement } from './achievements';
+import { SHOP_ITEMS, getDynamicCost } from './shop';
+import { exportItemsCsv, exportAchievementsCsv, exportSpellsCsv } from './csvExport';
+import { SKILLS, getSkillCooldown, type Skill } from './skills';
 import {
   getActiveEvents,
   getActiveEventItems,
@@ -65,7 +88,6 @@ const INITIAL_GS = () => ({
   maxBattleStreak: 0,
   pendingEvent: null as any,
   battleHistory: [] as any,
-  chaptersRead: 0, // páginas do diário já lidas
   weekStartDismissed: {},
   // Task: tutorial do mapa-mundi (mostrado 1x na primeira vez que abre o mapa).
   // Persistido para não repetir em sessões futuras.
@@ -151,10 +173,6 @@ const INITIAL_GS = () => ({
   coliseum: createInitialColiseumState(),
   // Cosmic rewind snapshot (não persistido — runtime only)
   _battleSnapshot: null as any,
-  // Auto-batalha pulando animações (runtime only)
-  _autoSkipActive: false,
-  // Masmorra ativa (opcional)
-  dungeon: undefined as import('./types').DungeonState | undefined,
 });
 
 type GS = ReturnType<typeof INITIAL_GS>;
@@ -217,7 +235,7 @@ function SaveSlotModal({
           </button>
         </div>
         <p className="text-xs mb-3" style={{ color: 'var(--rr-m)' }}>
-          {mode === 'save' ? 'Escolha um slot para salvar. Ele será sobrescrito.' : 'Escolha um slot com dados para carregar.'}
+          {mode === 'save' ? 'Escolha um slot para salvar. Ele sera sobrescrito.' : 'Escolha um slot com dados para carregar.'}
         </p>
         <div className="flex flex-col gap-2">
           {slots.map((slot, i) => {
@@ -262,7 +280,7 @@ function SaveSlotModal({
                       </p>
                     </>
                   ) : (
-                    <p className="text-xs" style={{ color: 'var(--rr-m)' }}>— Vazio —</p>
+                    <p className="text-xs" style={{ color: 'var(--rr-br)' }}>— Vazio —</p>
                   )}
                 </div>
                 <i className={`fas ${mode === 'save' ? 'fa-floppy-disk' : 'fa-folder-open'}`} style={{ color: 'var(--rr-a)' }}></i>
@@ -532,7 +550,7 @@ function GalleryModal({
   const selectedCount = selected && formCounts ? formCounts[selected.key] || 0 : 0;
   const selectedElInfo = selected
     ? selected.isExclusive
-      ? { icon: 'fa-atom', color: '#b388ff', name: 'Híbrido Exclusivo' }
+      ? { icon: 'fa-atom', color: '#b388ff', name: 'Hibrido Exclusivo' }
       : { icon: EL[selected.element].icon, color: EL[selected.element].color, name: EL[selected.element].name }
     : null;
 
@@ -565,7 +583,7 @@ function GalleryModal({
             }}
           >
             <option value="all">Todos os elementos</option>
-            <option value="exclusive">Híbridos Exclusivos</option>
+            <option value="exclusive">Hibridos Exclusivos</option>
             {(Object.keys(EL) as ElementKey[]).map((el) => (
               <option key={el} value={el}>{EL[el].name}</option>
             ))}
@@ -606,7 +624,7 @@ function GalleryModal({
                 </p>
                 {f.isExclusive ? (
                   <p className="text-xs" style={{ color: '#b388ff' }}>
-                    <i className="fas fa-atom mr-1"></i>Híbrido Exclusivo
+                    <i className="fas fa-atom mr-1"></i>Hibrido Exclusivo
                   </p>
                 ) : (
                   <p className="text-xs" style={{ color: EL[f.element].color }}>
@@ -624,8 +642,8 @@ function GalleryModal({
                 <p className="rr-font-cinzel text-xs font-bold mt-1" style={{ color: 'var(--rr-m)' }}>
                   ???
                 </p>
-                <p className="text-xs" style={{ color: 'var(--rr-m)' }}>
-                  {f.isExclusive ? 'Híbrido raro' : 'Bloqueado'}
+                <p className="text-xs" style={{ color: 'var(--rr-br)' }}>
+                  {f.isExclusive ? 'Hibrido raro' : 'Bloqueado'}
                 </p>
               </div>
             ))}
@@ -665,16 +683,16 @@ function LevelUpModal({ data, onClose }: { data: LevelUpResult; onClose: () => v
   return (
     <div className="rr-overlay rr-overlay-backdrop active">
       <div className="rr-card text-center anim-slide" style={{ maxWidth: 360, width: '90%', animation: 'rr-luSlideIn .5s cubic-bezier(.17,.67,.35,1.2) both' }}>
-        <div className="rr-lu-title">Subiu de nível!</div>
+        <div className="rr-lu-title">LEVEL UP!</div>
         <div className="rr-lu-level-change">
-          Nível <span style={{ color: 'var(--rr-t)' }}>{data.oldLevel}</span>{' '}
+          Nivel <span style={{ color: 'var(--rr-t)' }}>{data.oldLevel}</span>{' '}
           <i className="fas fa-arrow-right" style={{ color: 'var(--rr-a)', fontSize: '.7rem' }}></i>{' '}
           <span style={{ color: 'var(--rr-al)', fontWeight: 900 }}>{data.newLevel}</span>
         </div>
         {data.isCrit ? (
           <div className="rr-lu-critical-banner active">
             <i className="fas fa-bolt mr-2" style={{ color: '#e74c3c' }}></i>
-            <span className="rr-lu-critical-text">MELHORIA CRÍTICA! (x2 em {Object.values(data.critStats).filter(Boolean).length} status)</span>
+            <span className="rr-lu-critical-text">MELHORIA CRITICA! (x2 em {Object.values(data.critStats).filter(Boolean).length} status)</span>
           </div>
         ) : null}
         <div className="mb-3">
@@ -828,7 +846,7 @@ function LevelUpModal({ data, onClose }: { data: LevelUpResult; onClose: () => v
           return (
             <div className="mb-3">
               <div className="text-xs font-bold mb-2" style={{ color: 'var(--rr-al)' }}>
-                <i className="fas fa-book-bookmark mr-1" style={{ color: '#f1c40f' }}></i>
+                <i className="fas fa-book-sparkles mr-1" style={{ color: '#f1c40f' }}></i>
                 {allLearnedSkills.length} novas habilidades!
               </div>
               <div className="flex flex-col gap-2" style={{ maxHeight: 200, overflowY: 'auto' }}>
@@ -1033,15 +1051,15 @@ function AchievementsModal({
           <div className="rr-stats-global">
             <div className="rr-stat-global-card">
               <div className="rr-stat-global-value">{globalStats.totalSummons}</div>
-              <div className="rr-stat-global-label">Invocações</div>
+              <div className="rr-stat-global-label">Invocacoes</div>
             </div>
             <div className="rr-stat-global-card">
               <div className="rr-stat-global-value">{globalStats.totalFusions}</div>
-              <div className="rr-stat-global-label">Fusões</div>
+              <div className="rr-stat-global-label">Fusoes</div>
             </div>
             <div className="rr-stat-global-card">
               <div className="rr-stat-global-value">{globalStats.totalWins}</div>
-              <div className="rr-stat-global-label">Vitórias</div>
+              <div className="rr-stat-global-label">Vitorias</div>
             </div>
             <div className="rr-stat-global-card">
               <div className="rr-stat-global-value">{globalStats.maxStreak}</div>
@@ -1232,7 +1250,7 @@ function QuestsModal({
               </p>
             )}
             {/* Label de progresso */}
-            <p className="text-xs mt-0.5" style={{ color: 'var(--rr-m)' }}>
+            <p className="text-xs mt-0.5" style={{ color: 'var(--rr-br)' }}>
               {q.label}
             </p>
             <div className="rr-stat-bar mt-1" style={{ height: 6 }}>
@@ -1270,7 +1288,7 @@ function QuestsModal({
               <i className="fas fa-check-circle"></i>
             </span>
           ) : (
-            <span style={{ color: 'var(--rr-m)', fontSize: 18 }}>
+            <span style={{ color: 'var(--rr-br)', fontSize: 18 }}>
               <i className="fas fa-clock"></i>
             </span>
           )}
@@ -1492,7 +1510,7 @@ function ShopModal({
           </div>
         </div>
         <p className="text-xs mb-3" style={{ color: 'var(--rr-m)' }}>
-          Compre poções e elixires permanentes. Itens permanentes afetam apenas o monstro ativo.
+          Compre pocoes e elixires permanentes. Itens permanentes afetam apenas o monstro ativo.
         </p>
 
         {/* ===== SEÇÃO: Evento Sazonal ===== */}
@@ -1502,7 +1520,7 @@ function ShopModal({
               className="rr-font-cinzel text-sm font-bold mb-2 flex items-center gap-2"
               style={{ color: 'var(--rr-al)' }}
             >
-              <i className="fas fa-calendar-day"></i>
+              <i className="fas fa-calendar-star"></i>
               EVENTO SAZONAL
             </h4>
             {activeEvents.map((ev) => (
@@ -1617,7 +1635,7 @@ function ShopModal({
                     <p className="rr-font-cinzel text-xs font-bold mt-1" style={{ color: 'var(--rr-al)', minHeight: 16, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                       {item.name}
                     </p>
-                    <p className="text-xs" style={{ color: 'var(--rr-m)', minHeight: 32, lineHeight: 1.3 }}>
+                    <p className="text-xs" style={{ color: 'var(--rr-m)', height: 32, lineHeight: 1.3, overflow: 'hidden', display: 'flex', alignItems: 'flex-start' }}>
                       {item.description}
                     </p>
                     <div style={{ marginTop: 'auto', paddingTop: 8 }}>
@@ -1708,8 +1726,8 @@ function ShopModal({
             else if (item.type === 'permanent' && item.id !== 'gold_seed' && !hasMonster) reason = 'Sem monstro ativo';
             else if (isElixir && elixirPerType >= ELIXIR_PER_TYPE_MAX) reason = 'Limite Monstro';
             else if (isTonic && tonicCount >= TONIC_MAX) reason = 'Limite Semanal';
-            else if (item.id === 'potion_energy' && lastEnergyPotionWeek === currentWeek) reason = 'Já usada esta semana';
-            else if (item.id === 'feast' && lastFeastWeek === currentWeek) reason = 'Já usado esta semana';
+            else if (item.id === 'potion_energy' && lastEnergyPotionWeek === currentWeek) reason = 'Ja usada esta semana';
+            else if (item.id === 'feast' && lastFeastWeek === currentWeek) reason = 'Ja usado esta semana';
             else if (item.id === 'gold_seed' && goldSeedActive) reason = 'Semente crescendo';
             else if (item.id === 'exp_crystal' && expCrystalUses >= EXP_CRYSTAL_MAX) reason = `Limite ${EXP_CRYSTAL_MAX}/semana`;
 
@@ -1718,7 +1736,7 @@ function ShopModal({
             let guideText = '';
             if (reason === 'Vida cheia') {
               guideText = 'Vida cheia';
-            } else if (reason === 'Limite Semanal' || reason === 'Já usada esta semana' || reason === 'Já usado esta semana' || reason === 'Semente crescendo' || (item.id === 'exp_crystal' && expCrystalUses >= EXP_CRYSTAL_MAX)) {
+            } else if (reason === 'Limite Semanal' || reason === 'Ja usada esta semana' || reason === 'Ja usado esta semana' || reason === 'Semente crescendo' || (item.id === 'exp_crystal' && expCrystalUses >= EXP_CRYSTAL_MAX)) {
               guideText = 'Limite Semanal';
             } else if (reason && (reason.includes('tonicos') || reason.includes('Elixir esgotado') || reason.includes('Buff'))) {
               guideText = 'Limite Monstro';
@@ -1823,7 +1841,7 @@ function ShopModal({
                   {item.name}
                 </p>
                 {/* Descrição alinhada: altura fixa para todos os cards (2 linhas máx) */}
-                <p className="text-xs" style={{ color: 'var(--rr-m)', minHeight: 32, lineHeight: 1.3 }}>
+                <p className="text-xs" style={{ color: 'var(--rr-m)', height: 32, lineHeight: 1.3, overflow: 'hidden', display: 'flex', alignItems: 'flex-start' }}>
                   {item.description}
                 </p>
                 {/* Bloco de preço justificado à parte inferior do card (mt-auto empurra para baixo) */}
@@ -1924,7 +1942,7 @@ function EventModal({
               <i className="fas fa-coins mr-2"></i>Ignorar
             </button>
             <button className="rr-btn rr-btn-danger" onClick={onCombat}>
-              <i className="fas fa-hand-fist mr-2"></i>Lutar
+              <i className="fas fa-sword mr-2"></i>Lutar
             </button>
           </div>
         ) : (
@@ -1993,14 +2011,14 @@ function SettingsEngineSelector({ value, onChange }: { value: 'classic' | 'tonej
   // Tone.js primeiro — é o padrão recomendado. Clássico (Web Audio puro) é a alternativa leve.
   const options: { id: 'classic' | 'tonejs'; label: string; desc: string }[] = [
     { id: 'tonejs', label: 'Tone.js', desc: 'Reverb + eco (rico)' },
-    { id: 'classic', label: 'Clássico', desc: 'Web Áudio puro (leve)' },
+    { id: 'classic', label: 'Classico', desc: 'Web Audio puro (leve)' },
   ];
   return (
     <div className="rr-settings-row">
       <div className="flex items-center gap-3 flex-1">
         <i className="fas fa-music" style={{ color: 'var(--rr-a)', width: 20, textAlign: 'center', fontSize: 14 }}></i>
         <div className="flex-1">
-          <p className="rr-font-cinzel text-sm font-bold" style={{ color: 'var(--rr-t)' }}>Engine de Música</p>
+          <p className="rr-font-cinzel text-sm font-bold" style={{ color: 'var(--rr-t)' }}>Engine de Musica</p>
           <p className="text-xs" style={{ color: 'var(--rr-m)' }}>Sintetizador usado para a BGM</p>
           <div className="rr-segmented mt-1">
             {options.map((o) => (
@@ -2047,7 +2065,7 @@ function SettingsModal({
       <div className="rr-card anim-slide" style={{ maxWidth: 480, width: '95%', maxHeight: '90vh', overflowY: 'auto' }} onClick={(e) => e.stopPropagation()}>
         <div className="flex justify-between items-center mb-3 sticky top-0" style={{ background: 'var(--rr-c)', zIndex: 10, padding: '4px 0' }}>
           <h3 className="rr-font-cinzel text-lg font-bold" style={{ color: 'var(--rr-al)' }}>
-            <i className="fas fa-gear mr-2"></i>Configurações
+            <i className="fas fa-gear mr-2"></i>Configuracoes
           </h3>
           <button className="rr-btn rr-btn-sm" style={{ padding: '5px 10px' }} onClick={onClose}>
             <i className="fas fa-xmark"></i>
@@ -2056,11 +2074,11 @@ function SettingsModal({
         <div className="flex flex-col gap-2">
           {/* === Secao de Audio === */}
           <p className="rr-font-cinzel text-xs font-bold mt-1 mb-0" style={{ color: 'var(--rr-a)' }}>
-            <i className="fas fa-headphones mr-1"></i>ÁUDIO
+            <i className="fas fa-headphones mr-1"></i>AUDIO
           </p>
           <SettingsToggle
             label="Efeitos Sonoros"
-            desc="Ativar ou desativar todos os sons (SFX + música)"
+            desc="Ativar ou desativar todos os sons (SFX + musica)"
             value={settings.soundEnabled}
             onChange={() => onChange('soundEnabled', !settings.soundEnabled)}
             icon="fa-volume-high"
@@ -2070,7 +2088,7 @@ function SettingsModal({
             onChange={(v) => onChange('musicEngine', v)}
           />
           <SettingsSlider
-            label="Volume da Música"
+            label="Volume da Musica"
             value={settings.musicVolume}
             onChange={(v) => onChange('musicVolume', v)}
             icon="fa-music"
@@ -2088,7 +2106,7 @@ function SettingsModal({
             <i className="fas fa-gamepad mr-1"></i>GAMEPLAY
           </p>
           <SettingsToggle
-            label="Eventos Aleatórios"
+            label="Eventos Aleatorios"
             desc="Eventos surpresa ao descansar (bons e ruins)"
             value={settings.randomEventsEnabled}
             onChange={() => onChange('randomEventsEnabled', !settings.randomEventsEnabled)}
@@ -2102,47 +2120,47 @@ function SettingsModal({
             icon="fa-triangle-exclamation"
           />
           <SettingsToggle
-            label="Animações"
-            desc="Transições, pulinhos, corações e outros efeitos visuais"
+            label="Animacoes"
+            desc="Transicoes, pulinhos, coracoes e outros efeitos visuais"
             value={settings.animationsEnabled}
             onChange={() => onChange('animationsEnabled', !settings.animationsEnabled)}
             icon="fa-wand-magic-sparkles"
           />
           <SettingsToggle
             label="Tooltips"
-            desc="Mostrar dicas ao passar o mouse nos botões"
+            desc="Mostrar dicas ao passar o mouse nos botoes"
             value={settings.tooltipsEnabled}
             onChange={() => onChange('tooltipsEnabled', !settings.tooltipsEnabled)}
             icon="fa-circle-info"
           />
           <SettingsToggle
             label="Efeitos Pixel Art"
-            desc="Fogos, números de dano flutuantes, cura animada e outros efeitos visuais"
+            desc="Fogos, numeros de dano flutuantes, cura animada e outros efeitos visuais"
             value={settings.pixelEffectsEnabled}
             onChange={() => onChange('pixelEffectsEnabled', !settings.pixelEffectsEnabled)}
-            icon="fa-wand-magic-sparkles"
+            icon="fa-sparkles"
           />
           {/* === v0.40.9: Secao de export de dados (CSV para analise manual) === */}
           <p className="rr-font-cinzel text-xs font-bold mt-2 mb-0" style={{ color: 'var(--rr-a)' }}>
             <i className="fas fa-file-csv mr-1"></i>DADOS (CSV)
           </p>
           <div className="rr-save-actions">
-            <button className="rr-save-action-btn" onClick={exportItemsCsv} title="Baixa runa_itens_equipamentos.csv (nome, origem, função)">
+            <button className="rr-save-action-btn" onClick={exportItemsCsv} title="Baixa runa_itens_equipamentos.csv (nome, origem, funcao)">
               <i className="fas fa-box-open mr-1"></i>Itens
             </button>
             <button className="rr-save-action-btn" onClick={exportAchievementsCsv} title="Baixa runa_conquistas.csv (todas as conquistas)">
               <i className="fas fa-trophy mr-1"></i>Conquistas
             </button>
-            <button className="rr-save-action-btn" onClick={exportSpellsCsv} title="Baixa runa_magias.csv (custo, nível e efeito)">
+            <button className="rr-save-action-btn" onClick={exportSpellsCsv} title="Baixa runa_magias.csv (custo, nivel e efeito)">
               <i className="fas fa-wand-sparkles mr-1"></i>Magias
             </button>
           </div>
           <p className="text-xs" style={{ color: 'var(--rr-m)' }}>
-            Baixa planilhas (CSV) com todos os itens/equipamentos, conquistas e magias do jogo — para análise manual.
+            Baixa planilhas (CSV) com todos os itens/equipamentos, conquistas e magias do jogo — para analise manual.
           </p>
         </div>
         <p className="text-xs mt-3 text-center" style={{ color: 'var(--rr-m)' }}>
-          Configurações são salvas no navegador, não no save do jogo.
+          Configuracoes sao salvas no navegador, nao no save do jogo.
         </p>
       </div>
     </div>
@@ -2475,9 +2493,9 @@ function DetailedStatsModal({
   onClose: () => void;
 }) {
   const statCards = [
-    { label: 'Invocações', value: stats.totalSummons, icon: 'fa-hat-wizard', color: 'var(--rr-a)' },
-    { label: 'Fusões', value: stats.totalFusions, icon: 'fa-atom', color: '#9b59b6' },
-    { label: 'Vitórias', value: stats.totalWins, icon: 'fa-shield', color: '#2ecc71' },
+    { label: 'Invocacoes', value: stats.totalSummons, icon: 'fa-hat-wizard', color: 'var(--rr-a)' },
+    { label: 'Fusoes', value: stats.totalFusions, icon: 'fa-atom', color: '#9b59b6' },
+    { label: 'Vitorias', value: stats.totalWins, icon: 'fa-shield', color: '#2ecc71' },
     { label: 'Maior Seq', value: stats.maxStreak, icon: 'fa-fire', color: '#ff6b35' },
     { label: 'Dia Atual', value: stats.day, icon: 'fa-sun', color: '#f39c12' },
     { label: 'Ouro', value: stats.gold, icon: 'fa-coins', color: 'var(--rr-al)' },
@@ -2490,7 +2508,7 @@ function DetailedStatsModal({
       <div className="rr-card anim-slide" style={{ maxWidth: 480, width: '95%', maxHeight: '85vh', overflowY: 'auto' }} onClick={(e) => e.stopPropagation()}>
         <div className="flex justify-between items-center mb-3 sticky top-0">
           <h3 className="rr-font-cinzel text-lg font-bold" style={{ color: 'var(--rr-al)' }}>
-            <i className="fas fa-chart-bar mr-2"></i>Estatísticas
+            <i className="fas fa-chart-bar mr-2"></i>Estatisticas
           </h3>
           <button className="rr-btn rr-btn-sm" style={{ padding: '5px 10px' }} onClick={onClose}>
             <i className="fas fa-xmark"></i>
@@ -2548,7 +2566,7 @@ function BattleHistorySection({ history, monsterSeed, monsterName }: { history: 
 
   const summaryCards = [
     { label: 'Batalhas', value: total.toString(), icon: 'fa-flag-checkered', color: 'var(--rr-t)', sub: `${wins}V ${losses}D ${flees}F` },
-    { label: 'Vitórias', value: `${Math.round(winRate)}%`, icon: 'fa-percent', color: winRateColor, sub: `${wins}/${total}` },
+    { label: 'Vitorias', value: `${Math.round(winRate)}%`, icon: 'fa-percent', color: winRateColor, sub: `${wins}/${total}` },
     { label: 'Ouro', value: formatGold(totalGold), icon: 'fa-coins', color: 'var(--rr-al)', sub: 'nas batalhas' },
     { label: 'EXP', value: formatGold(totalExp), icon: 'fa-bolt', color: '#48d1cc', sub: 'nas batalhas' },
   ];
@@ -2557,7 +2575,7 @@ function BattleHistorySection({ history, monsterSeed, monsterName }: { history: 
     <div className="mt-3">
       <div className="flex justify-between items-center mb-2">
         <p className="rr-font-cinzel text-xs font-bold" style={{ color: 'var(--rr-a)' }}>
-          <i className="fas fa-clock-rotate-left mr-1"></i>HISTÓRICO DE BATALHAS
+          <i className="fas fa-clock-rotate-left mr-1"></i>HISTORICO DE BATALHAS
         </p>
         {/* v0.18.1: Toggle Total / Monstro (usa seed como ID único) */}
         {monsterSeed != null && (
@@ -2608,7 +2626,7 @@ function BattleHistorySection({ history, monsterSeed, monsterName }: { history: 
       <div className="grid grid-cols-2 gap-2 mb-3">
         {/* Winrate donut — CSS conic-gradient */}
         <div className="rr-stat-global-card" style={{ textAlign: 'center', padding: '8px 4px' }}>
-          <div className="rr-stat-global-label" style={{ marginBottom: 6 }}>Taxa de Vitória</div>
+          <div className="rr-stat-global-label" style={{ marginBottom: 6 }}>Taxa de Vitoria</div>
           <div style={{
             width: 80, height: 80, borderRadius: '50%', margin: '0 auto 4px',
             background: `conic-gradient(#2ecc71 0% ${winRate}%, #e74c3c ${winRate}% 100%)`,
@@ -2744,7 +2762,7 @@ function AgingWarningModal({ monsterName, onClose }: { monsterName: string; onCl
           Envelhecimento
         </h3>
         <p className="text-xs mb-4" style={{ color: 'var(--rr-t)', lineHeight: 1.6 }}>
-          {monsterName} está envelhecendo... Sua mana está se esvaindo. Considere fundi-lo para criar um descendente.
+          {monsterName} esta envelhecendo... Sua mana esta se esvaindo. Considere fundi-lo para criar um descendente.
         </p>
         <button className="rr-btn rr-btn-fuse" onClick={onClose}>
           <i className="fas fa-check mr-2"></i>Entendi
@@ -2775,7 +2793,7 @@ function ApexWarningModal({ monsterName, onClose }: { monsterName: string; onClo
           Auge de Poder!
         </h3>
         <p className="text-xs mb-4" style={{ color: 'var(--rr-t)', lineHeight: 1.6 }}>
-          {monsterName} atingiu o auge de sua maturidade! Os treinamentos agora rendem o dobro de status e experiência. Aproveite este período enquanto ele durar!
+          {monsterName} atingiu o auge de sua maturidade! Os treinamentos agora rendem o dobro de status e experiencia. Aproveite este periodo enquanto ele durar!
         </p>
         <button className="rr-btn rr-btn-fuse" onClick={onClose}>
           <i className="fas fa-check mr-2"></i>Excelente!
@@ -2811,11 +2829,11 @@ function SadRefusalModal({ name, action, onClose }: { name: string; action: stri
           Recusa por Tristeza
         </h3>
         <p className="text-xs mb-4" style={{ color: 'var(--rr-t)', lineHeight: 1.6 }}>
-          {name} se recusou a {action} porque está muito triste. Tente aumentar a felicidade do monstro antes de pedir novamente.
+          {name} se recusou a {action} porque esta muito triste. Tente aumentar a felicidade do monstro antes de pedir novamente.
         </p>
         <p className="text-xs mb-4" style={{ color: 'var(--rr-m)', lineHeight: 1.5 }}>
           <i className="fas fa-lightbulb mr-1" style={{ color: '#f0c040' }}></i>
-          Dica: brinque, faça carinho ou ofereça a comida favorita (sempre é aceita, mesmo triste).
+          Dica: brinque, faca carinho, ou ofereco a comida favorita (sempre e aceita, mesmo triste).
         </p>
         <button className="rr-btn rr-btn-fuse" onClick={onClose}>
           <i className="fas fa-check mr-2"></i>Entendi
@@ -2847,10 +2865,10 @@ function MalnutritionWarningModal({ name, onClose }: { name: string; onClose: ()
           <i className="fas fa-bone" style={{ color: '#c0392b' }}></i>
         </div>
         <h3 className="rr-font-cinzel text-lg font-bold mb-2" style={{ color: '#c0392b' }}>
-          Desnutrição Crítica!
+          Desnutricao Critica!
         </h3>
         <p className="text-xs mb-2" style={{ color: 'var(--rr-t)', lineHeight: 1.6 }}>
-          {name} está com a vida muito baixa e sem comida! Se não comer amanhã, morrerá de inanição.
+          {name} esta com a vida muito baixa e sem comida! Se nao comer amanha, morrera de inanicao.
         </p>
         <p className="text-xs mb-4" style={{ color: 'var(--rr-m)', lineHeight: 1.5 }}>
           <i className="fas fa-exclamation-triangle mr-1" style={{ color: '#e74c3c' }}></i>
@@ -2900,9 +2918,9 @@ function MonsterDeathModal({
   const color = isBattle ? '#e74c3c' : isStarvation ? '#c0392b' : '#9b59b6';
   const title = isBattle ? 'Morte em Combate' : isStarvation ? 'Morte por Inanição' : 'Fim de Jornada';
   const message = isBattle
-    ? `${monsterName} caiu em batalha e não resistiu aos ferimentos. Sua jornada chega ao fim.`
+    ? `${monsterName} caiu em batalha e nao resistiu aos ferimentos. Sua jornada chega ao fim.`
     : isStarvation
-    ? `${monsterName} passou dias sem se alimentar e seu corpo não resistiu. A fome foi mais forte que sua vontade de viver.`
+    ? `${monsterName} passou dias sem se alimentar e seu corpo nao resistiu. A fome foi mais forte que sua vontade de viver.`
     : `${monsterName} viveu uma longa vida, mas sua mana se esvaiu completamente, desaparecendo no ar, deixando apenas seu legado.`;
   // Energia Cósmica só é oferecida em morte em combate (não velhice nem inanição)
   const showCosmic = isBattle && onRewind;
@@ -2938,12 +2956,12 @@ function MonsterDeathModal({
           </span>
           {isBattle && maxStreak != null && (
             <span style={{ color: '#f0c040', fontWeight: 700 }}>
-              <i className="fas fa-fire mr-1"></i>Maior sequência: {maxStreak}
+              <i className="fas fa-fire mr-1"></i>Maior sequencia: {maxStreak}
             </span>
           )}
           {isBattle && totalWins != null && (
             <span style={{ color: '#2ecc71', fontWeight: 700 }}>
-              <i className="fas fa-trophy mr-1"></i>Vitórias: {totalWins}
+              <i className="fas fa-trophy mr-1"></i>Vitorias: {totalWins}
             </span>
           )}
         </div>
@@ -3016,10 +3034,10 @@ function LegacyDeathWarningModal({
           Aviso de Velhice
         </h3>
         <p className="text-xs mb-2" style={{ color: 'var(--rr-t)', lineHeight: 1.6 }}>
-          {monsterName} ultrapassou a idade máxima para sua espécie. Sua mana está no fim — ele desaparecerá no próximo dia.
+          {monsterName} ultrapassou a idade maxima para sua especie. Sua mana esta no fim — ele desaparecera no proximo dia.
         </p>
         <p className="text-xs mb-1" style={{ color: 'var(--rr-m)' }}>
-          Considere fundi-lo ou aproveitar o último dia com ele.
+          Considere fundi-lo ou aproveitar o ultimo dia com ele.
         </p>
         <div className="flex justify-center gap-3 mb-4 text-xs">
           <span style={{ color: 'var(--rr-t)', fontWeight: 700 }}>

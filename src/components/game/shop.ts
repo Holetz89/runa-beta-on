@@ -1,7 +1,7 @@
 // Sistema de Loja do Runa Rancher
 // Itens consumíveis e permanentes que dão bônus
 
-import type { TempBuffs } from './types';
+import type { ElementKey, TempBuffs } from './types';
 
 export type ItemType = 'consumable' | 'permanent';
 
@@ -117,7 +117,7 @@ export const SHOP_ITEMS: ShopItem[] = [
   // Elixires de stat permanente (respeitam o cap de base)
   {
     id: 'elixir_atk',
-    name: 'Elixir de Força',
+    name: 'Elixir de Forca',
     description: '+5 ATK permanente no monstro ativo.',
     icon: 'fa-hand-fist',
     cost: 150,
@@ -160,7 +160,7 @@ export const SHOP_ITEMS: ShopItem[] = [
   // Permitem que monstros no nível máximo (com stats no cap) ganhem força extra.
   {
     id: 'tonic_atk',
-    name: 'Tônico de Fúria',
+    name: 'Tonico de Furia',
     description: '+8 ATK temporário (bypassa o cap, dura 1 semana).',
     icon: 'fa-fire-flame-curved',
     cost: 80,
@@ -170,7 +170,7 @@ export const SHOP_ITEMS: ShopItem[] = [
   },
   {
     id: 'tonic_def',
-    name: 'Tônico de Guarda',
+    name: 'Tonico de Guarda',
     description: '+8 DEF temporário (bypassa o cap, dura 1 semana).',
     icon: 'fa-shield',
     cost: 80,
@@ -180,7 +180,7 @@ export const SHOP_ITEMS: ShopItem[] = [
   },
   {
     id: 'tonic_spd',
-    name: 'Tônico de Velocidade',
+    name: 'Tonico de Velocidade',
     description: '+8 SPD temporário (bypassa o cap, dura 1 semana).',
     icon: 'fa-wind',
     cost: 80,
@@ -190,7 +190,7 @@ export const SHOP_ITEMS: ShopItem[] = [
   },
   {
     id: 'tonic_mag',
-    name: 'Tônico Arcano',
+    name: 'Tonico Arcano',
     description: '+8 MAG temporário (bypassa o cap, dura 1 semana).',
     icon: 'fa-hat-wizard',
     cost: 80,

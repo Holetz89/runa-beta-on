@@ -1,6 +1,6 @@
-import { NextRequest,NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
-import { verifyToken,extractToken } from '@/lib/auth';
+import { verifyToken, extractToken } from '@/lib/auth';
 import type { PvpBattleState } from '@/lib/pvpBattleResolver';
 
 export const runtime = 'nodejs';
@@ -12,24 +12,24 @@ export async function POST(req: NextRequest) {
   try {
     const token = extractToken(req);
     if (!token) {
-      return NextResponse.json({ error: 'Não autenticado.' }, { status: 401 });
+      return NextResponse.json({ error: 'Nao autenticado.' }, { status: 401 });
     }
     const payload = verifyToken(token);
     if (!payload) {
-      return NextResponse.json({ error: 'Token inválido ou expirado.' }, { status: 401 });
+      return NextResponse.json({ error: 'Token invalido ou expirado.' }, { status: 401 });
     }
 
     const { code } = await req.json();
     if (!code) {
-      return NextResponse.json({ error: 'Código não fornecido.' }, { status: 400 });
+      return NextResponse.json({ error: 'Codigo nao fornecido.' }, { status: 400 });
     }
 
     const battle = await db.pvpBattle.findUnique({ where: { code: code.toUpperCase() } });
     if (!battle) {
-      return NextResponse.json({ error: 'Batalha não encontrada.' }, { status: 404 });
+      return NextResponse.json({ error: 'Batalha nao encontrada.' }, { status: 404 });
     }
     if (battle.playerAId !== payload.userId && battle.playerBId !== payload.userId) {
-      return NextResponse.json({ error: 'Você não está nesta batalha.' }, { status: 403 });
+      return NextResponse.json({ error: 'Voce nao esta nesta batalha.' }, { status: 403 });
     }
     if (battle.status === 'active') {
       // Se a batalha já começou, cancelar = desistir (perde a aposta)
@@ -55,7 +55,7 @@ export async function POST(req: NextRequest) {
             state.log.push({
               turn: state.turnNumber,
               actor: 'system',
-              msg: `${desisterName} desistiu da batalha! Vitória por WO.`,
+              msg: `${desisterName} desistiu da batalha! Vitoria por WO.`,
               color: '#e74c3c',
             });
             state.logVersion = (state.logVersion ?? 0) + 1;

@@ -14,12 +14,12 @@
 // ativos num canvas overlay.
 // =============================================================================
 
-import type { PixelEffect,EffectOptions } from './engine';
+import type { PixelEffect, EffectOptions } from './engine';
 import { RNG } from './engine';
 import {
-  fireworkBurst,damageNumber,heal,levelUp,confetti,
-  screenShake,swordSlash,magicHit,
-  apocalypseFlame,titanomachy,maelstrom,tempestade,annihilation,judgement,inferno,
+  fireworkBurst, damageNumber, heal, levelUp, confetti,
+  screenShake, swordSlash, magicHit,
+  apocalypseFlame, titanomachy, maelstrom, tempestade, annihilation, judgement, inferno,
 } from './effects';
 
 // ===== Registro =====

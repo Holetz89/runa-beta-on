@@ -1,6 +1,6 @@
 // defeat — desintegração: partículas que sobem e somem
-import type { EffectModule,EffectInstance,EffectContext,EffectSide } from '../types';
-import { resolveColor,fadeAlpha } from '../types';
+import type { EffectModule, EffectInstance, EffectContext, EffectSide } from '../types';
+import { resolveColor, fadeAlpha } from '../types';
 
 interface Frag { x: number; y: number; vy: number; life: number; size: number }
 

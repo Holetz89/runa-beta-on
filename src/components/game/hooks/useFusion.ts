@@ -14,12 +14,12 @@
 // comportamento não mude. Os deps arrays de cada useCallback também são preservados.
 
 import { useCallback } from 'react';
-import type { Monster,ToastType } from '../types';
+import type { Monster, ToastType } from '../types';
 import type { GS } from '../ui';
 import type { QuestType } from '../quests';
 
-import { formatGold,EXCL_PAIRS } from '../data';
-import { makeFormKey,gBE } from '../monsterDraw';
+import { formatGold, EXCL_PAIRS } from '../data';
+import { makeFormKey, gBE } from '../monsterDraw';
 import { getItemDef } from '../itemsData';
 import { FUSION_CATALYST_CONSUMED } from '../fusionConfig';
 import {
@@ -88,7 +88,7 @@ export function useFusion(params: UseFusionParams) {
     safe(() => {
       const gs = gsRef.current;
       if (gs.freezerSel.length !== 1 || gs.monster) {
-        addToast('Selecione 1 monstro e não tenha ativo!', 'danger');
+        addToast('Selecione 1 monstro e nao tenha ativo!', 'danger');
         SFX.error();
         return;
       }
@@ -140,14 +140,14 @@ export function useFusion(params: UseFusionParams) {
         gs.lastFusionDay = gs.day;
       }
       if (gs.fusionsToday >= 2) {
-        addToast('Limite de fusões: 2/dia', 'danger');
+        addToast('Limite de fusoes: 2/dia', 'danger');
         SFX.error();
         return;
       }
 
       // === ANTI-ABUSO: Nível mínimo 5 ===
       if (f1.level < 5 || f2.level < 5) {
-        addToast('Nível 5 min. para fundir', 'danger');
+        addToast('Nivel 5 min. para fundir', 'danger');
         SFX.error();
         return;
       }
@@ -211,7 +211,7 @@ export function useFusion(params: UseFusionParams) {
         }
       }
       if (catalystMatched && FUSION_CATALYST_CONSUMED) {
-        addToast('O catalisador foi consumido pela fusão!', 'gold');
+        addToast('O catalisador foi consumido pela fusao!', 'gold');
       }
       // ===== Conquista secreta: fusão gerou um monstro Cromático (shiny) =====
       // 1% de chance em toda fusão. Desbloqueia a conquista secreta na primeira vez.
@@ -271,7 +271,7 @@ export function useFusion(params: UseFusionParams) {
       gs.fusionsToday++;
       gs.lastFusionDay = gs.day;
       // Toast de sucesso APÓS a fusão ser realizada
-      addToast(`Fusão realizada! Custo: ${formatGold(totalCost)} ouros`, 'gold');
+      addToast(`Fusao realizada! Custo: ${formatGold(totalCost)} ouros`, 'gold');
       // v0.44.5: popup comemorativo de LENDÁRIO nascido da fusão (toda vez)
       if (newMonster.rarity === 'legendary') {
         celebrateLegendary();

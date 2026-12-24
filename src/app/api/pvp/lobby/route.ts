@@ -1,21 +1,21 @@
-import { NextRequest,NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
-import { verifyToken,extractToken } from '@/lib/auth';
+import { verifyToken, extractToken } from '@/lib/auth';
 import { gcPvpSessionsGlobal } from '@/lib/pvpGc';
 
 export const runtime = 'nodejs';
 
 // GET /api/pvp/lobby — lista sessões abertas (status='waiting') para o lobby
-// Retorna: { sessions: [{ code, hostName, wager, createdAt }] }
+// Retorna: { sessions: [{ code, hostName, createdAt }] } (v0.46: sem wager — fim da aposta)
 export async function GET(req: NextRequest) {
   try {
     const token = extractToken(req);
     if (!token) {
-      return NextResponse.json({ error: 'Não autenticado.' }, { status: 401 });
+      return NextResponse.json({ error: 'Nao autenticado.' }, { status: 401 });
     }
     const payload = verifyToken(token);
     if (!payload) {
-      return NextResponse.json({ error: 'Token inválido ou expirado.' }, { status: 401 });
+      return NextResponse.json({ error: 'Token invalido ou expirado.' }, { status: 401 });
     }
 
     // Busca sessões waiting (não criadas pelo próprio usuário)
@@ -33,7 +33,6 @@ export async function GET(req: NextRequest) {
       select: {
         code: true,
         playerAName: true,
-        wager: true,
         createdAt: true,
       },
       orderBy: { createdAt: 'desc' },
@@ -44,7 +43,6 @@ export async function GET(req: NextRequest) {
       sessions: sessions.map(s => ({
         code: s.code,
         hostName: s.playerAName,
-        wager: s.wager,
         createdAt: s.createdAt.toISOString(),
       })),
     });

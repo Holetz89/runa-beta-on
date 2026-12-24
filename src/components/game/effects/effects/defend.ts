@@ -1,5 +1,5 @@
 // defend — parede de escudo que pisca
-import type { EffectModule,EffectInstance,EffectContext,EffectSide } from '../types';
+import type { EffectModule, EffectInstance, EffectContext, EffectSide } from '../types';
 import { fadeAlpha } from '../types';
 
 export const defendEffect: EffectModule = {

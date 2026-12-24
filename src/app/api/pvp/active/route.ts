@@ -1,6 +1,6 @@
-import { NextRequest,NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
-import { verifyToken,extractToken } from '@/lib/auth';
+import { verifyToken, extractToken } from '@/lib/auth';
 import { gcPvpSessions } from '@/lib/pvpGc';
 
 export const runtime = 'nodejs';
@@ -9,7 +9,8 @@ export const runtime = 'nodejs';
 // Usado na retomada pós-refresh: o jogador que recarrega a página (ou volta ao jogo)
 // descobre que ainda tem um duelo em andamento e retoma de onde parou.
 // Retorna: { session: null } ou
-//   { session: { code, status, isHost, wager, opponentName, createdAt } }
+//   { session: { code, status, isHost, opponentName, createdAt } }
+// v0.46: sem wager — fim da aposta nos amistosos.
 // v0.44.4 (Bloco A): GC ANTES da consulta — sessões velhas/duplicadas são limpas,
 //   garantindo que sempre exista no máximo UMA sessão viva por jogador (o GC já
 //   deleta waiting >30min e abandona active >2h; o filtro de 1h abaixo é só
@@ -18,11 +19,11 @@ export async function GET(req: NextRequest) {
   try {
     const token = extractToken(req);
     if (!token) {
-      return NextResponse.json({ error: 'Não autenticado.' }, { status: 401 });
+      return NextResponse.json({ error: 'Nao autenticado.' }, { status: 401 });
     }
     const payload = verifyToken(token);
     if (!payload) {
-      return NextResponse.json({ error: 'Token inválido ou expirado.' }, { status: 401 });
+      return NextResponse.json({ error: 'Token invalido ou expirado.' }, { status: 401 });
     }
 
     // v0.44.4: garbage collection antes de localizar a sessão
@@ -55,7 +56,6 @@ export async function GET(req: NextRequest) {
         code: battle.code,
         status: battle.status,
         isHost,
-        wager: battle.wager,
         opponentName: isHost ? battle.playerBName : battle.playerAName,
         createdAt: battle.createdAt.toISOString(),
       },

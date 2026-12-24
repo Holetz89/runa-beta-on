@@ -3,23 +3,21 @@
    no parent (RunaRancher.tsx); leitura de refs durante o render é intencional
    (battleCanvasRef é lido por startBattleAnim, m/b derivados de gsRef.current). */
 
-import { TOURNAMENT_DEFS,getRoundFullName,getTitleRoundCount } from '../coliseum';
-import { useCallback,useState,useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import type { ReactNode } from 'react';
-import type { BattleState,InventoryState } from '../types';
+import type { BattleState, InventoryState } from '../types';
 import type { GS } from '../ui';
-import { EL,formatGold } from '../data';
+import { EL, formatGold } from '../data';
 import { gBE } from '../monsterDraw';
 import { getCurableHpRatio } from '../gameLogic';
 import { RARITIES } from '../rarity';
 import { getElementRelation } from '../elementTypes';
 import { getWeekNumber } from '../quests';
-import { getYear,getDayInYear } from '../calendar';
-import { SFX,stopHeartbeatLoop } from '../sound';
+import { getYear, getDayInYear } from '../calendar';
+import { SFX, stopHeartbeatLoop } from '../sound';
 import { SKILLS } from '../skills';
-import RuneCast from '../runas/RuneCast';
-import type { CastResult } from '../runas/runeGlyphs';
-import { RARITY_COLORS,ALL_ITEMS } from '../itemsData';
+import { getItemDef, RARITY_COLORS, ALL_ITEMS } from '../itemsData';
 
 export interface BattleScreenProps {
   screen: string;
@@ -44,7 +42,7 @@ export interface BattleScreenProps {
    *  Recebemos o elemento já renderizado (ex.: <BattleLog battle={b} />) para manter
    *  a coesão do component no parent e simplificar a extração. */
   battleLog: ReactNode;
-  battleAction: (action: 'attack' | 'magic' | 'defend' | 'flee' | 'skill' | 'charge', skillId?: string, runeMult?: number) => void;
+  battleAction: (action: 'attack' | 'magic' | 'defend' | 'flee' | 'skill' | 'charge', skillId?: string) => void;
   // v0.16.0 Fase 2: Itens de batalha do inventário
   onUseBattleItem: (itemId: string) => void;
   inventory: InventoryState;
@@ -57,8 +55,6 @@ export interface BattleScreenProps {
   // v0.41.11: usado para pausar auto-skip quando há modal de evento aberto
   hasBattleEvent: boolean;
 }
-
-const DRAW_RUNES_KEY = 'rr_desenhar_runas';
 
 export default function BattleScreen({
   screen,
@@ -107,32 +103,9 @@ export default function BattleScreen({
   const [autoFlagA, setAutoFlagA] = useState(true);
   const [autoFlagD, setAutoFlagD] = useState(true);
   const [autoFlagM, setAutoFlagM] = useState(true);
-  const [casting, setCasting] = useState<{ skillId?: string } | null>(null);
-  const [drawRunes, setDrawRunes] = useState(() => typeof window === 'undefined' || localStorage.getItem(DRAW_RUNES_KEY) !== 'off');
-
-  const toggleDrawRunes = () => {
-    localStorage.setItem(DRAW_RUNES_KEY, drawRunes ? 'off' : 'on');
-    setDrawRunes(!drawRunes);
-  };
-
-  const castSpell = (skillId?: string) => {
-    setSkillPanelOpen(false);
-    const skill = skillId ? SKILLS[skillId] : undefined;
-    const dealsDamage = !skill || (!!skill.effect.damage && (skill.chargeTurns !== 1 || !!b?.isCharging));
-    if (drawRunes && dealsDamage && gs.tutorialStep <= 0 && !b?.isPvP) {
-      setAutoRunning(false);
-      setAutoSkip(false);
-      setCasting({ skillId });
-      return;
-    }
-    battleAction(skillId ? 'skill' : 'magic', skillId);
-  };
-
-  const onRuneCast = useCallback((result: CastResult) => {
-    setCasting(null);
-    battleAction(casting?.skillId ? 'skill' : 'magic', casting?.skillId, result.mult);
-  }, [battleAction, casting]);
-  const cancelCast = useCallback(() => setCasting(null), []);
+  // Task: createPortal requer document (client-only). Rastreia mount para evitar SSR crash.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => { setMounted(true); }, []);
   // Fecha o painel ao trocar de tela ou terminar a batalha.
   // Task: ao sair da batalha, PAUSA o auto (para execução) mas MANTÉM o painel visível
   // (autoPanelOpen permanece true) para o jogador retomar ao voltar.
@@ -140,7 +113,6 @@ export default function BattleScreen({
     if (screen !== 'battle') {
       setSkillPanelOpen(false);
       setItemPanelOpen(false);
-      setCasting(null);
       setAutoRunning(false);  // pausa execução
       setAutoSkip(false);     // pausa skip também
       // NÃO fechar autoPanelOpen — painel fica visível (paused)
@@ -158,29 +130,22 @@ export default function BattleScreen({
         if (!prev) SFX.click();
         return !prev;
       });
-      setItemPanelOpen(false);
     };
     window.addEventListener('rr-open-skill-panel', h);
     return () => window.removeEventListener('rr-open-skill-panel', h);
   }, []);
-  // Atalho de teclado '4': abre/fecha o painel de itens.
+  // Fecha o painel via Escape (esc) — complementa o handler global do parent.
   useEffect(() => {
-    const h = () => { SFX.click(); setSkillPanelOpen(false); setItemPanelOpen((prev) => !prev); };
-    window.addEventListener('rr-open-item-panel', h);
-    return () => window.removeEventListener('rr-open-item-panel', h);
-  }, []);
-  // Com um painel aberto, Esc fecha; atacar, defender ou fugir pelo teclado também.
-  useEffect(() => {
-    if (!skillPanelOpen && !itemPanelOpen) return;
+    if (!skillPanelOpen) return;
     const h = (e: KeyboardEvent) => {
-      if (!['Escape', '1', '3', '5'].includes(e.key)) return;
-      setSkillPanelOpen(false);
-      setItemPanelOpen(false);
-      if (e.key === 'Escape') SFX.click();
+      if (e.key === 'Escape') {
+        setSkillPanelOpen(false);
+        SFX.click();
+      }
     };
     window.addEventListener('keydown', h);
     return () => window.removeEventListener('keydown', h);
-  }, [skillPanelOpen, itemPanelOpen]);
+  }, [skillPanelOpen]);
 
   // ===== v0.17.4: Autobattle logic (polling com 250ms) =====
   // Task: pausa execução quando não está na tela de batalha (screen !== 'battle').
@@ -263,13 +228,6 @@ export default function BattleScreen({
     return () => { cancelled = true; };
   }, [autoSkip, screen, continueBattle, hasBattleEvent]);
 
-  const autoOptions = [
-    { label: 'Atacar', on: autoFlagA, toggle: setAutoFlagA, title: 'Pode usar ataque comum' },
-    { label: 'Defender', on: autoFlagD, toggle: setAutoFlagD, title: 'Pode defender golpes carregados' },
-    { label: 'Magia', on: autoFlagM, toggle: setAutoFlagM, title: 'Pode gastar energia em magias' },
-    { label: 'Sequência', on: autoSkip, toggle: setAutoSkip, title: 'Emenda as lutas e pausa em Alfa, chefe ou inimigo forte' },
-  ];
-
   return (
     <div id="screen-battle" className={`rr-screen ${screen === 'battle' ? 'active' : ''}`} style={{ paddingTop: 10 }}>
       <div className="w-full">
@@ -305,7 +263,7 @@ export default function BattleScreen({
               <i className="fas fa-coins mr-1" style={{ color: 'var(--rr-a)' }}></i>
               {formatGold(gs.gold)}
             </span>
-            <span className="rr-level-display rr-font-cinzel text-xs flex items-center gap-2" style={{ color: 'var(--rr-m)' }} title="Nível do monstro">
+            <span className="rr-level-display rr-font-cinzel text-xs flex items-center gap-2" style={{ color: 'var(--rr-m)' }} title="Nivel do monstro">
               <span>
                 Nv.{m ? m.level : '-'}{m ? `/${m.maxLevel}` : ''}
                 {m && m.level >= m.maxLevel ? <span className="rr-max-level-badge">MAX</span> : null}
@@ -317,15 +275,15 @@ export default function BattleScreen({
               className={`rr-top-btn ${soundOn ? '' : 'muted'}`}
               onClick={toggleSoundState}
               title={soundOn ? 'Som ligado' : 'Som desligado'}
-              aria-label={soundOn ? 'Desligar som' : 'Ligar som'}
+              aria-label="Toggle sound"
             >
               <i className={`fas ${soundOn ? 'fa-volume-high' : 'fa-volume-xmark'}`}></i>
             </button>
             <button
               className="rr-top-btn rr-top-btn-settings"
               onClick={() => { setSettingsOpen(true); SFX.click(); }}
-              title="Configurações"
-              aria-label="Configurações"
+              title="Configuracoes"
+              aria-label="Configuracoes"
             >
               <i className="fas fa-gear"></i>
             </button>
@@ -467,7 +425,7 @@ export default function BattleScreen({
               if (p.blinded) debuffs.push({ icon: 'fa-eye-slash', bg: '#daa520', color: '#000', title: 'Cego (40% miss)' });
               if (p.defReduced) debuffs.push({ icon: 'fa-shield-halved', bg: '#008b8b', color: '#fff', title: 'DEF reduzida' });
               if (p.atkReduced) debuffs.push({ icon: 'fa-arrow-down', bg: '#8b0000', color: '#fff', title: 'ATK reduzida' });
-              if (p.slowed) debuffs.push({ icon: 'fa-gauge', bg: '#4a4a6a', color: '#fff', title: 'Lento' });
+              if (p.slowed) debuffs.push({ icon: 'fa-gauge-low', bg: '#4a4a6a', color: '#fff', title: 'Lento' });
               if (p.skipNextTurn) debuffs.push({ icon: 'fa-hourglass-half', bg: '#8899aa', color: '#fff', title: 'Pula turno' });
               if (debuffs.length === 0) return null;
               return (
@@ -497,7 +455,7 @@ export default function BattleScreen({
               {b && b.isColiseum && <span className="rr-enemy-form-badge" style={{ background: 'rgba(218,165,32,.2)', color: '#daa520', borderColor: 'rgba(218,165,32,.5)' }}>COLISEU</span>}
               {b && b.isBoss && !b.isPrey && !b.isColiseum && <span className="rr-enemy-form-badge" style={{ background: 'rgba(255,215,0,.2)', color: '#ffd700', borderColor: 'rgba(255,215,0,.4)' }}>BOSS</span>}
               {b && !b.isBoss && b.enemy.form === 2 && <span className="rr-enemy-form-badge">ALFA</span>}
-              {b && !b.isBoss && b.enemy.form === 1 && <span className="rr-enemy-form-badge" style={{ background: 'rgba(241,196,15,.2)', color: '#f1c40f', borderColor: 'rgba(241,196,15,.3)' }}>EVOLUÍDO</span>}
+              {b && !b.isBoss && b.enemy.form === 1 && <span className="rr-enemy-form-badge" style={{ background: 'rgba(241,196,15,.2)', color: '#f1c40f', borderColor: 'rgba(241,196,15,.3)' }}>EVOLUIDO</span>}
               {/* Debuff indicators */}
               {b && (b.enemy as any).burnStacks > 0 && <span className="rr-debuff-icon" style={{ background: '#ff4500', color: '#fff' }} title={`Queimando (${(b.enemy as any).burnStacks} stacks)`}><i className="fas fa-fire"></i></span>}
               {b && (b.enemy as any).stunned && <span className="rr-debuff-icon" style={{ background: '#8899aa', color: '#fff' }} title="Atordoado (ATK -50%)"><i className="fas fa-bolt"></i></span>}
@@ -505,7 +463,7 @@ export default function BattleScreen({
               {b && (b.enemy as any).blinded && <span className="rr-debuff-icon" style={{ background: '#daa520', color: '#000' }} title="Cego (40% miss)"><i className="fas fa-eye-slash"></i></span>}
               {b && (b.enemy as any).defReduced && <span className="rr-debuff-icon" style={{ background: '#008b8b', color: '#fff' }} title="DEF reduzida"><i className="fas fa-shield-halved"></i></span>}
               {b && (b.enemy as any).atkReduced && <span className="rr-debuff-icon" style={{ background: '#8b0000', color: '#fff' }} title="ATK reduzida"><i className="fas fa-arrow-down"></i></span>}
-              {b && (b.enemy as any).slowed && <span className="rr-debuff-icon" style={{ background: '#4a4a6a', color: '#fff' }} title="Lento"><i className="fas fa-gauge"></i></span>}
+              {b && (b.enemy as any).slowed && <span className="rr-debuff-icon" style={{ background: '#4a4a6a', color: '#fff' }} title="Lento"><i className="fas fa-gauge-low"></i></span>}
               {b && (b.enemy as any).skipNextTurn && <span className="rr-debuff-icon" style={{ background: '#8899aa', color: '#fff' }} title="Pula turno"><i className="fas fa-hourglass-half"></i></span>}
               {/* LIST-0609-BATCH2: inimigo preparando ataque carregado — alerta vermelho */}
               {b && b.enemyCharging && (
@@ -543,7 +501,7 @@ export default function BattleScreen({
             </p>
             {b && b.streak > 0 && (
               <p className="text-xs mt-1" style={{ color: 'var(--rr-a)' }}>
-                Sequência: {b.streak + 1}
+                Sequencia: {b.streak + 1}
               </p>
             )}
           </div>
@@ -553,12 +511,12 @@ export default function BattleScreen({
         {/* Mostra informações do torneio durante batalhas do coliseu (isColiseum flag). */}
         {b?.isColiseum && gsRef.current.coliseum?.activeTournament && (() => {
           const col = gsRef.current.coliseum;
-          const at = col.activeTournament!;
+          const at = col.activeTournament;
           const bracket = at.bracket;
           const playerMatch = bracket.matches.find((m: any) => m.isPlayerMatch && !m.played);
           const round = playerMatch?.round ?? bracket.currentRound;
-          const roundName = getRoundFullName(round, bracket.participants);
-          const totalRounds = getTitleRoundCount(bracket.participants);
+          const roundName = round === 0 ? 'Quartas de Final' : round === 1 ? 'Semifinal' : 'FINAL';
+          const totalRounds = at.type === 'regional' ? 3 : 3;
           const playerWins = bracket.matches.filter((m: any) => m.isPlayerMatch && m.played && m.winner === bracket.playerParticipantIdx).length;
           const oppName = playerMatch?.nameA === b.player.monster.name ? playerMatch?.nameB : playerMatch?.nameA;
           return (
@@ -573,10 +531,10 @@ export default function BattleScreen({
                 <i className="fas fa-trophy text-lg" style={{ color: '#daa520' }}></i>
                 <div>
                   <div className="text-sm font-bold" style={{ color: '#daa520' }}>
-                    {TOURNAMENT_DEFS[at.type].name} · {roundName}
+                    {at.type === 'regional' ? 'Torneio Regional' : 'Grande Torneio'} — {roundName}
                   </div>
                   <div className="text-xs" style={{ color: 'var(--rr-m)' }}>
-                    {b.player.monster.name} vs {oppName || 'a definir'}
+                    {b.player.monster.name} vs {oppName || 'TBD'}
                   </div>
                 </div>
               </div>
@@ -688,7 +646,7 @@ export default function BattleScreen({
                   // nenhuma skill aprendida, executa a ação 'magic' (ataque mágico básico).
                   const skillIds = m?.skills || [];
                   if (skillIds.length === 0) {
-                    castSpell();
+                    battleAction('magic');
                   } else {
                     setSkillPanelOpen(true);
                     SFX.click();
@@ -701,11 +659,11 @@ export default function BattleScreen({
               <button className="rr-btn rr-btn-sm rr-battle-action-btn" data-tutorial="battle-defend" onClick={() => battleAction('defend')}>
                 <i className="fas fa-shield-halved mr-1"></i>Defender<span className="rr-kbd">3</span>
               </button>
-              <button className="rr-btn rr-btn-sm rr-battle-action-btn" onClick={() => { setItemPanelOpen(true); SFX.click(); }} title="Usar item do inventário" disabled={gs.tutorialStep > 0} style={gs.tutorialStep > 0 ? { opacity: 0.3, cursor: "not-allowed" } : undefined}>
-                <i className="fas fa-bag-shopping mr-1"></i>Itens<span className="rr-kbd">4</span>
+              <button className="rr-btn rr-btn-sm rr-battle-action-btn" onClick={() => { setItemPanelOpen(true); SFX.click(); }} title="Usar item do inventario" disabled={gs.tutorialStep > 0} style={gs.tutorialStep > 0 ? { opacity: 0.3, cursor: "not-allowed" } : undefined}>
+                <i className="fas fa-bag-shopping mr-1"></i>Itens<span className="rr-kbd">5</span>
               </button>
               <button className="rr-btn rr-btn-sm rr-btn-danger rr-battle-action-btn" onClick={() => battleAction('flee')} disabled={gs.tutorialStep > 0} style={gs.tutorialStep > 0 ? { opacity: 0.3, cursor: "not-allowed" } : undefined}>
-                <i className="fas fa-person-running mr-1"></i>Fugir<span className="rr-kbd">5</span>
+                <i className="fas fa-person-running mr-1"></i>Fugir<span className="rr-kbd">4</span>
               </button>
             </>
           ) : (
@@ -771,7 +729,7 @@ export default function BattleScreen({
                 const canCast = !onCooldown && b.player.energy >= sk.energyCost;
                 // Calcula slot original (Lvl 1, 5, 10, 15) para mostrar como subtítulo.
                 const slotLabel =
-                  sk.levelReq === 1 ? 'Básica' :
+                  sk.levelReq === 1 ? 'Basica' :
                   sk.levelReq === 5 ? 'Geral' :
                   sk.levelReq === 15 ? 'Super' :
                   sk.levelReq === 10 ? 'Elemental' : 'Skill';
@@ -794,7 +752,8 @@ export default function BattleScreen({
                         SFX.error();
                         return;
                       }
-                      castSpell(skillId);
+                      battleAction('skill', skillId);
+                      setSkillPanelOpen(false);
                       SFX.click();
                     }}
                     title={sk.description}
@@ -810,9 +769,8 @@ export default function BattleScreen({
                           display: 'flex',
                           flexDirection: 'row',
                           alignItems: 'center',
-                          justifyContent: 'flex-end',
-                          paddingRight: 44,
-                          background: 'rgba(0,0,0,0.35)',
+                          justifyContent: 'center',
+                          background: 'rgba(0,0,0,0.55)',
                           borderRadius: 6,
                           zIndex: 5,
                           pointerEvents: 'none',
@@ -923,7 +881,8 @@ export default function BattleScreen({
                         SFX.error();
                         return;
                       }
-                      castSpell(m.unstableSkill!);
+                      battleAction('skill', m.unstableSkill!);
+                      setSkillPanelOpen(false);
                       SFX.click();
                     }}
                     title={tooltip}
@@ -936,9 +895,8 @@ export default function BattleScreen({
                           display: 'flex',
                           flexDirection: 'row',
                           alignItems: 'center',
-                          justifyContent: 'flex-end',
-                          paddingRight: 44,
-                          background: 'rgba(0,0,0,0.35)',
+                          justifyContent: 'center',
+                          background: 'rgba(0,0,0,0.55)',
                           borderRadius: 6,
                           zIndex: 5,
                           pointerEvents: 'none',
@@ -1016,23 +974,8 @@ export default function BattleScreen({
                 </p>
               )}
             </div>
-            {!b.isPvP && gs.tutorialStep <= 0 && (
-              <label className="rr-cast-toggle">
-                <input type="checkbox" checked={drawRunes} onChange={toggleDrawRunes} />
-                Desenhar a runa das magias de ataque
-              </label>
-            )}
           </div>
         </>
-      )}
-
-      {casting && b && !b.done && m && (
-        <RuneCast
-          element={gBE(m)}
-          spellName={casting.skillId ? SKILLS[casting.skillId].name : 'Magia'}
-          onCast={onRuneCast}
-          onCancel={cancelCast}
-        />
       )}
 
       {/* ===== v0.16.0 Fase 2: mini-panel de Itens de batalha ===== */}
@@ -1114,7 +1057,7 @@ export default function BattleScreen({
               {/* Se não há itens usáveis, mostra mensagem */}
               {!ALL_ITEMS.some((itemDef) => itemDef.category === 'consumable' && itemDef.usableInBattle && (inventory?.stackable?.[itemDef.id] || 0) > 0) && (
                 <p className="text-xs text-center" style={{ color: 'var(--rr-m)' }}>
-                  Nenhum item de batalha disponível.
+                  Nenhum item de batalha disponivel.
                 </p>
               )}
             </div>
@@ -1122,33 +1065,91 @@ export default function BattleScreen({
         </>
       )}
 
-      {gs.tutorialStep <= 0 && !b?.isPvP && (
-        <div className="rr-auto-bar">
+      {/* ===== v0.17.4: AUTO controls — PORTAL (sempre visível, pausa fora da batalha) ===== */}
+      {/* Task: renderizado via createPortal no document.body para escapar do div
+          screen-battle (que fica display:none fora da batalha). Assim o painel
+          auto permanece visível no rancho/mapa/cidade (paused), e o jogador pode
+          retomar ao voltar para a batalha. Guard de `mounted` evita crash SSR (document undefined).
+          Importante: o botão "Auto" (toggle) é SEMPRE renderizado (para o jogador poder abrir),
+          mesmo quando autoPanelOpen=false. O conteúdo expandido (play/skip/A/D/M) só aparece
+          quando autoPanelOpen=true E em batalha. */}
+      {mounted && gs.tutorialStep <= 0 && screen === 'battle' && createPortal(
+        <div style={{
+          position: 'fixed', bottom: 8, left: '50%', transform: 'translateX(-50%)',
+          zIndex: 300, display: 'flex', alignItems: 'center', gap: 4,
+          background: 'rgba(15,11,7,0.92)', padding: '4px 8px', borderRadius: 8,
+          border: '1px solid #d4a017',
+          boxShadow: '0 2px 8px rgba(0,0,0,0.6), 0 0 0 1px rgba(212,160,23,0.3)',
+        }}>
+          {/* Botão Auto — toggle do painel (SEMPRE visível, exceto em PvP) */}
+          {/* v0.40: PvP não permite modo Auto — batalhas entre jogadores devem ser manuais */}
+          {!b?.isPvP && (
           <button
-            className="rr-btn rr-btn-sm"
-            aria-pressed={autoPanelOpen}
+            className={`rr-btn rr-btn-sm ${autoPanelOpen ? 'rr-btn-active' : ''}`}
+            style={{
+              borderColor: autoPanelOpen ? '#2ecc71' : '#8a7a60',
+              color: autoPanelOpen ? '#2ecc71' : '#c4b89a',
+              background: autoPanelOpen ? 'rgba(46,204,113,0.15)' : 'transparent',
+              fontSize: 11, padding: '3px 8px',
+            }}
             onClick={() => {
-              setAutoPanelOpen(!autoPanelOpen);
-              setAutoRunning(!autoPanelOpen);
-              setAutoSkip(false);
+              setAutoPanelOpen((v) => !v);
+              if (autoPanelOpen) { setAutoRunning(false); setAutoSkip(false); }
               SFX.click();
             }}
+            title="Abrir/fechar autobattle"
           >
-            <i className="fas fa-robot mr-1"></i>Auto
+            <i className={`fas ${autoPanelOpen ? 'fa-rotate' : 'fa-robot'} mr-1`}></i>Auto
           </button>
+          )}
+
+          {/* Painel de opções — inline quando autoPanelOpen */}
           {autoPanelOpen && (
             <>
-              <button className="rr-btn rr-btn-sm" onClick={() => { setAutoRunning(!autoRunning); SFX.click(); }}>
-                <i className={`fas ${autoRunning ? 'fa-pause' : 'fa-play'} mr-1`}></i>{autoRunning ? 'Pausar' : 'Seguir'}
+              {/* > Start/Pause (status: play=rodando, pause=pausado) */}
+              <button
+                className={`rr-btn rr-btn-sm ${autoRunning ? 'rr-btn-active' : ''}`}
+                style={{
+                  borderColor: autoRunning ? '#2ecc71' : '#d4a017',
+                  color: autoRunning ? '#2ecc71' : '#f0c040',
+                  background: autoRunning ? 'rgba(46,204,113,0.15)' : 'transparent',
+                  padding: '3px 8px', fontSize: 11, fontWeight: 700,
+                }}
+                onClick={() => { setAutoRunning((v) => !v); SFX.click(); }}
+                title={autoRunning ? 'Rodando — clique para pausar' : 'Pausado — clique para iniciar'}
+              >
+                <i className={`fas ${autoRunning ? 'fa-play' : 'fa-pause'}`}></i>
               </button>
-              {autoOptions.map(({ label, on, toggle, title }) => (
-                <button key={label} className="rr-btn rr-btn-sm" aria-pressed={on} title={title} onClick={() => { toggle(!on); SFX.click(); }}>
-                  {label}
-                </button>
-              ))}
+
+              {/* >> Skip */}
+              <button
+                className={`rr-btn rr-btn-sm ${autoSkip ? 'rr-btn-active' : ''}`}
+                style={{
+                  borderColor: autoSkip ? '#5bc0de' : '#8a7a60',
+                  color: autoSkip ? '#5bc0de' : '#c4b89a',
+                  background: autoSkip ? 'rgba(91,192,222,0.15)' : 'transparent',
+                  padding: '3px 8px', fontSize: 11, fontWeight: 700,
+                }}
+                onClick={() => { setAutoSkip((v) => !v); if (!autoRunning) setAutoRunning(true); SFX.click(); }}
+                title="Avancar streaks (pausa em alfa/boss/forte)"
+              >
+                <i className="fas fa-forward"></i>
+              </button>
+
+              {/* Flags A D M */}
+              <button className={`rr-btn rr-btn-sm ${autoFlagA ? 'rr-btn-active' : ''}`}
+                style={{ borderColor: autoFlagA ? '#e74c3c' : '#8a7a60', color: autoFlagA ? '#e74c3c' : '#c4b89a', background: autoFlagA ? 'rgba(231,76,60,0.15)' : 'transparent', padding: '3px 6px', fontSize: 10, fontWeight: 700 }}
+                onClick={() => { setAutoFlagA((v) => !v); SFX.click(); }} title="Atacar">A</button>
+              <button className={`rr-btn rr-btn-sm ${autoFlagD ? 'rr-btn-active' : ''}`}
+                style={{ borderColor: autoFlagD ? '#3498db' : '#8a7a60', color: autoFlagD ? '#3498db' : '#c4b89a', background: autoFlagD ? 'rgba(52,152,219,0.15)' : 'transparent', padding: '3px 6px', fontSize: 10, fontWeight: 700 }}
+                onClick={() => { setAutoFlagD((v) => !v); SFX.click(); }} title="Defender">D</button>
+              <button className={`rr-btn rr-btn-sm ${autoFlagM ? 'rr-btn-active' : ''}`}
+                style={{ borderColor: autoFlagM ? '#9b59b6' : '#8a7a60', color: autoFlagM ? '#9b59b6' : '#c4b89a', background: autoFlagM ? 'rgba(155,89,182,0.15)' : 'transparent', padding: '3px 6px', fontSize: 10, fontWeight: 700 }}
+                onClick={() => { setAutoFlagM((v) => !v); SFX.click(); }} title="Magia">M</button>
             </>
           )}
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   );

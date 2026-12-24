@@ -8,7 +8,7 @@
 // useBattle.ts (tracking de kills + aplicação de bônus de rank).
 // =============================================================================
 
-import type { GuildState,GuildMissionType,RankId,ElementKey,Enemy } from './types';
+import type { GuildState, GuildMissionType, RankId, ElementKey, Enemy } from './types';
 import {
   getRankForPR,
   getNextRank,
@@ -25,7 +25,7 @@ import {
   createInitialGuildState,
 } from './guild';
 import { getWeekNumber } from './quests';
-import { generateItemUid,getItemDef } from './itemsData';
+import { generateItemUid, getItemDef } from './itemsData';
 
 // ===== Result type padronizado =====
 export interface GuildOpResult {
@@ -45,6 +45,10 @@ export function getGuild(gs: any): GuildState {
 export function getGuildRank(gs: any) {
   const g = getGuild(gs);
   return getRankForPR(g.reputation);
+}
+
+export function getGuildRankDef(rankId: RankId) {
+  return RANK_MAP[rankId];
 }
 
 // ===== Aceitar missão =====

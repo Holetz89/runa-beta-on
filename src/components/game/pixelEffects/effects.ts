@@ -6,7 +6,9 @@
 // =============================================================================
 
 import {
-  TAU,clamp,lerp,Easing,parseHex,colorLerp,red,green,blue,type PixelEffect
+  TAU, clamp, lerp, RNG, Easing, noise2D, fbm,
+  parseHex, colorLerp, packRGBA, red, green, blue, alpha,
+  type PixelEffect, type EffectOptions,
 } from './engine';
 
 // ===== Helper: pega cor da paleta por progresso =====
@@ -264,9 +266,9 @@ export const levelUp: PixelEffect = {
       ctx.font = `bold ${14 * textScale}px Cinzel, serif`;
       ctx.textAlign = 'center';
       ctx.fillStyle = `rgba(0,0,0,${textAlpha * 0.6})`;
-      ctx.fillText('SUBIU DE NÍVEL!', opts.x + 1, ty + 1);
+      ctx.fillText('LEVEL UP!', opts.x + 1, ty + 1);
       ctx.fillStyle = `rgba(255,215,0,${textAlpha})`;
-      ctx.fillText('SUBIU DE NÍVEL!', opts.x, ty);
+      ctx.fillText('LEVEL UP!', opts.x, ty);
       ctx.restore();
     }
   },

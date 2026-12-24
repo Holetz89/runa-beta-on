@@ -1,5 +1,5 @@
 // shieldCast — escudo ativo: anel expansivo ao redor do alvo
-import type { EffectModule,EffectInstance,EffectContext,EffectSide } from '../types';
+import type { EffectModule, EffectInstance, EffectContext, EffectSide } from '../types';
 import { fadeAlpha } from '../types';
 
 export const shieldCast: EffectModule = {

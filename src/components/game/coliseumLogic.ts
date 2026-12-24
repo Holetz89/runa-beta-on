@@ -14,11 +14,14 @@
 //   - Amistosos (Etapa 2.1 — conexao multiplayer)
 // =============================================================================
 
-import type { ColiseumState,TournamentType,ScheduledTournament,TournamentBracket,MonsterTier,ElementKey } from './types';
+import type { ColiseumState, TournamentType, ScheduledTournament, TournamentBracket, BracketMatch } from './types';
+import type { RankId } from './guild';
 import {
   TOURNAMENT_DEFS,
   getTournamentCalendar,
-  getTodayTournament,getTournamentKey,
+  getTodayTournament,
+  getOpenRegistrations,
+  getTournamentKey,
   getTournamentRewards,
   generateTournamentOpponents,
   getMonsterTier,
@@ -27,34 +30,9 @@ import {
   getTitleRoundCount,
   getBracketSize,
   type TournamentReward,
-  type BracketMatch
 } from './coliseum';
-import { GUILD_RANKS,getRankForPR } from './guild';
-import { generateItemUid,getItemDef } from './itemsData';
-import { generateRandomName } from './names';
-
-// ===== Helper: cria um participante "bye" com nome elemental apropriado =====
-// LEGADO (v0.44.9): desde a padronização em 8 participantes reais, nenhum
-//   torneio novo gera byes — este helper só permanece para brackets de saves
-//   antigos (formato de 6) e como rede de segurança do buildBracket.
-// Em vez de exibir "(bye)" na chave, gera um nome aleatório baseado num elemento
-// sorteado (para que os byes tenham identidade visual na chave e nos nomes).
-// O flag `isBye: true` é mantido para que a simulação continue tratando-os como
-// perdedores automáticos (sem afetar o balanceamento do torneio).
-const BYE_ELEMENTS: ElementKey[] = ['ignis', 'terra', 'aqua', 'ventus', 'umbra', 'lux'];
-function makeByeParticipant() {
-  const element = BYE_ELEMENTS[Math.floor(Math.random() * BYE_ELEMENTS.length)];
-  return {
-    name: generateRandomName(element),
-    element,
-    form: 0 as 0 | 1 | 2,
-    tier: 'bronze' as MonsterTier,
-    level: 1,
-    statPoints: 0,
-    isPlayer: false,
-    isBye: true,
-  };
-}
+import { GUILD_RANKS, getRankForPR } from './guild';
+import { generateItemUid, getItemDef } from './itemsData';
 
 // ===== Result type =====
 export interface ColiseumOpResult {
@@ -97,7 +75,7 @@ export function canRegister(gs: any, tournament: ScheduledTournament): ColiseumO
   const minRankIdx = GUILD_RANKS.findIndex((r) => r.id === tournament.def.minRank);
   const playerRankIdx = GUILD_RANKS.findIndex((r) => r.id === playerRank.id);
   if (playerRankIdx < minRankIdx) {
-    return { ok: false, message: `Rank insuficiente. Necessário: ${tournament.def.minRank} (você e ${playerRank.name}).`, toastType: 'danger' };
+    return { ok: false, message: `Rank insuficiente. Necessario: ${tournament.def.minRank} (voce e ${playerRank.name}).`, toastType: 'danger' };
   }
   // v0.36.1: Verifica custo de inscrição
   const cost = tournament.def.entryCost;
@@ -173,7 +151,8 @@ export function generateSpectatorBracket(gs: any, tournament: ScheduledTournamen
   const seedMonster = gs.monster ?? { seed: tournament.eventDay };
   // v0.44.9: conta derivada da def (todos os torneios agora têm chave real;
   //   v0.45: Ascensão tem 16) — o bracket é gerado com o tamanho da def.
-  const opponents = generateTournamentOpponents(tournament.type, tournament.eventDay, seedMonster as any, def.participants);
+  // v0.46.1: festivais escalam com o rank ATUAL do jogador (espectador).
+  const opponents = generateTournamentOpponents(tournament.type, tournament.eventDay, seedMonster as any, def.participants, getPlayerRankIdx(gs));
   const participants = opponents.map((o) => ({
     name: o.name,
     element: o.element,
@@ -224,11 +203,13 @@ export function startTournament(gs: any, tournament: ScheduledTournament): Colis
   const playerTier = getMonsterTier(m);
   const playerPoints = getMonsterStatPoints(m);
   // Gera oponentes (N-1 oponentes, o jogador é o N-ésimo)
+  // v0.46.1: festivais escalam com o rank ATUAL do jogador (inscrito).
   const opponents = generateTournamentOpponents(
     tournament.type,
     tournament.eventDay,
     m,
     def.participants - 1,
+    getPlayerRankIdx(gs),
   );
   // Lista de participantes: oponentes + jogador
   const participants = [
@@ -264,12 +245,9 @@ export function startTournament(gs: any, tournament: ScheduledTournament): Colis
     [participants[i], participants[j]] = [participants[j], participants[i]];
   }
   const playerIdx = participants.findIndex((p) => p.isPlayer);
-  // Preenche com byes até o tamanho da chave (igual ao buildBracket).
-  // v0.44.9+: com os torneios em participantes reais (8/16) este loop é um
-  //   no-op para torneios novos — permanece apenas como rede de segurança.
-  while (participants.length < getBracketSize(def.participants)) {
-    participants.push(makeByeParticipant());
-  }
+  // v0.46: fim do formato de 6 — TODOS os torneios têm chave real (8/16 = potência
+  //   de 2), sem preenchimento por byes. Saves legados com bracket de 6 em
+  //   andamento são purgados na migração do save (saveManager).
   // Gera o bracket (eliminação direta)
   const bracket = buildBracket(def.participants, participants, playerIdx);
   // Simula matches da rodada 0 que NÃO envolvem o jogador
@@ -298,18 +276,13 @@ export function startTournament(gs: any, tournament: ScheduledTournament): Colis
 // bracketSize/2 matches; cada rodada seguinte metade:
 //   8  → quartas(4) → semis(2) → final(1) + bronze
 //   16 → oitavas(8) → quartas(4) → semis(2) → final(1) + bronze
-// LEGADO: torneios no formato de 6 participantes (pré-v0.44.9) preenchiam
-// 2 slots com "byes" num bracket de 8 — getBracketSize(6)=8 reproduz isso.
-// O padding é rede de segurança e nunca dispara em torneios novos.
+// v0.46: participantes SEMPRE = potência de 2 (8/16) — sem preenchimento por byes
+//   (fim do formato de 6; saves legados incompatíveis são purgados na migração).
 function buildBracket(numParticipants: number, participants: any[], playerIdx: number): TournamentBracket {
   const matches: BracketMatch[] = [];
   const titleRounds = getTitleRoundCount(numParticipants);
   const bracketSize = getBracketSize(numParticipants);
-  // Preenche até a potência de 2 com "byes" (dummy participants que perdem automaticamente)
   const slots: any[] = [...participants];
-  while (slots.length < bracketSize) {
-    slots.push(makeByeParticipant());
-  }
   // Rodadas do título: round r tem bracketSize / 2^(r+1) matches
   for (let r = 0; r < titleRounds; r++) {
     const matchCount = bracketSize >> (r + 1);
@@ -368,18 +341,8 @@ function simulateRound(bracket: TournamentBracket, round: number, participants: 
     const aP = participants[aIdx];
     const bP = participants[bIdx];
     if (!aP || !bP) continue; // safety: participante indefinido
-    // v0.39: Bye vs jogador — jogador avança automaticamente (não precisa "lutar" o bye).
-    //   Antes, o match do jogador era pulado (isPlayerMatch), deixando o bye não-resolvido.
-    //   O jogador tinha que clicar "LUTAR" contra um bye, o que confundia a chave.
-    if (match.isPlayerMatch) {
-      if (aP.isBye) { match.winner = bIdx; match.played = true; continue; }
-      if (bP.isBye) { match.winner = aIdx; match.played = true; continue; }
-      continue; // jogador vs oponente real — não simula, deixa o jogador lutar
-    }
-    // Bye: o participante com isBye perde automaticamente
-    if (aP.isBye && bP.isBye) { match.winner = aIdx; match.played = true; continue; }
-    if (aP.isBye) { match.winner = bIdx; match.played = true; continue; }
-    if (bP.isBye) { match.winner = aIdx; match.played = true; continue; }
+    // Match do jogador NÃO é simulado — é ele quem decide no combate.
+    if (match.isPlayerMatch) continue;
     // Resolve: compara statPoints + RNG (50% base + 50% stats)
     let seed = (eventDay * 1000 + round * 100 + match.matchIdx * 10 + 3) | 0;
     const rng = (): number => {
@@ -400,7 +363,7 @@ function simulateRound(bracket: TournamentBracket, round: number, participants: 
     //   ou seja, o valor pós-quartas). Quanto mais equilibrada a luta, mais HP
     //   sobra. Determinístico pelo seed da partida.
     const winnerP = participants[match.winner];
-    if (winnerP && !winnerP.isPlayer && !winnerP.isBye) {
+    if (winnerP && !winnerP.isPlayer) {
       const ratio = totalPoints > 0 ? Math.min(aPoints, bPoints) / Math.max(aPoints, bPoints) : 0.5;
       winnerP.hpPct = Math.max(0.25, Math.min(0.85, 0.55 + ratio * 0.3 - rng() * 0.1));
     }
@@ -474,18 +437,6 @@ function setupBronzeMatch(bracket: TournamentBracket, participants: any[]) {
   bronze.tierB = pB.tier;
   bronze.isPlayerMatch =
     losers[0] === bracket.playerParticipantIdx || losers[1] === bracket.playerParticipantIdx;
-  // v0.44.7: BYE na bronze — mesma regra das quartas: o bye perde
-  //   automaticamente. Acontece quando os 2 byes se encontram nas quartas
-  //   (um avança) e depois perde a semi: a bronze teria um "fantasma".
-  //   Se o jogador é o outro lado, ele É o 3º colocado sem lutar.
-  if (pA.isBye || pB.isBye) {
-    bronze.winner = pA.isBye ? losers[1] : losers[0];
-    bronze.played = true;
-    if (bronze.winner === bracket.playerParticipantIdx) {
-      bracket.playerPlacement = 3;
-      bracket.playerEliminated = true;
-    }
-  }
 }
 
 // ===== Encontra o próximo match do jogador =====
@@ -560,16 +511,6 @@ export function resolvePlayerMatch(gs: any, playerWon: boolean, opts?: { wo?: bo
       const semiParticipants = buildParticipantsList(gs);
       if (semiParticipants) {
         simulateRound(bracket, semiRound, semiParticipants, col.activeTournament.eventDay);
-      }
-      // Caso raro: o perdedor da outra semi é um BYE (2 byes pareados na
-      //   rodada inicial) — a bronze já se auto-resolveu com o jogador em 3º (WO).
-      const bronzeWO = bracket.matches.find((m) => m.round === bronzeRound && m.matchIdx === 0);
-      if (bronzeWO?.played && bronzeWO.winner === bracket.playerParticipantIdx) {
-        return {
-          ok: true,
-          message: '🥉 3º lugar! O oponente da disputa de bronze não compareceu.',
-          toastType: 'gold',
-        };
       }
       return {
         ok: true,
@@ -703,33 +644,19 @@ export function finalizeTournamentAfterSpectating(gs: any) {
 }
 
 // Helper: retorna a lista de participantes do torneio ativo.
-// v0.35.5: Agora usa os participantes salvos em activeTournament.participants
-// (que incluem a ordem embaralhada + byes). Antes reconstruía a lista em ordem
-// diferente, causando bug de índices incorretos em advanceWinners.
+// v0.35.5: usa os participantes salvos em activeTournament.participants (ordem
+//   embaralhada) — antes reconstruía a lista em ordem diferente, causando bug
+//   de índices incorretos em advanceWinners.
+// v0.46: fim do formato de 6 — sem o campo participants o torneio é legado
+//   incompatível (a migração do save já o purga); retorna null e os callers
+//   pulam a simulação graciosamente.
 function buildParticipantsList(gs: any): any[] | null {
   const col = getColiseum(gs);
   if (!col.activeTournament) return null;
-  // Usa os participantes salvos (incluem ordem embaralhada + byes)
   if (col.activeTournament.participants && col.activeTournament.participants.length > 0) {
     return col.activeTournament.participants;
   }
-  // Fallback: reconstrói (para saves legados sem o campo participants)
-  if (!gs.monster) return null;
-  const m = gs.monster;
-  const playerTier = getMonsterTier(m);
-  const playerPoints = getMonsterStatPoints(m);
-  const opponents = col.activeTournament.opponents;
-  const participants = [
-    ...opponents.map((o) => ({
-      name: o.name, element: o.element, form: o.form, tier: o.tier, level: o.level,
-      statPoints: 50 + Math.floor(Math.random() * 50), isPlayer: false,
-    })),
-    { name: m.name, element: m.element, form: m.form, tier: playerTier.id, level: m.level, statPoints: playerPoints, isPlayer: true },
-  ];
-  while (participants.length < 8) {
-    participants.push(makeByeParticipant());
-  }
-  return participants;
+  return null;
 }
 
 // ===== Finaliza torneio: registra histórico + adiciona recompensas a pendingRewards =====
@@ -887,6 +814,9 @@ export function forfeitTournament(gs: any): ColiseumOpResult {
 // ===== Helper: retorna ranchSeed e playerRankIdx do estado do jogo =====
 // ranchSeed vem de gs (definido ao iniciar o jogo). playerRankIdx é o índice
 // do rank atual na lista GUILD_RANKS (0=Recreta ... 5=Lenda).
+// v0.46.1: também alimenta os TORNEIOS DE FESTIVAL — a categoria escala
+//   com o rank ATUAL (derivado da reputação, mesma fonte da UI da guilda),
+//   com teto máximo de 500 pts (Diamante).
 function getRanchSeed(gs: any): number {
   return gs.ranchSeed ?? 1;
 }
@@ -968,19 +898,47 @@ export function getTodayScheduledTournament(gs: any): ScheduledTournament | null
   return null;
 }
 
+// ===== v0.44.2: Portões do Coliseu =====
+// O botão "Coliseu" do mapa só fica disponível quando há MOTIVO para entrar:
+//   • Torneio acontecendo HOJE (inscrito ou não — dá para assistir/ver),
+//   • Combate pendente do jogador (bracket ativo com partida por lutar),
+//   • Torneio com inscrição aberta,
+//   • Recompensas de resultado a resgatar.
+// Caso contrário, o botão fica desabilitado (oldschool: nada de portas abertas
+// sem evento).
+export function isColiseumOpen(gs: any): boolean {
+  const col = getColiseum(gs);
+  // Combate em andamento (bracket vivo com próxima partida do jogador)
+  if (col.activeTournament) return true;
+  // Torneio acontecendo hoje (calendário normal, com o rank do jogador)
+  const today = getTodayTournament(gs.day, getRanchSeed(gs), getPlayerRankIdx(gs));
+  if (today) return true;
+  // Inscrição manual (ex: debug rr.tournament) com evento HOJE
+  for (const [key, reg] of Object.entries(col.registrations)) {
+    if (!reg.registered) continue;
+    const eventDay = parseInt(key.split('_')[1]);
+    if (eventDay === gs.day) return true;
+  }
+  // Recompensas pendentes a resgatar
+  if (col.pendingRewards && col.pendingRewards.length > 0) return true;
+  // Inscrições abertas
+  const regs = getOpenRegistrations(gs.day, getRanchSeed(gs), getPlayerRankIdx(gs));
+  return regs.length > 0;
+}
+
 // ===== Calendário para exibição (4 semanas) =====
 export function getCalendar(gs: any): ScheduledTournament[] {
   return getTournamentCalendar(gs.day, 28, getRanchSeed(gs), getPlayerRankIdx(gs));
 }
 
 // ===== Estatísticas para exibição =====
+// v0.46: friendlyWins/friendlyLosses REMOVIDOS — o recorde de amistosos agora
+//   é POR MONSTRO (Monster.pvpWins/pvpLosses, lido direto pelo painel).
 export function getColiseumStats(gs: any) {
   const col = getColiseum(gs);
   return {
     totalTournaments: col.totalTournaments,
     totalWins: col.totalWins,
     bestPlacement: col.bestPlacement,
-    friendlyWins: col.friendlyStats.wins,
-    friendlyLosses: col.friendlyStats.losses,
   };
 }

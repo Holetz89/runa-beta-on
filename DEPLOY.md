@@ -24,7 +24,8 @@ Configure no Vercel → Settings → Environment Variables (para Production, Pre
 ### 1. Preparar o banco Neon
 1. Crie um projeto em https://neon.tech
 2. Copie a connection string (formato `postgresql://...?sslmode=require`)
-3. Crie as tabelas: `bun run db:push` com a `DATABASE_URL` apontando para o Neon
+3. As tabelas são criadas automaticamente no primeiro deploy (via `postinstall: prisma generate` + runtime Prisma)
+   - Ou rode manualmente: `bun run db:push` com a `DATABASE_URL` apontando para o Neon
 
 ### 2. Subir o código no GitHub
 ```bash
@@ -51,7 +52,7 @@ bun run db:push
 
 ## Arquitetura
 
-- **Frontend**: Next.js 16 (App Router) + React 19 + TypeScript + Tailwind CSS 4
+- **Frontend**: Next.js 16 (App Router) + React 19 + TypeScript + Tailwind CSS 4 + shadcn/ui
 - **Backend**: API Routes do Next.js (runtime `nodejs`)
 - **Banco**: PostgreSQL no Neon (serverless)
 - **ORM**: Prisma 6

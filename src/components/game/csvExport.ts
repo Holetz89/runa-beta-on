@@ -8,7 +8,7 @@
 // Formato: separador ';' + BOM UTF-8 (\uFEFF) — abre corretamente no Excel
 // PT-BR (que espera ';' como separador e UTF-8 com BOM para acentos).
 
-import { ALL_ITEMS,CRAFTING_RECIPES } from './itemsData';
+import { ALL_ITEMS, CRAFTING_RECIPES } from './itemsData';
 import { SHOP_ITEMS } from './shop';
 import { GUILD_AMULET_DEFS } from './guild';
 import { ACHIEVEMENTS } from './achievements';

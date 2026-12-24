@@ -2,11 +2,12 @@
 /* eslint-disable react-hooks/refs -- Arquitetura do jogo: estado mutável em useRef + forceUpdate()
    no parent (RunaRancher.tsx); leitura de refs durante o render é intencional. */
 
-import { useState,useRef,useEffect } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import type { GS } from '../ui';
-import type { ToastType,ElementKey,DungeonState } from '../types';
-import { EL,formatGold } from '../data';
-import { COMBAT_BIOMES,getBiomeForRoute,getBiomePosition,type CombatBiome } from '../combatBiomes';
+import type { ToastType, ElementKey, DungeonState } from '../types';
+import { EL, formatGold } from '../data';
+import { GAME_VERSION } from '../data';
+import { COMBAT_BIOMES, getBiomeForRoute, getBiomePosition, type CombatBiome } from '../combatBiomes';
 import {
   getAvailableNormalRoutes,
   getAvailableElementalRoutes,
@@ -15,10 +16,10 @@ import {
   type BattleRoute,
 } from '../battleRoutes';
 import { getWeekNumber } from '../quests';
-import { SFX,stopHeartbeatLoop } from '../sound';
+import { SFX, stopHeartbeatLoop } from '../sound';
 // v0.44.8: quadro da masmorra ativa na área de rotas do mapa — leitura (read-only)
 // das defs da masmorra (nome/ícone/cor/desc e status do boss).
-import { getDungeonTypeDef,isBossDefeated } from '../dungeonLogic';
+import { getDungeonTypeDef, isBossDefeated } from '../dungeonLogic';
 
 // ===== Tipos locais =====
 
@@ -711,6 +712,134 @@ function drawMiniTree(
   ctx.fill();
 }
 
+// ===== Desenho de MASSA de floresta (LEGADO — substituído por árvores miniatura) =====
+// Task 1: florestas agora são massas grandes (3-4) em vez de clusters de
+// árvores individuais. Cada massa = polígono irregular verde com gradiente
+// + textura de copas (pequenos bumps escuros + highlights) + variantes
+// sazonais (outono = laranja/vermelho, inverno = neve, primavera = rosas).
+function drawForestMass(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  r: number,
+  palette: TreePalette,
+  seed: number,
+): void {
+  let canopy = '#2d4a1a';
+  let canopy2 = '#1a3a12';
+  let canopyEdge = '#3d5a25';
+  if (palette === 'umbra') { canopy = '#2a1a3a'; canopy2 = '#1a0a2a'; canopyEdge = '#3a2a4a'; }
+  else if (palette === 'lux') { canopy = '#3a6a4a'; canopy2 = '#1a4a3a'; canopyEdge = '#5a8a6a'; }
+  else if (palette === 'autumn') { canopy = '#c75a1a'; canopy2 = '#7a2a0a'; canopyEdge = '#e07a2a'; }
+  else if (palette === 'winter') { canopy = '#5a6a55'; canopy2 = '#3a4a35'; canopyEdge = '#8a9a85'; }
+  else if (palette === 'spring') { canopy = '#3d6a25'; canopy2 = '#1a3a12'; canopyEdge = '#5a8a35'; }
+  const rng = mulberry32(seed || 1);
+  ctx.save();
+  // Sombra de base (elipse de grounding).
+  ctx.globalAlpha = 0.32;
+  ctx.fillStyle = '#0a0805';
+  ctx.beginPath();
+  ctx.ellipse(x + 3, y + r * 0.5, r * 0.95, r * 0.3, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.globalAlpha = 1;
+  // Polígono orgânico (forma irregular do blob florestal).
+  const N = 14;
+  const pts: { x: number; y: number }[] = [];
+  for (let i = 0; i < N; i++) {
+    const angle = (i / N) * Math.PI * 2;
+    const variation = 0.82 + rng() * 0.36; // 0.82..1.18
+    const rad = r * variation;
+    pts.push({
+      x: x + Math.cos(angle) * rad,
+      y: y + Math.sin(angle) * rad * 0.78,
+    });
+  }
+  ctx.beginPath();
+  ctx.moveTo(pts[0].x, pts[0].y);
+  for (let i = 1; i < pts.length; i++) {
+    const prev = pts[i - 1];
+    const curr = pts[i];
+    const mx = (prev.x + curr.x) / 2;
+    const my = (prev.y + curr.y) / 2;
+    ctx.quadraticCurveTo(prev.x, prev.y, mx, my);
+  }
+  ctx.closePath();
+  const grad = ctx.createRadialGradient(x, y - r * 0.25, 2, x, y, r);
+  grad.addColorStop(0, canopyEdge);
+  grad.addColorStop(0.55, canopy);
+  grad.addColorStop(1, canopy2);
+  ctx.fillStyle = grad;
+  ctx.fill();
+  // Borda sutil mais escura.
+  ctx.strokeStyle = hexToRgba(canopy2, 0.7);
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+  // Textura de copas: bumps (círculos) escuros + highlights sobre a massa.
+  const dots = Math.floor(r * 1.4);
+  for (let i = 0; i < dots; i++) {
+    const ang = rng() * Math.PI * 2;
+    const dist = rng() * r * 0.82;
+    const dx = x + Math.cos(ang) * dist;
+    const dy = y + Math.sin(ang) * dist * 0.78;
+    const sz = 2 + rng() * 3.2;
+    // Sombra da copa (mais escura).
+    ctx.fillStyle = hexToRgba(canopy2, 0.7);
+    ctx.beginPath();
+    ctx.arc(dx + 0.6, dy + 0.6, sz, 0, Math.PI * 2);
+    ctx.fill();
+    // Copa em si (cor média).
+    ctx.fillStyle = hexToRgba(canopy, 0.85);
+    ctx.beginPath();
+    ctx.arc(dx, dy, sz, 0, Math.PI * 2);
+    ctx.fill();
+    // Highlight superior (cor de borda).
+    ctx.fillStyle = hexToRgba(canopyEdge, 0.6);
+    ctx.beginPath();
+    ctx.arc(dx - sz * 0.3, dy - sz * 0.3, sz * 0.55, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // Variantes sazonais — sobreposição de dots coloridos.
+  if (palette === 'spring') {
+    // Flores rosas scattered.
+    for (let i = 0; i < Math.floor(r * 0.8); i++) {
+      const ang = rng() * Math.PI * 2;
+      const dist = rng() * r * 0.82;
+      const dx = x + Math.cos(ang) * dist;
+      const dy = y + Math.sin(ang) * dist * 0.78;
+      ctx.fillStyle = '#f5a8c0';
+      ctx.beginPath();
+      ctx.arc(dx, dy, 1.2 + rng() * 1.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (palette === 'winter') {
+    // Patches de neve no topo da massa (metade superior).
+    for (let i = 0; i < Math.floor(r * 0.5); i++) {
+      const ang = Math.PI + rng() * Math.PI; // top half (π..2π = acima do centro)
+      const dist = rng() * r * 0.7;
+      const dx = x + Math.cos(ang) * dist;
+      const dy = y + Math.sin(ang) * dist * 0.78 - r * 0.2;
+      ctx.fillStyle = 'rgba(255,255,255,0.7)';
+      ctx.beginPath();
+      ctx.arc(dx, dy, 1.5 + rng() * 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (palette === 'autumn') {
+    // Variação laranja/vermelho scattered.
+    const autumnColors = ['#e07a2a', '#c75a1a', '#a03010', '#f0a040'];
+    for (let i = 0; i < Math.floor(r * 0.6); i++) {
+      const ang = rng() * Math.PI * 2;
+      const dist = rng() * r * 0.82;
+      const dx = x + Math.cos(ang) * dist;
+      const dy = y + Math.sin(ang) * dist * 0.78;
+      ctx.fillStyle = autumnColors[Math.floor(rng() * autumnColors.length)];
+      ctx.beginPath();
+      ctx.arc(dx, dy, 1.5 + rng() * 1.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
 // ===== Desenho de MINI-ILHA (no oceano, abriga portal elemental) =====
 // Task 1: pequena massa de terra no oceano (praia + grama), mesmo estilo
 // visual da ilha principal mas em escala reduzida. Raio 38 (1 portal) ou
@@ -1141,6 +1270,68 @@ function drawElementalPortal(
   ctx.strokeStyle = '#fff8dc';
   ctx.lineWidth = 0.8;
   ctx.stroke();
+  ctx.restore();
+}
+
+// ===== Borda de pergaminho =====
+function drawParchmentBorder(ctx: CanvasRenderingContext2D, w: number, h: number, ranchSeed: number): void {
+  const inset = 12;
+  ctx.save();
+  // Frame externo (gradiente pergaminho).
+  const grad = ctx.createLinearGradient(0, 0, w, h);
+  grad.addColorStop(0, '#d4b896');
+  grad.addColorStop(0.5, '#a08866');
+  grad.addColorStop(1, '#7a6248');
+  ctx.strokeStyle = grad;
+  ctx.lineWidth = inset;
+  ctx.lineJoin = 'round';
+  const r = 8; // raio de canto arredondado
+  const x0 = inset / 2;
+  const y0 = inset / 2;
+  const x1 = w - inset / 2;
+  const y1 = h - inset / 2;
+  ctx.beginPath();
+  ctx.moveTo(x0 + r, y0);
+  ctx.lineTo(x1 - r, y0);
+  ctx.arcTo(x1, y0, x1, y0 + r, r);
+  ctx.lineTo(x1, y1 - r);
+  ctx.arcTo(x1, y1, x1 - r, y1, r);
+  ctx.lineTo(x0 + r, y1);
+  ctx.arcTo(x0, y1, x0, y1 - r, r);
+  ctx.lineTo(x0, y0 + r);
+  ctx.arcTo(x0, y0, x0 + r, y0, r);
+  ctx.closePath();
+  ctx.stroke();
+  // Borda interna escura p/ definição.
+  ctx.strokeStyle = '#5a4a3a';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  const xi = inset + 1;
+  ctx.moveTo(xi + r, xi);
+  ctx.lineTo(w - xi - r, xi);
+  ctx.arcTo(w - xi, xi, w - xi, xi + r, r);
+  ctx.lineTo(w - xi, h - xi - r);
+  ctx.arcTo(w - xi, h - xi, w - xi - r, h - xi, r);
+  ctx.lineTo(xi + r, h - xi);
+  ctx.arcTo(xi, h - xi, xi, h - xi - r, r);
+  ctx.lineTo(xi, xi + r);
+  ctx.arcTo(xi, xi, xi + r, xi, r);
+  ctx.closePath();
+  ctx.stroke();
+  // Sardas (speckles) determinísticas pela seed — aspecto gasto.
+  const rng = mulberry32((ranchSeed || 1) ^ 0xa5a5a5);
+  ctx.fillStyle = 'rgba(60,40,20,0.35)';
+  for (let i = 0; i < 60; i++) {
+    const edge = Math.floor(rng() * 4);
+    let px = 0, py = 0;
+    if (edge === 0) { px = rng() * w; py = rng() * inset; }
+    else if (edge === 1) { px = rng() * w; py = h - inset + rng() * inset; }
+    else if (edge === 2) { px = rng() * inset; py = rng() * h; }
+    else { px = w - inset + rng() * inset; py = rng() * h; }
+    ctx.beginPath();
+    ctx.arc(px, py, 0.7 + rng() * 1.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
   ctx.restore();
 }
 
@@ -2388,13 +2579,23 @@ export default function MapScreen({
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   // ===== Task: tutorial do mapa (mostrado 1x na primeira vez) =====
+  // Modal explica como funciona o mapa + ícones. Jogador espera 5s para validar.
   const [mapTutorialOpen, setMapTutorialOpen] = useState(false);
+  const [tutorialWait, setTutorialWait] = useState(5);  // contador regressivo de 5s
   useEffect(() => {
     // Abre o tutorial automaticamente quando entra no mapa E ainda não viu.
     if (screen === 'map' && !gsRef.current.mapTutorialSeen) {
       setMapTutorialOpen(true);
+      setTutorialWait(5);
     }
   }, [screen, gsRef]);
+  // Countdown de 5s para habilitar o botão "Entendi"
+  useEffect(() => {
+    if (!mapTutorialOpen) return;
+    if (tutorialWait <= 0) return;
+    const timer = setTimeout(() => setTutorialWait((w) => Math.max(0, w - 1)), 1000);
+    return () => clearTimeout(timer);
+  }, [mapTutorialOpen, tutorialWait]);
   const closeMapTutorial = () => {
     gsRef.current.mapTutorialSeen = true;  // persiste: não mostra de novo
     setMapTutorialOpen(false);
@@ -2895,7 +3096,7 @@ export default function MapScreen({
       </div>
 
       {/* ===== Task: Modal tutorial do mapa-mundi (primeira vez) ===== */}
-      {/* Explica como funciona o mapa + ícones + marcadores. */}
+      {/* Explica como funciona o mapa + ícones + marcadores. 5s de espera para validar. */}
       {mapTutorialOpen && (
         <div className="rr-overlay rr-overlay-backdrop active" style={{ zIndex: 250 }}>
           <div className="rr-card anim-slide" style={{ maxWidth: 520, width: '95%', maxHeight: '85vh', overflowY: 'auto' }} onClick={(e) => e.stopPropagation()}>
@@ -2904,6 +3105,7 @@ export default function MapScreen({
                 <i className="fas fa-map-location-dot mr-2" style={{ color: 'var(--rr-a)' }}></i>
                 Mapa-Mundi
               </h3>
+              <span style={{ fontSize: 10, color: 'var(--rr-m)', opacity: 0.7 }}>{GAME_VERSION}</span>
             </div>
 
             {/* Como funciona */}
@@ -2914,7 +3116,7 @@ export default function MapScreen({
               <ul style={{ fontSize: 12, color: 'var(--rr-t)', paddingLeft: 18, lineHeight: 1.6, listStyle: 'disc' }}>
                 <li>O mapa mostra a <strong>ilha principal</strong> onde seu rancho fica, cercada de oceano.</li>
                 <li><strong>Arraste</strong> para mover (1 dedo no celular) ou <strong>pinça</strong> para zoom (2 dedos).</li>
-                <li>Use os botões <strong>− / +</strong> para ajustar o zoom.</li>
+                <li>Use os botões <strong>− / +</strong> para ajustar o zoom, e <strong>⟳</strong> para centralizar.</li>
                 <li>A ilha tem <strong>10 biomas</strong> com cores diferentes — cada um direciona o elemento dos inimigos.</li>
                 <li><strong>Clique</strong> num marcador brilhante para ver detalhes da rota e iniciar batalha.</li>
               </ul>
@@ -2973,11 +3175,20 @@ export default function MapScreen({
               <strong>Dica:</strong> Cada bioma direciona o <strong>elemento</strong> dos inimigos das rotas que aparecem nele. Ex: rotas no <strong>Vulcão</strong> tendem a ter inimigos Ignis. As rotas mudam de posição toda semana!
             </div>
 
+            {/* Botão validar — desabilitado por 5s */}
             <button
               className="rr-btn w-full"
               onClick={closeMapTutorial}
+              disabled={tutorialWait > 0}
+              style={tutorialWait > 0
+                ? { opacity: 0.5, cursor: 'not-allowed' }
+                : { borderColor: '#2ecc71', color: '#2ecc71' }}
             >
-              Explorar o mapa
+              {tutorialWait > 0 ? (
+                <><i className="fas fa-clock mr-1"></i>Aguarde {tutorialWait}s...</>
+              ) : (
+                <><i className="fas fa-check mr-1"></i>Entendi, vamos explorar!</>
+              )}
             </button>
           </div>
         </div>

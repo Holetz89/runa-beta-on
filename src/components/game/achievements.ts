@@ -16,24 +16,24 @@ export const ACHIEVEMENTS: Achievement[] = [
   // CONQUISTAS SIMPLES (topo do modal — sempre visíveis com nome/descrição)
   // Marcos triviais e estatísticas básicas que o jogador descobre naturalmente.
   // ============================================================
-  { id: 'first_summon', name: 'Primeira Invocação', description: 'Invoque seu primeiro monstro', icon: 'fa-hat-wizard', color: '#d4a017' },
-  { id: 'first_battle', name: 'Primeiro Combate', description: 'Vença sua primeira batalha', icon: 'fa-bolt', color: '#e74c3c' },
+  { id: 'first_summon', name: 'Primeira Invocacao', description: 'Invoque seu primeiro monstro', icon: 'fa-hat-wizard', color: '#d4a017' },
+  { id: 'first_battle', name: 'Primeiro Combate', description: 'Venca sua primeira batalha', icon: 'fa-bolt', color: '#e74c3c' },
   { id: 'first_fusion', name: 'Alquimista', description: 'Funda dois monstros pela primeira vez', icon: 'fa-atom', color: '#9b59b6' },
-  { id: 'first_cryo', name: 'Criogenia', description: 'Congele um monstro no CRYO', icon: 'fa-snowflake', color: '#48d1cc' },
-  { id: 'first_pet', name: 'Coração Manso', description: 'De carinho a um monstro pela primeira vez', icon: 'fa-heart', color: '#ff5a7a' },
+  { id: 'first_cryo', name: 'Cryogenia', description: 'Congele um monstro no CRYO', icon: 'fa-snowflake', color: '#48d1cc' },
+  { id: 'first_pet', name: 'Coracao Manso', description: 'De carinho a um monstro pela primeira vez', icon: 'fa-heart', color: '#ff5a7a' },
   // Estatísticas básicas
   { id: 'summon_10', name: 'Invocador', description: 'Invoque 10 monstros no total', icon: 'fa-hat-wizard', color: '#d4a017' },
-  { id: 'fusion_5', name: 'Alquimista Mestre', description: 'Faca 5 fusões no total', icon: 'fa-flask', color: '#9b59b6' },
-  { id: 'wins_20', name: 'Guerreiro', description: 'Vença 20 batalhas no total', icon: 'fa-shield', color: '#e74c3c' },
+  { id: 'fusion_5', name: 'Alquimista Mestre', description: 'Faca 5 fusoes no total', icon: 'fa-flask', color: '#9b59b6' },
+  { id: 'wins_20', name: 'Guerreiro', description: 'Venca 20 batalhas no total', icon: 'fa-shield', color: '#e74c3c' },
   // Sequências de vitória
-  { id: 'streak_3', name: 'Imbatível', description: 'Vença 3 batalhas em sequência', icon: 'fa-fire', color: '#ff6b35' },
-  { id: 'streak_5', name: 'Lendário', description: 'Vença 5 batalhas em sequência', icon: 'fa-crown', color: '#ffd700' },
-  { id: 'streak_10', name: 'Imparável', description: 'Vença 10 batalhas em sequência', icon: 'fa-fire-flame-curved', color: '#ff4500' },
+  { id: 'streak_3', name: 'Imbativel', description: 'Venca 3 batalhas em sequencia', icon: 'fa-fire', color: '#ff6b35' },
+  { id: 'streak_5', name: 'Lendario', description: 'Venca 5 batalhas em sequencia', icon: 'fa-crown', color: '#ffd700' },
+  { id: 'streak_10', name: 'Imparavel', description: 'Venca 10 batalhas em sequencia', icon: 'fa-fire-flame-curved', color: '#ff4500' },
   // Marcos de nível (básicos)
-  { id: 'level_5', name: 'Em Ascensão', description: 'Alcance o nível 5 com qualquer monstro', icon: 'fa-arrow-up', color: '#5dade2' },
-  { id: 'level_10', name: 'Veterano', description: 'Alcance o nível 10 com qualquer monstro', icon: 'fa-star', color: '#f0c040' },
-  { id: 'level_15', name: 'Experiente', description: 'Alcance o nível 15 com qualquer monstro', icon: 'fa-arrow-up-right-dots', color: '#2ecc71' },
-  { id: 'level_25', name: 'Mestre', description: 'Alcance o nível 25 com qualquer monstro', icon: 'fa-medal', color: '#f0c040' },
+  { id: 'level_5', name: 'Em Ascensao', description: 'Alcance o nivel 5 com qualquer monstro', icon: 'fa-arrow-up', color: '#5dade2' },
+  { id: 'level_10', name: 'Veterano', description: 'Alcance o nivel 10 com qualquer monstro', icon: 'fa-star', color: '#f0c040' },
+  { id: 'level_15', name: 'Experiente', description: 'Alcance o nivel 15 com qualquer monstro', icon: 'fa-arrow-up-right-dots', color: '#2ecc71' },
+  { id: 'level_25', name: 'Mestre', description: 'Alcance o nivel 25 com qualquer monstro', icon: 'fa-medal', color: '#f0c040' },
   // Marcos de idade (básicos)
   { id: 'age_30', name: 'Sobrevivente', description: 'Mantenha um monstro vivo por 30 dias', icon: 'fa-calendar-check', color: '#48d1cc' },
   { id: 'age_50', name: 'Resiliente', description: 'Mantenha um monstro vivo por 50 dias', icon: 'fa-calendar-plus', color: '#27ae60' },
@@ -44,14 +44,14 @@ export const ACHIEVEMENTS: Achievement[] = [
   // Dias
   { id: 'day_10', name: 'Dedicado', description: 'Sobreviva 10 dias no rancho', icon: 'fa-sun', color: '#f39c12' },
   { id: 'day_30', name: 'Veterano do Rancho', description: 'Sobreviva 30 dias no rancho', icon: 'fa-calendar', color: '#e67e22' },
-  { id: 'day_100', name: 'Centenário', description: 'Sobreviva 100 dias', icon: 'fa-mountain-sun', color: '#e67e22' },
+  { id: 'day_100', name: 'Centenario', description: 'Sobreviva 100 dias', icon: 'fa-mountain-sun', color: '#e67e22' },
   // Galeria básica (contagem baixa — não spoileriza o total)
   { id: 'gallery_3', name: 'Colecionador', description: 'Descubra 3 formas diferentes', icon: 'fa-book', color: '#b388ff' },
   { id: 'gallery_9', name: 'Zologo', description: 'Descubra 9 formas diferentes', icon: 'fa-book-open', color: '#7c4dff' },
   // Raridade
   { id: 'rare_monster', name: 'Encontrinho Raro', description: 'Invoque um monstro Raro', icon: 'fa-circle-dot', color: '#3b82f6' },
-  { id: 'epic_monster', name: 'Descoberta Épica', description: 'Invoque um monstro Épico', icon: 'fa-star', color: '#a855f7' },
-  { id: 'legendary_monster', name: 'Lenda Viva', description: 'Invoque um monstro Lendário', icon: 'fa-crown', color: '#f59e0b' },
+  { id: 'epic_monster', name: 'Descoberta Epica', description: 'Invoque um monstro Epico', icon: 'fa-star', color: '#a855f7' },
+  { id: 'legendary_monster', name: 'Lenda Viva', description: 'Invoque um monstro Lendario', icon: 'fa-crown', color: '#f59e0b' },
   // Mestre Elemental — invocou monstros de todos os 6 elementos (conceito simples)
   { id: 'all_elements', name: 'Mestre Elemental', description: 'Invoque monstros de todos os 6 elementos', icon: 'fa-burst', color: '#2ecc71' },
   // Estatísticas de uso
@@ -63,38 +63,38 @@ export const ACHIEVEMENTS: Achievement[] = [
   // Spoilers de mecânicas avançadas, marcos de alto nível, eventos especiais.
   // ============================================================
   // Marcos de alto nível (spoiler — revela que existe conteúdo além de nv 25)
-  { id: 'level_40', name: 'Lendário Real', description: 'Alcance nível 40', icon: 'fa-crown', color: '#ffd700', hidden: true },
-  { id: 'level_max', name: 'Auge do Poder', description: 'Alcance o nível máximo de um monstro', icon: 'fa-trophy', color: '#ffd700', hidden: true },
+  { id: 'level_40', name: 'Lendario Real', description: 'Alcance nivel 40', icon: 'fa-crown', color: '#ffd700', hidden: true },
+  { id: 'level_max', name: 'Auge do Poder', description: 'Alcance o nivel maximo de um monstro', icon: 'fa-trophy', color: '#ffd700', hidden: true },
   // Galeria completa (spoiler — revela o total de formas: 32)
-  { id: 'gallery_all', name: 'Mestre Rúnico', description: 'Descubra todas as 32 formas', icon: 'fa-infinity', color: '#ffd700', hidden: true },
+  { id: 'gallery_all', name: 'Mestre Runico', description: 'Descubra todas as 32 formas', icon: 'fa-infinity', color: '#ffd700', hidden: true },
   // Ouro extremo
   { id: 'gold_5000', name: 'Tesouro', description: 'Acumule 5000 ouros', icon: 'fa-gem', color: '#ffd700', hidden: true },
   // Morte (spoiler — revela que monstros podem morrer)
   { id: 'death', name: 'Ciclo da Vida', description: 'Perca um monstro em batalha', icon: 'fa-skull', color: '#888888', hidden: true },
   // Fusões avançadas (spoiler — revela hibridos/lendarios via fusão)
-  { id: 'fuse_exclusive', name: 'Híbrido Raro', description: 'Crie um híbrido exclusivo via fusão', icon: 'fa-gem', color: '#9b59b6', hidden: true },
-  { id: 'fuse_legendary', name: 'Forjador de Lendas', description: 'Crie um Lendário via fusão', icon: 'fa-hammer', color: '#fbbf24', hidden: true },
+  { id: 'fuse_exclusive', name: 'Hibrido Raro', description: 'Crie um hibrido exclusivo via fusao', icon: 'fa-gem', color: '#9b59b6', hidden: true },
+  { id: 'fuse_legendary', name: 'Forjador de Lendas', description: 'Crie um Lendario via fusao', icon: 'fa-hammer', color: '#fbbf24', hidden: true },
   // ===== UI-ACHIEVEMENTS-BATCH — momentos de gameplay (todos spoilers) =====
-  { id: 'died_oldage', name: 'Juntos até o fim', description: 'Um monstro morreu de velhice no seu rancho', icon: 'fa-heart-crack', color: '#888888', hidden: true },
-  { id: 'fuse_min_level', name: 'Puberdade Precoce', description: 'Funda dois monstros no nível mínimo (5 e 5)', icon: 'fa-egg', color: '#ff6b6b', hidden: true },
-  { id: 'survive_defend', name: 'Proteção Divina', description: 'Sobreviva a um ataque fatal usando defesa', icon: 'fa-shield-heart', color: '#3498db', hidden: true },
-  { id: 'overkill', name: 'Overkill', description: 'Mate um monstro em um único golpe', icon: 'fa-skull-crossbones', color: '#e74c3c', hidden: true },
-  { id: 'used_cosmic', name: 'Salvo pelas estrelas', description: 'Use a Energia Cósmica para retroceder o tempo', icon: 'fa-hourglass-half', color: '#b388ff', hidden: true },
-  { id: 'train_at_cap', name: 'Monstro Enjaulado', description: 'Tente treinar um stat que já está no CAP', icon: 'fa-lock', color: '#e67e22', hidden: true },
-  { id: 'temp_buff_past_cap', name: 'O Brócolis e o segredo', description: 'Tenha status temporários somados ao CAP', icon: 'fa-flask-vial', color: '#9b59b6', hidden: true },
+  { id: 'died_oldage', name: 'Juntos ate o fim', description: 'Um monstro morreu de velhice no seu rancho', icon: 'fa-heart-crack', color: '#888888', hidden: true },
+  { id: 'fuse_min_level', name: 'Puberdade Precoce', description: 'Funda dois monstros no nivel minimo (5 e 5)', icon: 'fa-egg', color: '#ff6b6b', hidden: true },
+  { id: 'survive_defend', name: 'Protecao Divina', description: 'Sobreviva a um ataque fatal usando defesa', icon: 'fa-shield-heart', color: '#3498db', hidden: true },
+  { id: 'overkill', name: 'Overkill', description: 'Mate um monstro em um unico golpe', icon: 'fa-skull-crossbones', color: '#e74c3c', hidden: true },
+  { id: 'used_cosmic', name: 'Salvo pelas estrelas', description: 'Use a Energia Cosmica para retroceder o tempo', icon: 'fa-hourglass-half', color: '#b388ff', hidden: true },
+  { id: 'train_at_cap', name: 'Monstro Enjaulado', description: 'Tente treinar um stat que ja esta no CAP', icon: 'fa-lock', color: '#e67e22', hidden: true },
+  { id: 'temp_buff_past_cap', name: 'O Brocolis e o segredo', description: 'Tenha status temporarios somados ao CAP', icon: 'fa-flask-vial', color: '#9b59b6', hidden: true },
   // ===== Task 2A — novas conquistas (todas spoilers) =====
-  { id: 'alpha_kill_1', name: 'Caçador', description: 'Derrote 1 Alfa (chefe)', icon: 'fa-skull-crossbones', color: '#e74c3c', hidden: true },
+  { id: 'alpha_kill_1', name: 'Cacador', description: 'Derrote 1 Alfa (chefe)', icon: 'fa-skull-crossbones', color: '#e74c3c', hidden: true },
   { id: 'alpha_kill_5', name: 'Exterminador', description: 'Derrote 5 Alfas', icon: 'fa-skull', color: '#c0392b', hidden: true },
   { id: 'forgotten_realm', name: 'Reino Esquecido', description: 'Entre na rota Reino Esquecido', icon: 'fa-dungeon', color: '#9b59b6', hidden: true },
-  { id: 'gold_seed_max', name: 'Colheita Dourada', description: 'Colha semente com recompensa máxima', icon: 'fa-seedling', color: '#f0c040', hidden: true },
-  { id: 'died_level_1', name: 'Ele era tão jovem', description: 'Perca um monstro de nível 1 em batalha', icon: 'fa-heart-crack', color: '#888888', hidden: true },
-  { id: 'found_cromatico', name: 'Raridade Cromática', description: 'Encontre um monstro Cromático na natureza', icon: 'fa-palette', color: '#b388ff', hidden: true },
+  { id: 'gold_seed_max', name: 'Colheita Dourada', description: 'Colha semente com recompensa maxima', icon: 'fa-seedling', color: '#f0c040', hidden: true },
+  { id: 'died_level_1', name: 'Ele era tão jovem', description: 'Perca um monstro de nivel 1 em batalha', icon: 'fa-heart-crack', color: '#888888', hidden: true },
+  { id: 'found_cromatico', name: 'Raridade Cromatica', description: 'Encontre um monstro Cromatico na natureza', icon: 'fa-palette', color: '#b388ff', hidden: true },
   // ===== Task 10: morte por inanição =====
   // Ocorre quando o monstro fica 2 dias seguidos com fome=0 e HP≤1.
   // Primeiro dia: aviso de desnutrição. Segundo dia: morte.
   { id: 'starvation_death', name: 'Cuidador Negligente', description: 'Um monstro morreu de inanição no seu rancho', icon: 'fa-bone', color: '#c0392b', hidden: true },
   // ===== Novas conquistas 0609 =====
-  { id: 'legendary_shiny', name: 'Um em um milhão', description: 'Invoque um monstro Lendário e Cromático ao mesmo tempo', icon: 'fa-star', color: '#ffd700', hidden: true },
+  { id: 'legendary_shiny', name: 'Um em um milhao', description: 'Invoque um monstro Lendario e Cromatico ao mesmo tempo', icon: 'fa-star', color: '#ffd700', hidden: true },
   { id: 'alpha_kill_50', name: 'Matador de aluguel', description: 'Derrote 50 Alfas', icon: 'fa-skull-crossbones', color: '#c0392b', hidden: true },
   { id: 'alpha_kill_500', name: 'Os deuses tremem', description: 'Derrote 500 Alfas', icon: 'fa-skull', color: '#8b0000', hidden: true },
   { id: 'cap_300', name: 'Quebrando os limites', description: 'Tenha um monstro com algum CAP de stat acima de 300', icon: 'fa-explosion', color: '#ff4500', hidden: true },
@@ -102,26 +102,26 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: 'hp_800', name: 'Boss?', description: 'Tenha um monstro com HP acima de 800', icon: 'fa-heart-pulse', color: '#e74c3c', hidden: true },
   { id: 'defend_charged', name: 'Agora eu entendi!', description: 'Defenda um ataque carregado', icon: 'fa-shield-halved', color: '#3498db' },
   { id: 'day_365', name: 'Ano Fiscal', description: 'Jogue por 365 dias', icon: 'fa-calendar-days', color: '#27ae60' },
-  { id: 'fusion_g3', name: 'Árvore Genealógica', description: 'Crie uma fusão de Geração 3', icon: 'fa-sitemap', color: '#9b59b6' },
-  { id: 'fusion_g5', name: 'Meu Tataravô', description: 'Crie uma fusão de Geração 5', icon: 'fa-tree', color: '#27ae60' },
-  { id: 'streak_10plus', name: 'Power Overwhelming', description: 'Alcance sequência de 10+ vitórias', icon: 'fa-bolt', color: '#f0c040', hidden: true },
+  { id: 'fusion_g3', name: 'Arvore Genealogica', description: 'Crie uma fusao de Geracao 3', icon: 'fa-sitemap', color: '#9b59b6' },
+  { id: 'fusion_g5', name: 'Meu Tatataravo', description: 'Crie uma fusao de Geracao 5', icon: 'fa-tree', color: '#27ae60' },
+  { id: 'streak_10plus', name: 'Power Overwhelming', description: 'Alcance sequencia de 10+ vitorias', icon: 'fa-bolt', color: '#f0c040', hidden: true },
   { id: 'overheal', name: 'Homeopatia', description: 'Cure o monstro acima de 100% em combate', icon: 'fa-vial', color: '#2ecc71', hidden: true },
-  { id: 'all_achievements', name: 'Dominando o Jogo', description: 'Conquiste todas as conquistas normais (não secretas)', icon: 'fa-crown', color: '#ffd700', hidden: true },
+  { id: 'all_achievements', name: 'Dominando o Jogo', description: 'Conquiste todas as conquistas normais (nao secretas)', icon: 'fa-crown', color: '#ffd700', hidden: true },
   // ===== v0.39: Conquistas do Coliseu =====
-  { id: 'coliseum_first_win', name: 'Estreante Vítima', description: 'Vença sua primeira batalha no Coliseu', icon: 'fa-shield-halved', color: '#daa520' },
-  { id: 'coliseum_10_wins', name: 'Gladiador', description: 'Vença 10 batalhas no Coliseu', icon: 'fa-hand-fist', color: '#e74c3c' },
-  { id: 'coliseum_100_wins', name: 'Lenda da Arena', description: 'Vença 100 batalhas no Coliseu', icon: 'fa-trophy', color: '#ffd700', hidden: true },
-  { id: 'coliseum_20_same', name: 'Parceria Lendária', description: 'Vença 20 batalhas no Coliseu com o mesmo monstro', icon: 'fa-handshake-angle', color: '#2ecc71', hidden: true },
-  { id: 'coliseum_regional_champ', name: 'Campeão Regional', description: 'Vença um Torneio Regional', icon: 'fa-shield-halved', color: '#cd7f32' },
-  { id: 'coliseum_grand_champ', name: 'Campeão do Grande Torneio', description: 'Vença um Grande Torneio', icon: 'fa-crown', color: '#daa520' },
-  { id: 'coliseum_ascension_champ', name: 'Ascensão Triunfal', description: 'Vença um Torneio de Ascensão', icon: 'fa-star', color: '#9b59b6', hidden: true },
-  { id: 'coliseum_champion_champ', name: 'Dos Campeões', description: 'Vença o Torneio dos Campeões', icon: 'fa-trophy', color: '#e74c3c', hidden: true },
-  { id: 'coliseum_no_energy', name: 'Puro Talento', description: 'Vença um torneio sem usar a bebida energética', icon: 'fa-bolt', color: '#f1c40f', hidden: true },
+  { id: 'coliseum_first_win', name: 'Estreante Vitima', description: 'Venca sua primeira batalha no Coliseu', icon: 'fa-shield-halved', color: '#daa520' },
+  { id: 'coliseum_10_wins', name: 'Gladiador', description: 'Venca 10 batalhas no Coliseu', icon: 'fa-swords', color: '#e74c3c' },
+  { id: 'coliseum_100_wins', name: 'Lenda da Arena', description: 'Venca 100 batalhas no Coliseu', icon: 'fa-trophy', color: '#ffd700', hidden: true },
+  { id: 'coliseum_20_same', name: 'Parceria Lendaria', description: 'Venca 20 batalhas no Coliseu com o mesmo monstro', icon: 'fa-handshake-angle', color: '#2ecc71', hidden: true },
+  { id: 'coliseum_regional_champ', name: 'Campeao Regional', description: 'Venca um Torneio Regional', icon: 'fa-shield-halved', color: '#cd7f32' },
+  { id: 'coliseum_grand_champ', name: 'Campeao do Grande Torneio', description: 'Venca um Grande Torneio', icon: 'fa-crown', color: '#daa520' },
+  { id: 'coliseum_ascension_champ', name: 'Ascensao Triunfal', description: 'Venca um Torneio de Ascensao', icon: 'fa-star', color: '#9b59b6', hidden: true },
+  { id: 'coliseum_champion_champ', name: 'Dos Campeoes', description: 'Venca o Torneio dos Campeoes', icon: 'fa-trophy', color: '#e74c3c', hidden: true },
+  { id: 'coliseum_no_energy', name: 'Puro Talento', description: 'Venca um torneio sem usar a bebida energetica', icon: 'fa-bolt', color: '#f1c40f', hidden: true },
   { id: 'coliseum_fresh_summon', name: 'Salto de Fe', description: 'Participe de um torneio com um monstro recem-invocado (dia 0)', icon: 'fa-egg', color: '#ff6b6b', hidden: true },
   // PvP (amistosos)
-  { id: 'pvp_first_win', name: 'Primeiro Duelo', description: 'Vença seu primeiro amistoso (PvP)', icon: 'fa-hand-fist', color: '#5dade2' },
-  { id: 'pvp_10_wins', name: 'Duelista', description: 'Vença 10 amistosos (PvP)', icon: 'fa-hand-fist', color: '#3498db', hidden: true },
-  { id: 'pvp_50_wins', name: 'Senhor da Arena', description: 'Vença 50 amistosos (PvP)', icon: 'fa-medal', color: '#daa520', hidden: true },
+  { id: 'pvp_first_win', name: 'Primeiro Duelo', description: 'Venca seu primeiro amistoso (PvP)', icon: 'fa-hand-fist', color: '#5dade2' },
+  { id: 'pvp_10_wins', name: 'Duelista', description: 'Venca 10 amistosos (PvP)', icon: 'fa-swords', color: '#3498db', hidden: true },
+  { id: 'pvp_50_wins', name: 'Senhor da Arena', description: 'Venca 50 amistosos (PvP)', icon: 'fa-medal', color: '#daa520', hidden: true },
 ];
 
 export interface AchievementState {
@@ -177,6 +177,10 @@ export interface AchievementContext {
   monsterIsShiny?: boolean;
   monsterGeneration?: number;   // para G3/G5
   battleStreak?: number;        // para streak_10plus
+  // v0.46: vitórias em amistosos (PvP) do MONSTRO ATIVO — para pvp_first_win/
+  //   pvp_10_wins/pvp_50_wins (recorde por monstro; a conquista é permanente
+  //   uma vez desbloqueada, mesmo trocando de monstro ativo).
+  pvpWins?: number;
   // ===== Task: campos de inventário (para futuras conquistas de milestone) =====
   equipmentCount?: number;
   catalystCount?: number;
@@ -255,6 +259,12 @@ export function checkAchievements(ctx: AchievementContext): UnlockResult {
   if (ctx.alphaKills != null && ctx.alphaKills >= 50) unlock('alpha_kill_50');
   if (ctx.alphaKills != null && ctx.alphaKills >= 500) unlock('alpha_kill_500');
   if (ctx.battleStreak != null && ctx.battleStreak >= 10) unlock('streak_10plus');
+  // v0.46: PvP (amistosos) — recorde POR MONSTRO do monstro ativo. Antes estas
+  //   conquistas existiam mas NUNCA eram verificadas (dead code) — o que também
+  //   travava "Dominando o Jogo" (pvp_first_win é comum e nunca desbloqueava).
+  if (ctx.pvpWins != null && ctx.pvpWins >= 1) unlock('pvp_first_win');
+  if (ctx.pvpWins != null && ctx.pvpWins >= 10) unlock('pvp_10_wins');
+  if (ctx.pvpWins != null && ctx.pvpWins >= 50) unlock('pvp_50_wins');
   if (ctx.monsterIsShiny === true && ctx.monsterRarity === 'legendary') unlock('legendary_shiny');
   if (ctx.monsterGeneration != null && ctx.monsterGeneration >= 3) unlock('fusion_g3');
   if (ctx.monsterGeneration != null && ctx.monsterGeneration >= 5) unlock('fusion_g5');

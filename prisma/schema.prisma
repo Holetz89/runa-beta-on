@@ -50,7 +50,8 @@ model PvpBattle {
   monsterB     String?           // JSON: snapshot do monstro de B
   skillDefs    String?           // JSON: Record<skillId, PvpSkillDef> (skills de ambos)
   battleState  String?           // JSON: PvpBattleState (estado da batalha em andamento)
-  wager        Int       @default(0) // gold apostado
+  // v0.46: coluna `wager` REMOVIDA — fim do sistema de aposta nos amistosos.
+  //   (Sessões antigas no banco perdem o valor — o cliente não lê mais.)
   winner       String?           // 'A' | 'B' | null
   endReason    String?           // 'ko' | 'flee' | 'timeout' | null
   createdAt    DateTime @default(now())

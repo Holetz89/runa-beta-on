@@ -141,7 +141,7 @@ export default function LoginModal({ onClose }: { onClose: () => void }) {
               <label className="text-xs block mb-1" style={{ color: 'var(--rr-m)' }}>
                 <i className="fas fa-cake-candles mr-1"></i>
                 Data de Aniversário
-                <span style={{ color: 'var(--rr-m)', marginLeft: 4 }}>(recuperação de senha)</span>
+                <span style={{ color: 'var(--rr-br)', marginLeft: 4 }}>(recuperação de senha)</span>
               </label>
               <input
                 type="date"
@@ -282,7 +282,7 @@ export default function LoginModal({ onClose }: { onClose: () => void }) {
                   className="rr-input"
                 />
               </div>
-              <p className="text-xs" style={{ color: 'var(--rr-m)' }}>
+              <p className="text-xs" style={{ color: 'var(--rr-br)' }}>
                 <i className="fas fa-circle-info mr-1"></i>
                 Use a data de aniversário informada no cadastro para redefinir sua senha.
               </p>

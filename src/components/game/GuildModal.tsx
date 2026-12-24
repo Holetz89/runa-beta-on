@@ -16,8 +16,8 @@
 // Footer persistente: missão ativa (progresso + botão resgatar) — visível de qualquer aba.
 // =============================================================================
 
-import { useState,useEffect } from 'react';
-import type { InventoryState,Monster } from './types';
+import { useState, useEffect } from 'react';
+import type { InventoryState, Monster, ElementKey } from './types';
 import {
   GUILD_RANKS,
   MISSION_CATALOG,
@@ -25,7 +25,8 @@ import {
   ELEMENTAL_FRAGMENT_IDS,
   TOKEN_COSTS,
   PREY_CATALOG,
-  type GuildMissionType
+  type GuildMissionType,
+  type RankId,
 } from './guild';
 import {
   getGuildRank,
@@ -46,8 +47,8 @@ import {
   type MissionClaimResult,
 } from './guildLogic';
 import { getItemDef } from './itemsData';
-import { RELIC_DEFS } from './dungeonLogic';
-import { formatGold,EL } from './data';
+import { RELIC_DEFS, getRelicDef } from './dungeonLogic';
+import { formatGold, EL } from './data';
 import { SFX } from './sound';
 
 // ===== v0.44.7: PADRÃO VISUAL DE BOTÕES DE COMPRA (referência: loja da cidade) =====
@@ -1148,7 +1149,7 @@ function CounterPanel({ guild, rank, gold, inventory, counterInfo, onRefresh, on
           })}
         </div>
         {lockedRecipes.length > 0 && (
-          <div className="mt-2 text-xs text-center" style={{ color: 'var(--rr-m)' }}>
+          <div className="mt-2 text-xs text-center" style={{ color: 'var(--rr-br)' }}>
             <i className="fas fa-lock mr-1"></i>
             {lockedRecipes.length} receita{lockedRecipes.length === 1 ? '' : 's'} bloqueada{lockedRecipes.length === 1 ? '' : 's'} — suba de rank para desbloquear.
           </div>
@@ -1296,7 +1297,7 @@ function GuildTutorialModal({ step, rank, onNext, onSkip }: {
 }) {
   const steps = [
     {
-      icon: 'fa-hand',
+      icon: 'fa-hand-wave',
       title: 'Bem-vindo à Guilda!',
       text: 'Aqui você sobe de rank completando missões. Cada rank concede bônus passivos de ouro e EXP, além de tokens semanais. Use os tokens para comprar receitas, equipamentos e fragmentos elementais.',
       highlight: null as null | { icon: string; label: string; color: string },

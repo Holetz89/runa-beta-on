@@ -2,12 +2,13 @@
 // Arquitetura do jogo: estado mutável em useRef + forceUpdate() para re-renders.
 // É um padrão deliberado para jogos canvas com muitas mutações diretas.
 
-import { useEffect,useRef,useState,useCallback,useMemo } from 'react';
-import type { Monster,BattleState,SaveSlotData,ToastMsg,ToastType,Enemy,ElementKey } from './types';
-import { SAVE_VERSION,GAME_VERSION,STAT_LABELS,formatGold,FOODS,EL } from './data';
+import { useEffect, useRef, useState, useCallback, useMemo } from 'react';
+import type { Monster, BattleState, SaveSlotData, ToastMsg, ToastType, Enemy, ElementKey } from './types';
+import { SAVE_VERSION, GAME_VERSION, STAT_LABELS, formatGold, FOODS, EL } from './data';
 import {
   drawMonster,
   drawRanchEnv,
+  drawBattleEnv,
   drawColiseumArena,
   gE,
   gBE,
@@ -19,16 +20,18 @@ import {
   checkLevelUp,
   generateEnemy,
   monsterAge,
-  addToGallery,clampHpToCurable,
+  addToGallery,
+  getCurableHpMax,
+  clampHpToCurable,
   addTempBuff,
   MAX_TONICS_PER_WEEK,
   BATTLE_START_ENERGY,
   makeMonsterFromRune,
   type LevelUpResult,
   type RunePoint,
-  type RuneAnalysis
+  type RuneAnalysis,
 } from './gameLogic';
-import { readSlot,writeSlot,migrateMonster,AUTO_SLOT,ONLINE_AUTO_SLOT,getSlotKey,preloadSaveFields,serializeSaveData } from './saveManager';
+import { readSlot, writeSlot, migrateMonster, AUTO_SLOT, ONLINE_AUTO_SLOT, getSlotKey, preloadSaveFields, serializeSaveData } from './saveManager';
 import {
   INITIAL_GS,
   ToastContainer,
@@ -59,27 +62,22 @@ import {
   useForceUpdate,
   type GS,
 } from './ui';
-import { SFX,initSoundState,toggleSound,isSoundEnabled,startHeartbeatLoop,stopHeartbeatLoop,setSfxVolume } from './sound';
+import { SFX, initSoundState, toggleSound, isSoundEnabled, startHeartbeatLoop, stopHeartbeatLoop, setSfxVolume } from './sound';
 import { generateRandomName } from './names';
-import { Music,setMusicEngine,setMusicVolume,unlockMobileAudio,type TrackName } from './music';
-import { ACHIEVEMENTS,checkAchievements,type AchievementContext,type Achievement } from './achievements';
-import { maybeResetQuests,updateQuestProgress,claimQuest,maybeResetWeeklyQuests,updateWeeklyQuestProgress,claimWeeklyQuest,maybeResetMonthlyQuests,updateMonthlyQuestProgress,claimMonthlyQuest,getWeekNumber,isQuestComplete,type QuestType,type Quest } from './quests';
-import { RARITIES } from './rarity';
-import { getShopItem,applyItemEffect,getDynamicCost } from './shop';
-import { type RanchEvent,type EventEffectResult,RANCH_EVENTS,applyEventEffect } from './events';
-import { loadSettings,updateSetting,setSetting,type GameSettings,DEFAULT_SETTINGS,type MusicEngineKind } from './settings';
-import { pixelEffects,PixelEffectLayer } from './pixelEffects';
-import { getAvailableNormalRoutes,getAvailableElementalRoutes,getLegendaryRoutes,getRaidRoutes,FORGOTTEN_REALM_ALPHA_REQUIREMENT,BATTLE_ROUTES } from './battleRoutes';
+import { Music, setMusicEngine, setMusicVolume, unlockMobileAudio, type TrackName } from './music';
+import { ACHIEVEMENTS, checkAchievements, type AchievementContext, type Achievement } from './achievements';
+import { maybeResetQuests, updateQuestProgress, claimQuest, maybeResetWeeklyQuests, updateWeeklyQuestProgress, claimWeeklyQuest, maybeResetMonthlyQuests, updateMonthlyQuestProgress, claimMonthlyQuest, getWeekNumber, isQuestComplete, type QuestType, type Quest } from './quests';
+import { RARITIES, type Rarity } from './rarity';
+import { getShopItem, applyItemEffect, getDynamicCost } from './shop';
+import { type RanchEvent, type EventEffectResult, RANCH_EVENTS, applyEventEffect } from './events';
+import { loadSettings, updateSetting, setSetting, type GameSettings, DEFAULT_SETTINGS, type MusicEngineKind } from './settings';
+import { pixelEffects, PixelEffectLayer } from './pixelEffects';
+import { getAvailableNormalRoutes, getAvailableElementalRoutes, getLegendaryRoutes, getRaidRoutes, FORGOTTEN_REALM_ALPHA_REQUIREMENT, BATTLE_ROUTES } from './battleRoutes';
 import { getBiomeForRoute } from './combatBiomes';
 import { type CombatEvent } from './combatEvents';
-import { getSeason } from './calendar';
-import { ranchScale,battlePlayerScale,battleEnemyScale,battleFootY,BATTLE_SPOT,SCALE } from './renderScale';
-import { drawBattleScenery,drawContactShadow } from './runas/battleScenery';
-import { strikeOffset,type Strike } from './runas/battleMotion';
-import Prologue from './runas/Prologue';
-import StoryJournal from './runas/StoryJournal';
-import { openChapters } from './runas/story';
-import { useAuth,authFetch } from '@/lib/auth-context';
+import { getSeason, type SeasonInfo } from './calendar';
+import { ranchScale, battlePlayerScale, battleEnemyScale, isAdult, SCALE } from './renderScale';
+import { useAuth, authFetch } from '@/lib/auth-context';
 import LoginModal from './LoginModal';
 import UserProfileModal from './UserProfileModal';
 import TitleScreen from './screens/TitleScreen';
@@ -87,22 +85,22 @@ import SummonScreen from './screens/SummonScreen';
 import FusionScreen from './screens/FusionScreen';
 import BattleScreen from './screens/BattleScreen';
 import RanchScreen from './screens/RanchScreen';
-import MapScreen,{ drawWorldMap } from './screens/MapScreen';
-import CityScreen,{ drawCity } from './screens/CityScreen';
+import MapScreen, { drawWorldMap } from './screens/MapScreen';
+import CityScreen, { drawCity } from './screens/CityScreen';
 import ColiseumScreen from './screens/ColiseumScreen';
 import DungeonScreen from './screens/DungeonScreen';
-import { generateDungeon,checkDungeonExpiry,getDungeonTypeDef } from './dungeonLogic';
+import { generateDungeon, checkDungeonExpiry, getDungeonTypeDef, getRelicDef, RELIC_DEFS } from './dungeonLogic';
 import type { DungeonType } from './types';
-import { getEventItem,type EventItem } from './seasonalEvents';
+import { getEventItem, type EventItem } from './seasonalEvents';
 import { InventoryModal } from './InventoryModal';
 import { EquipmentModal } from './EquipmentModal';
 import { GuildModal } from './GuildModal';
-import { ColiseumModal,TournamentLiveModal,CalendarModal,SpectateTournamentModal } from './ColiseumModal';
+import { ColiseumModal, TournamentLiveModal, CalendarModal, SpectateTournamentModal } from './ColiseumModal';
 import { PvpBattleSync } from './PvpBattleSync';
 import { usePvpBattle } from './hooks/usePvpBattle';
-import { getTournamentKey,TOURNAMENT_DEFS,getTournamentRewards } from './coliseum';
-import { getColiseum,getActiveTournamentForToday } from './coliseumLogic';
-import { useBattle,type CosmicResultData } from './hooks/useBattle';
+import { getTournamentCalendar, getTodayTournament, getTournamentKey, TOURNAMENT_DEFS, getTournamentRewards } from './coliseum';
+import { registerForTournament, getColiseum, getActiveTournamentForToday } from './coliseumLogic';
+import { useBattle, type CosmicResultData } from './hooks/useBattle';
 import { useBattleEffects } from './effects/useBattleEffects';
 import { useSaveSystem } from './hooks/useSaveSystem';
 import { useMonsterActions } from './hooks/useMonsterActions';
@@ -110,12 +108,12 @@ import { useFusion } from './hooks/useFusion';
 import { useRuneSystem } from './hooks/useRuneSystem';
 import * as PlaytestLog from './playtestLog';
 import { SKILLS } from './skills';
-import { getItemDef,generateItemUid,CRAFTING_RECIPES,FUSION_CATALYST_ITEMS } from './itemsData';
-import { exportItemsCsv,exportAchievementsCsv,exportSpellsCsv } from './csvExport';
+import { getItemDef, generateItemUid, ALL_ITEMS, CRAFTING_RECIPES, FUSION_CATALYST_ITEMS } from './itemsData';
+import { exportItemsCsv, exportAchievementsCsv, exportSpellsCsv } from './csvExport';
 
 const RANCH_CANVAS_W = 840;
 const RANCH_CANVAS_H = 320;
- // Reduzido para 75% do tamanho original
+const RANCH_MONSTER_SCALE = (0.3 * 320) / 100 * 0.75; // Reduzido para 75% do tamanho original
 // ===== World Map & City canvas dimensions (Task 3) =====
 const MAP_CANVAS_W = 840;
 // Task: canvas RETANGULAR (840×520) — ilha ocupa ~90% da altura, visível sem drag.
@@ -179,7 +177,7 @@ function BattleLog({ battle }: { battle: BattleState | null }) {
   // Helper: computa cor de fallback baseada em string match (legado, mantido p/ compat).
   const fallbackColor = (msg: string): string => {
     const isCrit = msg.includes('SUPER EFETIVO');
-    const isWin = msg.includes('Vitória') || msg.includes('morreu');
+    const isWin = msg.includes('Vitoria') || msg.includes('morreu');
     const isFlee = msg.includes('fugir') || msg.includes('fugiu');
     if (isCrit) return '#ff6b35';
     if (isWin) return '#2ecc71';
@@ -196,7 +194,7 @@ function BattleLog({ battle }: { battle: BattleState | null }) {
         // Altura fixa para acomodar 6 linhas do turno atual (15px font, lineHeight 1.35)
         // + separador + algumas linhas de histórico dimmed.
         // 6 linhas × ~20px = 120px + padding 16 + separador 20 + histórico ~40 = ~196px
-        height: 150,
+        height: 200,
         width: '100%',
         overflowY: 'auto',
         fontSize: 14,
@@ -249,7 +247,7 @@ function BattleLog({ battle }: { battle: BattleState | null }) {
         const fbColor = fallbackColor(msg);
         const color = explicitColor ?? fbColor;
         const isCrit = color === '#ff6b35';
-        const isWin = color === '#2ecc71' && (msg.includes('Vitória') || msg.includes('morreu'));
+        const isWin = color === '#2ecc71' && (msg.includes('Vitoria') || msg.includes('morreu'));
         const isChargedDmg = color === '#e74c3c';
         const glow = isCrit || isWin || isChargedDmg;
         return (
@@ -300,7 +298,7 @@ interface TutorialStep {
 }
 
 const TUTORIAL_STEPS: TutorialStep[] = [
-  { npc: 'Ei, novato. Bem-vindo ao Runa Rancher, eu sou o seu Veterano. Eu sinto muito pelo que aconteceu... Sua família guardava um monstro ancestral no CRYO. Vamos despertá-lo do congelamento.', advanceButton: 'Vamos lá!' },
+  { npc: 'Ei, novato. Bem-vindo ao Runa Rancher, eu sou o seu Veterano. Eu sinto muito pelo que aconteceu... Sua família guardava um monstro ancestral no CRYO. Vamos desperta-lo do congelamento.', advanceButton: 'Vamos lá!' },
   { spotlightSelectors: (gs) => { if (gs.screen === 'fusion') { if (gs.freezerSel && gs.freezerSel.length === 1) return ['[data-tutorial="thaw"]']; return ['[data-tutorial="freezer-monster"]']; } return ['[data-tutorial="cryo"]']; },
     instruction: (gs) => { if (gs.screen === 'fusion') { if (gs.freezerSel && gs.freezerSel.length === 1) return 'Clique em "Descongelar"'; return 'Clique no monstro "Ancião"'; } return 'Clique em "Ver CRYO"'; },
     check: (gs) => !!gs.monster },
@@ -320,7 +318,7 @@ const TUTORIAL_STEPS: TutorialStep[] = [
   { npc: 'Hora de testar sua capacidade em batalha. Uma criatura selvagem foi avistada no rancho!', advanceButton: 'Continuar',
     check: (gs) => !gs.battle && gs.wins > 0 },
   // Step 6.5 (não existe como step separado, mas a intro da batalha usa NPC text hardcoded no battleTutorialPhase effect)
-  { npc: 'Infelizmente ele já estava muito fraco do congelamento e acabou não resistindo o stress. Mas você aprendeu o básico. Agora vou te ensinar a invocar seu próprio monstro.', advanceButton: 'Sim!' },
+  { npc: 'Infelizmente ele já estava muito fraco do congelamento e acabou nao resistindo o stress. Mas você aprendeu o basico. Agora vou te ensinar a invocar seu próprio monstro.', advanceButton: 'Sim!' },
   { npc: 'Desenhe uma runa no mandala. Experimente como cada forma atraí um elemento e cuide bem do seu novo monstro, novato.', advanceButton: 'Entendi!',
     check: (gs) => !!gs.monster && (gs.monster.activeDays ?? 0) === 0 && gs.tutorialStep === 8 },
 ];
@@ -480,8 +478,6 @@ export default function RunaRancher() {
   // Modais
   const [saveModalMode, setSaveModalMode] = useState<'save' | 'load' | null>(null);
   const [galleryOpen, setGalleryOpen] = useState(false);
-  const [journalOpen, setJournalOpen] = useState(false);
-  const [prologueOpen, setPrologueOpen] = useState(false);
   const [achievementsOpen, setAchievementsOpen] = useState(false);
   const [tutorialOpen, setTutorialOpen] = useState(false);
   const [tutorialNPC, setTutorialNPC] = useState<string | null>(null);
@@ -694,7 +690,7 @@ export default function RunaRancher() {
       console.error('[RunaRancher]', e.error || msg);
     };
     const unhandledRejection = (e: PromiseRejectionEvent) => {
-      const msg = (e.reason && e.reason.message) || String(e.reason) || 'Erro assíncrono';
+      const msg = (e.reason && e.reason.message) || String(e.reason) || 'Erro assincrono';
       if (/Start time must be strictly greater|Tone\.js|OmniOscillator/i.test(msg)) {
         console.warn('[RunaRancher] Tone.js async timing error (suppressed):', msg);
         return;
@@ -711,7 +707,7 @@ export default function RunaRancher() {
   }, []);
 
   // Safe wrapper for actions that might throw
-  const safe = useCallback(<T,>(fn: () => T, errMsg = 'Falha ao executar ação'): T | undefined => {
+  const safe = useCallback(<T,>(fn: () => T, errMsg = 'Falha ao executar acao'): T | undefined => {
     try {
       return fn();
     } catch (e: any) {
@@ -975,6 +971,8 @@ export default function RunaRancher() {
       monsterIsShiny: m?.shiny === true,
       monsterGeneration: m?.generation,
       battleStreak: gs.battleStreak,
+      // v0.46: recorde PvP POR MONSTRO — conquista de amistosos lê o monstro ativo
+      pvpWins: m?.pvpWins ?? 0,
       // ===== v0.16.9: Novos campos para conquistas de inventário =====
       equipmentCount: (() => {
         if (!gs.inventory?.equipments) return 0;
@@ -1131,7 +1129,7 @@ export default function RunaRancher() {
   const LEGENDARY_CELEBRATION: Achievement = {
     id: '_legendary_celebration',
     name: 'Uma Lenda Desperta!',
-    description: 'Um monstro Lendário surgiu diante de você.',
+    description: 'Um monstro Lendario surgiu diante de voce.',
     icon: 'fa-crown',
     color: '#ffd700',
   };
@@ -1149,9 +1147,7 @@ export default function RunaRancher() {
 
   // ===== Battle shake trigger =====
   // v0.37: Agora também dispara pixelEffects (screenShake) se habilitado.
-  const strikeRef = useRef<Strike | null>(null);
   const triggerShake = useCallback((side: 'player' | 'enemy') => {
-    strikeRef.current = { victim: side, at: performance.now() };
     setBattleShake(side);
     setTimeout(() => setBattleShake(null), 350);
     // v0.37: Dispara tremor de tela pixel art
@@ -1337,8 +1333,9 @@ export default function RunaRancher() {
       } else if (b.isColiseum || b.isPvP) {
         drawColiseumArena(ctx, w, h, t, gsRef.current.day, gsRef.current.weather);
       } else {
-        drawBattleScenery(ctx, w, h, b.scenery ?? gET(b.enemy), t);
+        drawBattleEnv(ctx, w, h, gET(b.enemy), t);
       }
+      const eShake = b.turn === 'player' && !b.done ? Math.sin(t * 30) * 2 * Math.max(0, 1 - (t % 1)) : 0;
       const enemyDraw: Monster = {
         name: b.enemy.name,
         element: b.enemy.element,
@@ -1366,19 +1363,14 @@ export default function RunaRancher() {
       };
       // Bosses são desenhados maiores para dar ênfase (scale 0.95 vs 0.65 normal)
       const enemyScale = battleEnemyScale(b.enemy);
-      const playerScale = battlePlayerScale(b.player.monster, gs.day);
-      const now = performance.now();
-      const enemyX = BATTLE_SPOT.enemyX + strikeOffset(strikeRef.current, 'enemy', now);
-      const playerX = BATTLE_SPOT.playerX + strikeOffset(strikeRef.current, 'player', now);
-      drawContactShadow(ctx, enemyX, battleFootY(enemyScale), enemyScale);
-      drawContactShadow(ctx, playerX, battleFootY(playerScale), playerScale);
-      drawMonster(ctx, enemyDraw, enemyX, BATTLE_SPOT.y, enemyScale, t);
-      if (b.player.monster) drawMonster(ctx, b.player.monster, playerX, BATTLE_SPOT.y, playerScale, t);
+      drawMonster(ctx, enemyDraw, w * 0.72 + eShake, h * 0.45, enemyScale, t);
+      const pShake = b.turn === 'enemy' && !b.done ? Math.sin(t * 30) * 2 * Math.max(0, 1 - (t % 1)) : 0;
+      if (b.player.monster) drawMonster(ctx, b.player.monster, w * 0.28 + pShake, h * 0.45, battlePlayerScale(b.player.monster, gs.day), t);
       // Task: atualizar posições dos monstros para o sistema de efeitos
-      battleEffectPositions.current.playerX = playerX;
-      battleEffectPositions.current.playerY = BATTLE_SPOT.y;
-      battleEffectPositions.current.enemyX = enemyX;
-      battleEffectPositions.current.enemyY = BATTLE_SPOT.y;
+      battleEffectPositions.current.playerX = w * 0.28 + pShake;
+      battleEffectPositions.current.playerY = h * 0.45;
+      battleEffectPositions.current.enemyX = w * 0.72 + eShake;
+      battleEffectPositions.current.enemyY = h * 0.45;
       // Task: desenhar efeitos de combate (partículas, flashes, etc.)
       drawEffectsRef.current(ctx, t);
       animFramesRef.current.battle = requestAnimationFrame(loop);
@@ -1402,8 +1394,7 @@ export default function RunaRancher() {
       const h = canvas.height;
       ctx.clearRect(0, 0, w, h);
       if (gs.monster) {
-        drawBattleScenery(ctx, w, h, gET(gs.monster), t);
-        drawContactShadow(ctx, w / 2, h / 2 + 62, SCALE.SUMMON);
+        drawBattleEnv(ctx, w, h, gET(gs.monster), t);
         drawMonster(ctx, gs.monster, w / 2, h / 2 + 20, SCALE.SUMMON, t);
       }
       animFramesRef.current.reveal = requestAnimationFrame(loop);
@@ -1703,7 +1694,6 @@ export default function RunaRancher() {
     const oldSound = gsRef.current.soundEnabled;
     gsRef.current = INITIAL_GS();
     gsRef.current.soundEnabled = oldSound;
-    setPrologueOpen(true);
     try { localStorage.removeItem(getSlotKey(AUTO_SLOT)); } catch {}
     if (skip) { gsRef.current.tutorialStep = -1; showScreen('summon'); }
     else {
@@ -1947,7 +1937,7 @@ export default function RunaRancher() {
         // comprar e guardar para usar depois. Apenas itens de USO IMEDIATO (potion_hp_max)
         // ainda são bloqueados se a vida estiver cheia.
         if (item.id === 'potion_hp_max' && m && m.hp >= m.maxHp) {
-          addToast('Vida já está cheia!', 'danger');
+          addToast('Vida ja esta cheia!', 'danger');
           SFX.error();
           return;
         }
@@ -1963,7 +1953,7 @@ export default function RunaRancher() {
               gs.tonicUses = 0;
             }
             if (gs.tonicUses >= MAX_TONICS_PER_WEEK) {
-              addToast(`Limite de ${MAX_TONICS_PER_WEEK} tônicos por semana atingido!`, 'danger');
+              addToast(`Limite de ${MAX_TONICS_PER_WEEK} tonicos por semana atingido!`, 'danger');
               SFX.error();
               return;
             }
@@ -1986,7 +1976,7 @@ export default function RunaRancher() {
         if (item.id === 'potion_energy') {
           const currentWeek = getWeekNumber(gs.day);
           if (gs.lastEnergyPotionWeek === currentWeek) {
-            addToast('Poção de Energia já usada esta semana!', 'danger');
+            addToast('Poção de Energia ja usada esta semana!', 'danger');
             SFX.error();
             return;
           }
@@ -1996,7 +1986,7 @@ export default function RunaRancher() {
         if (item.id === 'feast') {
           const currentWeek = getWeekNumber(gs.day);
           if (gs.lastFeastWeek === currentWeek) {
-            addToast('Banquete Real já usado esta semana!', 'danger');
+            addToast('Banquete Real ja usado esta semana!', 'danger');
             SFX.error();
             return;
           }
@@ -2005,7 +1995,7 @@ export default function RunaRancher() {
         // Semente de Ouro: planta (não dá ouro imediato). Só pode ter 1 ativa por vez.
         if (item.id === 'gold_seed') {
           if (gs.goldSeedPlantDay >= 0) {
-            addToast('Você já tem uma semente crescendo! Aguarde a colheita.', 'danger');
+            addToast('Voce ja tem uma semente crescendo! Aguarde a colheita.', 'danger');
             SFX.error();
             return;
           }
@@ -2058,7 +2048,7 @@ export default function RunaRancher() {
         if (item.id === 'potion_hp') {
           if (!gs.inventory) gs.inventory = { stackable: {}, equipments: [], learnedRecipes: [] };
           gs.inventory.stackable['potion_hp_small'] = (gs.inventory.stackable['potion_hp_small'] || 0) + 1;
-          addToast(`${item.name} adicionada ao inventário!`, 'success');
+          addToast(`${item.name} adicionada ao inventario!`, 'success');
           SFX.feed();
           spawnParticles(item.icon, item.color, 5);
           rerender();
@@ -2090,7 +2080,7 @@ export default function RunaRancher() {
         if (gs.monster && item.effect.tempBuff) {
           const tb = item.effect.tempBuff;
           const added = addTempBuff(gs.monster, tb.stat, tb.amount, gs.day);
-          addToast(`Buff temporário de ${tb.stat.toUpperCase()} +${added}! (expira em 7 dias)`, 'success');
+          addToast(`Buff temporario de ${tb.stat.toUpperCase()} +${added}! (expira em 7 dias)`, 'success');
           // ===== UI-ACHIEVEMENTS-BATCH: tônicos sobre stat já no CAP =====
           // Detecta se o stat base já estava no cap — o buff temporário bypassa o cap
           // e efetivamente "soma ao CAP" (cenário coberto por esta conquista).
@@ -2124,7 +2114,7 @@ export default function RunaRancher() {
         const gs = gsRef.current;
         const item = getEventItem(eventItem.id);
         if (!item) {
-          addToast('Item de evento indisponível!', 'danger');
+          addToast('Item de evento indisponivel!', 'danger');
           SFX.error();
           return;
         }
@@ -2244,13 +2234,13 @@ export default function RunaRancher() {
     safe(() => {
       const gs = gsRef.current;
       const def = getItemDef(itemId);
-      if (!def || !def.effect) { addToast('Item não utilizável.', 'danger'); SFX.error(); return; }
+      if (!def || !def.effect) { addToast('Item nao utilizavel.', 'danger'); SFX.error(); return; }
       if (!gs.monster) { addToast('Nenhum monstro ativo!', 'danger'); SFX.error(); return; }
       const m = gs.monster;
       const eff = def.effect;
       // v0.16.2: Não permite usar poção de cura se vida já está cheia
       if ((eff.kind === 'heal_hp' || eff.kind === 'heal_hp_pct') && m.hp >= m.maxHp) {
-        addToast('Vida já está cheia!', 'danger');
+        addToast('Vida ja esta cheia!', 'danger');
         SFX.error();
         return;
       }
@@ -2313,15 +2303,15 @@ export default function RunaRancher() {
         // no início da próxima batalha (em startBattle).
         case 'buff_atk':
           (m as any)._pendingBattleBuff = { type: 'berserk', amount: eff.amount };
-          msg += ` buff inicial: Fúria na próxima batalha!`;
+          msg += ` buff inicial: Furia na proxima batalha!`;
           break;
         case 'buff_shield':
           (m as any)._pendingBattleBuff = { type: 'shield', amount: eff.amount };
-          msg += ` buff inicial: Escudo na próxima batalha!`;
+          msg += ` buff inicial: Escudo na proxima batalha!`;
           break;
         default:
           // buff_atk, buff_def, etc. são apenas para batalha — não aplicável no rancho
-          addToast('Este item só pode ser usado em batalha.', 'danger');
+          addToast('Este item so pode ser usado em batalha.', 'danger');
           SFX.error();
           return;
       }
@@ -2329,7 +2319,7 @@ export default function RunaRancher() {
       addToast(msg, 'success');
       SFX.feed();
       rerender();
-    }, 'Erro ao usar item do inventário');
+    }, 'Erro ao usar item do inventario');
   }, [addToast, rerender, safe, removeStackable]);
 
   // equipAmulet: equipa um amuleto no monstro ativo. Se já houver um amuleto OU catalyst
@@ -2341,7 +2331,7 @@ export default function RunaRancher() {
       const eq = gs.inventory?.equipments.find((e) => e.uid === uid);
       if (!eq) return;
       const def = getItemDef(eq.itemId);
-      if (!def || def.category !== 'equipment') { addToast('Item não equipável.', 'danger'); return; }
+      if (!def || def.category !== 'equipment') { addToast('Item nao equipavel.', 'danger'); return; }
       const m = gs.monster as any;
       // v0.16.2: Se já tem um amuleto equipado, devolve ao inventário e reverte bônus de HP max
       if (gs.monster.equippedItemId) {
@@ -2438,7 +2428,7 @@ export default function RunaRancher() {
     safe(() => {
       const gs = gsRef.current;
       const def = getItemDef(itemId);
-      if (!def || !def.sellable) { addToast('Item não vendível.', 'danger'); return; }
+      if (!def || !def.sellable) { addToast('Item nao vendivel.', 'danger'); return; }
       const have = gs.inventory?.stackable[itemId] || 0;
       const sellQty = Math.min(qty, have);
       if (sellQty <= 0) return;
@@ -2458,7 +2448,7 @@ export default function RunaRancher() {
       const eq = gs.inventory?.equipments.find((e) => e.uid === uid);
       if (!eq) return;
       const def = getItemDef(eq.itemId);
-      if (!def || !def.sellable) { addToast('Item não vendível.', 'danger'); return; }
+      if (!def || !def.sellable) { addToast('Item nao vendivel.', 'danger'); return; }
       removeEquipment(uid);
       gs.gold += def.sellPrice;
       addToast(`Vendeu ${def.name} por ${formatGold(def.sellPrice)} ouro.`, 'gold');
@@ -2472,7 +2462,7 @@ export default function RunaRancher() {
     safe(() => {
       const gs = gsRef.current;
       const def = getItemDef(itemId);
-      if (!def || !def.destroyable) { addToast('Item não destrutível.', 'danger'); return; }
+      if (!def || !def.destroyable) { addToast('Item nao destrutivel.', 'danger'); return; }
       const have = gs.inventory?.stackable[itemId] || 0;
       const destQty = Math.min(qty, have);
       if (destQty <= 0) return;
@@ -2490,7 +2480,7 @@ export default function RunaRancher() {
       const eq = gs.inventory?.equipments.find((e) => e.uid === uid);
       if (!eq) return;
       const def = getItemDef(eq.itemId);
-      if (!def || !def.destroyable) { addToast('Item não destrutível.', 'danger'); return; }
+      if (!def || !def.destroyable) { addToast('Item nao destrutivel.', 'danger'); return; }
       removeEquipment(uid);
       addToast(`Destruiu ${def.name}.`, 'info');
       SFX.click();
@@ -2544,9 +2534,9 @@ export default function RunaRancher() {
       const eq = gs.inventory?.equipments.find((e) => e.uid === uid);
       if (!eq) return;
       const def = getItemDef(eq.itemId);
-      if (!def || def.category !== 'fusion_catalyst') { addToast('Item não é um catalisador.', 'danger'); return; }
+      if (!def || def.category !== 'fusion_catalyst') { addToast('Item nao e um catalisador.', 'danger'); return; }
       if (!def.fusionCompatibleElements || !def.fusionCompatibleElements.includes(gs.monster.element)) {
-        addToast('Catalisador incompatível com este monstro!', 'danger'); SFX.error(); return;
+        addToast('Catalisador incompativel com este monstro!', 'danger'); SFX.error(); return;
       }
       const m = gs.monster as any;
       // v0.16.2: Se já tem um catalyst equipado, devolve ao inventário
@@ -2766,9 +2756,7 @@ export default function RunaRancher() {
   // ===== Debug Console API =====
   // Expõe funções no window.rr para testes via DevTools console.
   // Útil para QA, balanceamento, testes de fluxo.
-  // Só em desenvolvimento: a senha fica no JS do navegador, então não protege nada em produção.
   useEffect(() => {
-    if (process.env.NODE_ENV === 'production') return;
     (window as any).rr = {
       // ===== Estado (leitura) =====
       gs: gsRef,
@@ -2814,9 +2802,9 @@ export default function RunaRancher() {
       pass(code: string) {
         if (code === 'IDDQD') {
           consoleUnlocked = true;
-          return 'Console desbloqueado! Todos os comandos disponíveis.';
+          return 'Console desbloqueado! Todos os comandos disponiveis.';
         }
-        return 'Código incorreto.';
+        return 'Codigo incorreto.';
       },
       setGold(n: number) { if (!consoleUnlocked) return 'Console locked.'; gsRef.current.gold = Math.max(0, n); rerender(); autoSave(); return `Gold: ${n}`; },
       addGold(n: number) { if (!consoleUnlocked) return 'Console locked.'; gsRef.current.gold += n; rerender(); autoSave(); return `Gold: ${gsRef.current.gold}`; },
@@ -2836,10 +2824,10 @@ export default function RunaRancher() {
         return `Day: ${g.day}, Monster age: ${g.monster.activeDays}`;
       },
       setPity(n: number) { if (!consoleUnlocked) return 'Console locked.'; gsRef.current.summonsSinceLegendary = Math.max(0, Math.min(50, n)); rerender(); return `Pity: ${gsRef.current.summonsSinceLegendary}/50`; },
-      maxPity() { if (!consoleUnlocked) return 'Console locked.'; gsRef.current.summonsSinceLegendary = 50; rerender(); return 'Pity max! Próxima invocação = 20% lendário'; },
+      maxPity() { if (!consoleUnlocked) return 'Console locked.'; gsRef.current.summonsSinceLegendary = 50; rerender(); return 'Pity max! Proxima invocacao = 20% lendario'; },
       resetPity() { if (!consoleUnlocked) return 'Console locked.'; gsRef.current.summonsSinceLegendary = 0; rerender(); return 'Pity resetado'; },
       addAlphaKills(n = 5) { if (!consoleUnlocked) return 'Console locked.'; gsRef.current.alphaKills += n; rerender(); autoSave(); return `Alpha kills: ${gsRef.current.alphaKills}`; },
-      resetCosmic() { if (!consoleUnlocked) return 'Console locked.'; gsRef.current.cosmicProgress = 5; gsRef.current.cosmicCharges = 1; rerender(); autoSave(); return 'Energia Cósmica carregada!'; },
+      resetCosmic() { if (!consoleUnlocked) return 'Console locked.'; gsRef.current.cosmicProgress = 5; gsRef.current.cosmicCharges = 1; rerender(); autoSave(); return 'Energia Cosmica carregada!'; },
       // ===== Clima de chuva (Task 11): rr.rain() ativa/desativa chuva no rancho =====
       // Uso: rr.rain()       -> ativa chuva por 3 dias (default)
       //      rr.rain(2)      -> ativa chuva por 2 dias
@@ -2852,13 +2840,13 @@ export default function RunaRancher() {
           g.rainbowBlessedStats = []; g.rainbowWeek = -1; // reset arco-íris ao desativar chuva
           refreshRanchMusic();
           rerender(); autoSave();
-          return 'Chuva desativada. Céu limpo.';
+          return 'Chuva desativada. Ceu limpo.';
         }
         g.weather = 'rain'; g.weatherDaysLeft = Math.max(1, Math.floor(days));
         g.rainbowBlessedStats = []; g.rainbowWeek = -1; // nova chuva = arco-íris não rolado (use rr.rainbow)
         refreshRanchMusic();
         rerender(); autoSave();
-        return `Chuva ativada! ${g.weatherDaysLeft} dia(s) restante(s). Arco-íris: NÃO rolado (use rr.rainbow() para forçar).`;
+        return `Chuva ativada! ${g.weatherDaysLeft} dia(s) restante(s). Arco-íris: NAO rolado (use rr.rainbow() para forcar).`;
       },
       // ===== rr.rainbow: força o arco-íris (Rework 0809-31) =====
       // Rework: agora o arco-íris seleciona 1-4 stats abençoados que persistem enquanto
@@ -2905,7 +2893,7 @@ export default function RunaRancher() {
         addToast(`🌈 Arco-íris forçado! Stats abençoados: ${blessed.map(s => s.toUpperCase()).join(', ')}. +2 base ao treinar UM destes stats (1x por chuva — o arco-íris se desfaz ao usá-lo).`, 'gold');
         spawnParticles('fa-rainbow', '#b388ff', 12);
         rerender(); autoSave();
-        return `🌈 Arco-íris ativo! ${blessed.length} stat(s) abençoado(s): ${blessed.join(', ')}. Chuva: ${gs.weatherDaysLeft} dia(s). Treine UM para consumir o bônus (+2 base).`;
+        return `🌈 Arco-íris ativo! ${blessed.length} stat(s) abençoado(s): ${blessed.join(', ')}. Chuva: ${gs.weatherDaysLeft} dia(s). Treine UM para consumir o bonus (+2 base).`;
       },
       setStat(stat: 'attack' | 'defense' | 'speed' | 'magic' | 'hp' | 'maxHp' | 'level' | 'hunger' | 'happiness' | 'energy', value: number) {
         if (!consoleUnlocked) return 'Console locked.';
@@ -2964,8 +2952,8 @@ export default function RunaRancher() {
         m.shiny = next;
         rerender(); autoSave();
         return next
-          ? `${m.name} agora e CROMÁTICO! Cores invertidas e faíscas ativadas.`
-          : `${m.name} não e mais cromático.`;
+          ? `${m.name} agora e CROMATICO! Cores invertidas e faiscas ativadas.`
+          : `${m.name} nao e mais cromatico.`;
       },
       heal() {
         if (!consoleUnlocked) return 'Console locked.';
@@ -3072,7 +3060,7 @@ export default function RunaRancher() {
       //      rr.tournament('clear')        -> remove torneio ativo e inscrições
       // Requer desbloqueio do console (rr.pass com senha de desenvolvedor) primeiro.
       tournament(type?: 'regional' | 'grand' | 'ascension' | 'champion' | 'clear') {
-        if (!consoleUnlocked) return 'Console locked. Comandos de modificação requerem desbloqueio do desenvolvedor.';
+        if (!consoleUnlocked) return 'Console locked. Comandos de modificacao requerem desbloqueio do desenvolvedor.';
         const gs = gsRef.current;
         if (type === 'clear') {
           const col = getColiseum(gs);
@@ -3116,7 +3104,7 @@ export default function RunaRancher() {
       // ===== v0.41: rr.dungeon() — força descoberta de masmorra (debug) =====
       // Gera uma masmorra no mapa para teste. Requer desbloqueio do console.
       dungeon(type?: 'caverna' | 'derrelito' | 'masmorra') {
-        if (!consoleUnlocked) return 'Console locked. Comandos de modificação requerem desbloqueio do desenvolvedor.';
+        if (!consoleUnlocked) return 'Console locked. Comandos de modificacao requerem desbloqueio do desenvolvedor.';
         const gs = gsRef.current;
         if (!gs.monster) return 'Nenhum monstro ativo!';
         const seed = (gs.monster.seed ?? gs.day) ^ (gs.day * 31);
@@ -3131,7 +3119,7 @@ export default function RunaRancher() {
       // Uso: rr.fusionkit() | rr.fusionkit('ignis','umbra') | rr.fusionkit('lux','ventus', false)
       //      rr.fusionkit('ignis','umbra', false, true) — true no 4º arg = Amuleto da Sorte no pai A
       fusionkit(elemA?: string, elemB?: string, withCatalyst?: boolean, withLuckyAmulet?: boolean) {
-        if (!consoleUnlocked) return 'Console locked. Comandos de modificação requerem desbloqueio do desenvolvedor.';
+        if (!consoleUnlocked) return 'Console locked. Comandos de modificacao requerem desbloqueio do desenvolvedor.';
         const gs = gsRef.current;
         const mk = (el: ElementKey, tag: string) => {
           const m = makeMonsterFromRune({
@@ -3168,20 +3156,20 @@ export default function RunaRancher() {
         gs.gold += 500;
         autoSave();
         rerender();
-        return `Kit de fusão no CRYO: ${a.name} Lv5${a.fusionItemDefId ? ' + catalisador' : ''}${a.equippedItemDefId ? ' + amuleto da sorte' : ''} + ${b.name} Lv5. Ouro +500. Va ao CRYO, selecione os 2 e funda.`;
+        return `Kit de fusao no CRYO: ${a.name} Lv5${a.fusionItemDefId ? ' + catalisador' : ''}${a.equippedItemDefId ? ' + amuleto da sorte' : ''} + ${b.name} Lv5. Ouro +500. Va ao CRYO, selecione os 2 e funda.`;
       },
       help() {
         console.log(`
 🎮 RunaRancher Debug Console (window.rr)
 
-LEITURA (sempre disponível):
+LEITURA (sempre disponivel):
   rr.state, rr.gold, rr.day, rr.monster, rr.pity, rr.alphaKills, rr.cosmicCooldown
 
-SENHA (desbloqueia modificação):
-  rr.pass('<senha>')  -> desbloqueia TODOS os comandos de modificação
+SENHA (desbloqueia modificacao):
+  rr.pass('<senha>')  -> desbloqueia TODOS os comandos de modificacao
   (senha restrita ao desenvolvedor — não disponível para jogadores)
 
-MODIFICAÇÃO (requer desbloqueio via rr.pass primeiro):
+MODIFICACAO (requer desbloqueio via rr.pass primeiro):
   rr.setGold(99999), rr.addGold(1000), rr.setDay(50), rr.advanceDay(10)
   rr.setPity(49), rr.maxPity(), rr.addAlphaKills(5), rr.resetCosmic()
   rr.rain()         -> ativa chuva por 3 dias
@@ -3204,24 +3192,24 @@ GALERIA:
   rr.gallery()       -> desbloqueia TODAS as formas (temporário, não salva)
   rr.galreset()      -> oculta formas não vistas (formCounts = 0)
 
-ÚTIL:
+UTIL:
   rr.heal(), rr.fullheal(), rr.save(), rr.reload(), rr.clearSaves()
 
 COLISEU (debug):
-  rr.tournament()            -> força Torneio Regional hoje + inscreve
-  rr.tournament('grand')     -> força Grande Torneio hoje + inscreve
-  rr.tournament('ascension') -> força Torneio de Ascensão (16) + inscreve
-  rr.tournament('clear')     -> remove torneio ativo e inscrições
+  rr.tournament()            -> forca Torneio Regional hoje + inscreve
+  rr.tournament('grand')     -> forca Grande Torneio hoje + inscreve
+  rr.tournament('ascension') -> forca Torneio de Ascensao (16) + inscreve
+  rr.tournament('clear')     -> remove torneio ativo e inscricoes
 
 MASMORRAS (debug):
-  rr.dungeon()           -> gera masmorra aleatória no mapa (nível do jogador ±2)
-  rr.dungeon('caverna')  -> força tipo caverna
-  rr.dungeon('derrelito')-> força tipo derrelito
-  rr.dungeon('masmorra') -> força tipo masmorra
+  rr.dungeon()           -> gera masmorra aleatoria no mapa (nivel do jogador ±2)
+  rr.dungeon('caverna')  -> forca tipo caverna
+  rr.dungeon('derrelito')-> forca tipo derrelito
+  rr.dungeon('masmorra') -> forca tipo masmorra
 
-FUSÃO (debug — v0.44.5):
+FUSAO (debug — v0.44.5):
   rr.fusionkit()                       -> ignis Lv5 + umbra Lv5 no CRYO + catalisador do par no pai A (+500 ouro)
-  rr.fusionkit('lux','ventus')         -> par Aurora (sorte) com catalisador (não existe p/ esse par — kit sem item)
+  rr.fusionkit('lux','ventus')         -> par Aurora (sorte) com catalisador (nao existe p/ esse par — kit sem item)
   rr.fusionkit('ignis','umbra', false) -> kit SEM catalisador (teste da progressão/chance)
   rr.fusionkit('lux','ventus', false, true) -> pai A com Amuleto da Sorte (teste do +10%)
 
@@ -3231,7 +3219,7 @@ PLAYTEST LOG (para análise de balanceamento — NÃO liga god mode):
   rr.testlog('status')  -> resumo numérico (dias, combates, vitórias, turnos médios)
   rr.testlog('clear')   -> limpa o log (começar um teste novo)
 
-EXPORT CSV (sempre disponível — não modifica estado):
+EXPORT CSV (sempre disponivel — não modifica estado):
   rr.export()           -> baixa 3 CSVs p/ análise em planilha:
                            runa_itens_equipamentos.csv (itens/equipamentos)
                            runa_conquistas.csv (conquistas)
@@ -3240,7 +3228,7 @@ EXPORT CSV (sempre disponível — não modifica estado):
         return 'Ajuda exibida no console!';
       },
     };
-    console.log('%c🎮 RunaRancher Debug Console ativo! Digite rr.help(). Comandos de modificação requerem desbloqueio (senha restrita ao desenvolvedor).', 'color:#2ecc71;font-weight:bold');
+    console.log('%c🎮 RunaRancher Debug Console ativo! Digite rr.help(). Comandos de modificacao requerem desbloqueio (senha restrita ao desenvolvedor).', 'color:#2ecc71;font-weight:bold');
   }, [rerender, autoSave, applyDailyEffects, refreshRanchMusic, checkLevelUp, setLevelUpData]);
 
   // ===== Open mini panel =====
@@ -3252,7 +3240,7 @@ EXPORT CSV (sempre disponível — não modifica estado):
         if (!m) return;
         // Recusa por tristeza — checagem para alimentar/treinar
         if (type === 'feeding' && m.hunger >= 95) {
-          addToast(m.name + ' está cheio!', 'danger');
+          addToast(m.name + ' esta cheio!', 'danger');
           return;
         }
         if (type === 'training' && m.energy < 20) {
@@ -3394,42 +3382,37 @@ EXPORT CSV (sempre disponível — não modifica estado):
     }
   }, [pvp.session]);
 
-  // ===== v0.42: Aposta + estatísticas de amistoso — FONTE ÚNICA DE VERDADE =====
+  // ===== v0.42→v0.46: Recorde de amistoso POR MONSTRO — FONTE ÚNICA DE VERDADE =====
   //   Aplica exatamente 1 vez por sessão (guard em ref + localStorage sobrevive a refresh).
-  const pvpWagerAppliedRef = useRef<string | null>(null);
+  //   v0.46: fim da aposta — nenhuma transferência de ouro; só vitória/derrota
+  //   contabilizada no MONSTRO ATIVO (quem lutou carrega o próprio recorde).
+  const pvpResultAppliedRef = useRef<string | null>(null);
   useEffect(() => {
     const s = pvp.session;
     if (!s || s.status !== 'finished' || !s.winner) return;
-    if (pvpWagerAppliedRef.current === s.code) return;
+    if (pvpResultAppliedRef.current === s.code) return;
     // Guard anti-duplicidade entre refreshes (a ref se perde ao recarregar)
     let alreadyApplied = false;
     try {
-      const appliedKey = `rr_pvp_wager_${s.code}`;
+      const appliedKey = `rr_pvp_result_${s.code}`;
       alreadyApplied = localStorage.getItem(appliedKey) === '1';
       if (!alreadyApplied) localStorage.setItem(appliedKey, '1');
     } catch { /* ignore */ }
-    pvpWagerAppliedRef.current = s.code;
+    pvpResultAppliedRef.current = s.code;
     if (alreadyApplied) return;
 
     const gs = gsRef.current;
+    const m = gs.monster;
+    if (!m) return; // sem monstro ativo — nada a contabilizar (não deveria ocorrer)
     const mySide = s.isHost ? 'A' : 'B';
     const won = s.winner === mySide;
-    const wager = s.wager || 0;
-    if (!gs.coliseum) {
-      gs.coliseum = { registrations: {}, history: [], activeTournament: null, totalTournaments: 0, totalWins: 0, bestPlacement: 0, friendlyStats: { wins: 0, losses: 0, goldWagered: 0, goldWon: 0 }, visitedOnce: true, tournamentNotifiedDay: -1, energyDrinkUsed: false, pendingRewards: [] };
-    }
-    if (!gs.coliseum.friendlyStats) gs.coliseum.friendlyStats = { wins: 0, losses: 0, goldWagered: 0, goldWon: 0 };
     if (won) {
-      gs.gold += wager;
-      gs.coliseum.friendlyStats.wins++;
-      gs.coliseum.friendlyStats.goldWon += wager;
-      addToast(s.endReason === 'flee' ? `O oponente fugiu! Vitória por WO: +${wager} ouro.` : `Você venceu o duelo! +${wager} ouro.`, 'gold');
+      m.pvpWins = (m.pvpWins || 0) + 1;
+      addToast(s.endReason === 'flee' ? 'O oponente fugiu! Vitória por WO.' : `Você venceu o duelo! (${m.pvpWins}ª vitória de ${m.name})`, 'gold');
       SFX.victory();
     } else {
-      gs.gold = Math.max(0, gs.gold - wager);
-      gs.coliseum.friendlyStats.losses++;
-      gs.coliseum.friendlyStats.goldWagered += wager;
-      addToast(s.endReason === 'flee' ? 'Você fugiu do duelo. Derrota por WO.' : `Você perdeu o duelo. -${wager} ouro.`, 'danger');
+      m.pvpLosses = (m.pvpLosses || 0) + 1;
+      addToast(s.endReason === 'flee' ? 'Você fugiu do duelo. Derrota por WO.' : 'Você perdeu o duelo.', 'danger');
       SFX.error();
     }
     autoSave();
@@ -3509,22 +3492,6 @@ EXPORT CSV (sempre disponível — não modifica estado):
     }
   }, [pvpSessionCode, pvpIsHost, startPvpBattle]);
 
-  const requestNewGame = (skipTutorialSteps: boolean) => {
-    if (!hasAutoSave) { startNewGameWithTutorial(skipTutorialSteps); return; }
-    showConfirm(
-      'Começar outro jogo?',
-      'O jogo que você pode continuar agora será apagado. Os saves feitos nos slots ficam guardados.',
-      () => startNewGameWithTutorial(skipTutorialSteps),
-      { confirmLabel: 'Começar outro', danger: true },
-    );
-  };
-
-  const closeJournal = useCallback(() => {
-    gsRef.current.chaptersRead = openChapters(gsRef.current);
-    setJournalOpen(false);
-    autoSave();
-  }, [autoSave]);
-
   // ===== Keyboard shortcuts (declarado depois das funções que usa) =====
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -3537,20 +3504,8 @@ EXPORT CSV (sempre disponível — não modifica estado):
         if (achievementsOpen) { setAchievementsOpen(false); return; }
         if (tutorialOpen) { setTutorialOpen(false); return; }
         if (galleryOpen) { setGalleryOpen(false); return; }
-        if (journalOpen) { closeJournal(); return; }
         if (saveModalMode) { setSaveModalMode(null); return; }
         if (miniPanel) { closeMiniPanel(); return; }
-        if (shopOpen) { setShopOpen(false); return; }
-        if (guildOpen) { setGuildOpen(false); return; }
-        if (inventoryOpen) { setInventoryOpen(false); return; }
-        if (equipmentOpen) { setEquipmentOpen(false); return; }
-        if (settingsOpen) { setSettingsOpen(false); return; }
-        if (elementTableOpen) { setElementTableOpen(false); return; }
-        if (skillsModalOpen) { setSkillsModalOpen(false); return; }
-        if (detailedStatsOpen) { setDetailedStatsOpen(false); return; }
-        if (routeSelectOpen) { setRouteSelectOpen(false); return; }
-        if (loginModalOpen) { setLoginModalOpen(false); return; }
-        if (userProfileOpen) { setUserProfileOpen(false); return; }
         return;
       }
       if (e.key === 'Enter') {
@@ -3583,16 +3538,14 @@ EXPORT CSV (sempre disponível — não modifica estado):
           return;
         }
         if (e.key === '3') { battleAction('defend'); return; }
-        if (e.key === '4' && gs.tutorialStep <= 0) { window.dispatchEvent(new CustomEvent('rr-open-item-panel')); return; }
-        if (e.key === '5' && gs.tutorialStep <= 0) { battleAction('flee'); return; }
+        if (e.key === '4' && gs.tutorialStep <= 0) { battleAction('flee'); return; }
       }
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
   }, [
-    levelUpData, questsOpen, achievementsOpen, tutorialOpen, galleryOpen, journalOpen, closeJournal, saveModalMode, miniPanel,
+    levelUpData, questsOpen, achievementsOpen, tutorialOpen, galleryOpen, saveModalMode, miniPanel,
     confirmMonster, summonMonster, battleAction, closeMiniPanel,
-    shopOpen, guildOpen, inventoryOpen, equipmentOpen, settingsOpen, elementTableOpen, skillsModalOpen, detailedStatsOpen, routeSelectOpen, loginModalOpen, userProfileOpen,
   ]);
 
   // ===== Summon particles =====
@@ -3859,7 +3812,7 @@ EXPORT CSV (sempre disponível — não modifica estado):
         <div className="rr-overlay rr-overlay-backdrop active">
           <div className="rr-card text-center anim-slide" style={{ maxWidth: 400, width: '90%' }}>
             <p className="rr-font-cinzel text-xs mb-2" style={{ color: 'var(--rr-m)' }}>
-              A fusão revelou uma nova criatura!
+              A fusao revelou uma nova criatura!
             </p>
             <canvas ref={fusionRevealCanvasRef} width={200} height={200} style={{ display: 'block', margin: '0 auto', borderRadius: 12, background: 'rgba(0,0,0,.2)' }}></canvas>
             {/* Rarity badge */}
@@ -3901,11 +3854,11 @@ EXPORT CSV (sempre disponível — não modifica estado):
                 maxLength={16}
                 defaultValue={fusionReveal.name}
                 className="flex-1 min-w-0 px-3 py-2 rounded-lg text-center rr-font-cinzel font-bold text-lg"
-                style={{ background: '#0a0805', border: '2px solid var(--rr-br)', color: 'var(--rr-al)' }}
+                style={{ background: '#0a0805', border: '2px solid var(--rr-br)', color: 'var(--rr-al)', outline: 'none' }}
               />
               <button
                 className="rr-btn rr-btn-sm shrink-0"
-                title="Nome aleatório"
+                title="Nome aleatorio"
                 onClick={() => {
                   const generated = generateRandomName(gBE(fusionReveal));
                   const input = document.getElementById('fusion-name-input') as HTMLInputElement | null;
@@ -3941,7 +3894,7 @@ EXPORT CSV (sempre disponível — não modifica estado):
               </h3>
             </div>
             <p className="text-xs mb-2" style={{ color: 'var(--rr-m)' }}>
-              Versão do save: <strong>{loadWarning.from}</strong> → Atual: <strong>{loadWarning.to}</strong>.
+              Versao do save: <strong>{loadWarning.from}</strong> → Atual: <strong>{loadWarning.to}</strong>.
             </p>
             <ul className="text-left text-xs mb-3" style={{ color: 'var(--rr-t)', listStyle: 'disc', paddingLeft: 20, lineHeight: 1.8 }}>
               {loadWarning.issues.map((iss, i) => (
@@ -4139,7 +4092,7 @@ EXPORT CSV (sempre disponível — não modifica estado):
             <p className="text-xs mb-3" style={{ color: 'var(--rr-m)' }}>
               O monstro retornou com <b style={{ color: '#e74c3c' }}>1 HP</b>. Use Tratar ou descanse para recuperá-lo antes de lutar novamente.
             </p>
-            <p className="text-xs mb-4" style={{ color: 'var(--rr-m)' }}>
+            <p className="text-xs mb-4" style={{ color: 'var(--rr-br)' }}>
               <i className="fas fa-hourglass-half mr-1"></i>
               {cosmicResult.hasCharge ? 'Energia Cósmica: Carregada' : 'Energia Cósmica: Carregando...'}
             </p>
@@ -4668,7 +4621,7 @@ EXPORT CSV (sempre disponível — não modifica estado):
                 <i className={`fas ${isReady ? 'fa-spa' : 'fa-seedling'}`}></i>
               </div>
               <h3 className="rr-font-cinzel text-lg font-bold mb-2" style={{ color: '#f0c040' }}>
-                {isReady ? 'Semente Pronta!' : 'Sua semente está crescendo'}
+                {isReady ? 'Semente Pronta!' : 'Sua semente esta crescendo'}
               </h3>
               {!isReady ? (
                 <>
@@ -4821,7 +4774,7 @@ EXPORT CSV (sempre disponível — não modifica estado):
                   const canEnter = (canAfford || route.cost === 0) && levelOK;
                   // Motivo de bloqueio: apenas ouro insuficiente — o nível já é exibido como badge.
                   const lockedReason = levelOK && !canAfford
-                    ? `Custa ${formatGold(route.cost)} ouros (você tem ${formatGold(gs.gold)})`
+                    ? `Custa ${formatGold(route.cost)} ouros (voce tem ${formatGold(gs.gold)})`
                     : null;
                   return (
                     <div
@@ -4854,8 +4807,8 @@ EXPORT CSV (sempre disponível — não modifica estado):
                       {/* Detalhes sempre visíveis (sem chevron — pouca informação oculta) */}
                       <p className="text-xs" style={{ color: 'var(--rr-m)', textAlign: 'left', marginTop: 4 }}>{route.description}</p>
                       <div className="flex gap-3 text-xs flex-wrap">
-                        <span style={{ color: '#e74c3c' }}><i className="fas fa-skull mr-0.5"></i>Dificuldade ×{route.difficultyMult}</span>
-                        <span style={{ color: '#2ecc71' }}><i className="fas fa-trophy mr-0.5"></i>Recompensa ×{route.rewardMult}</span>
+                        <span style={{ color: '#e74c3c' }}><i className="fas fa-skull mr-0.5"></i>Dif: x{route.difficultyMult}</span>
+                        <span style={{ color: '#2ecc71' }}><i className="fas fa-trophy mr-0.5"></i>Rec: x{route.rewardMult}</span>
                         {route.cost > 0 && (
                           <span style={{ color: '#f0c040' }}>
                             <i className="fas fa-coins mr-0.5"></i>{formatGold(route.cost)}
@@ -5016,7 +4969,7 @@ EXPORT CSV (sempre disponível — não modifica estado):
                   const lockedReason = isCompleted
                     ? 'Rota já conquistada esta semana — aguarde a próxima semana.'
                     : levelOK && !canAfford
-                      ? `Custa ${formatGold(route.cost)} ouros (você tem ${formatGold(gs.gold)})`
+                      ? `Custa ${formatGold(route.cost)} ouros (voce tem ${formatGold(gs.gold)})`
                       : null;
                   return (
                     <div
@@ -5070,8 +5023,8 @@ EXPORT CSV (sempre disponível — não modifica estado):
                       {/* Detalhes sempre visíveis (sem chevron — pouca informação oculta) */}
                       <p className="text-xs" style={{ color: 'var(--rr-m)', textAlign: 'left', marginTop: 4 }}>{route.description}</p>
                       <div className="flex gap-3 text-xs flex-wrap">
-                        <span style={{ color: '#e74c3c' }}><i className="fas fa-skull mr-0.5"></i>Dificuldade ×{route.difficultyMult}</span>
-                        <span style={{ color: '#2ecc71' }}><i className="fas fa-trophy mr-0.5"></i>Recompensa ×{route.rewardMult}</span>
+                        <span style={{ color: '#e74c3c' }}><i className="fas fa-skull mr-0.5"></i>Dif: x{route.difficultyMult}</span>
+                        <span style={{ color: '#2ecc71' }}><i className="fas fa-trophy mr-0.5"></i>Rec: x{route.rewardMult}</span>
                         <span style={{ color: '#a855f7' }}>
                           <i className="fas fa-dragon mr-0.5"></i>Boss elemental: 6ª batalha
                         </span>
@@ -5127,7 +5080,7 @@ EXPORT CSV (sempre disponível — não modifica estado):
                     const canEnter = canAfford && levelOK;
                     // Motivo de bloqueio: apenas ouro insuficiente — o nível já é exibido como badge.
                     const lockedReason = levelOK && !canAfford
-                      ? `Custa ${formatGold(route.cost)} ouros (você tem ${formatGold(gs.gold)})`
+                      ? `Custa ${formatGold(route.cost)} ouros (voce tem ${formatGold(gs.gold)})`
                       : null;
                     return (
                       <div
@@ -5158,8 +5111,8 @@ EXPORT CSV (sempre disponível — não modifica estado):
                         {/* Detalhes sempre visíveis (sem chevron — pouca informação oculta) */}
                         <p className="text-xs" style={{ color: 'var(--rr-m)', textAlign: 'left', marginTop: 4 }}>{route.description}</p>
                         <div className="flex gap-3 text-xs flex-wrap">
-                          <span style={{ color: '#e74c3c' }}><i className="fas fa-skull mr-0.5"></i>Dificuldade ×{route.difficultyMult}</span>
-                          <span style={{ color: '#2ecc71' }}><i className="fas fa-trophy mr-0.5"></i>Recompensa ×{route.rewardMult}</span>
+                          <span style={{ color: '#e74c3c' }}><i className="fas fa-skull mr-0.5"></i>Dif: x{route.difficultyMult}</span>
+                          <span style={{ color: '#2ecc71' }}><i className="fas fa-trophy mr-0.5"></i>Rec: x{route.rewardMult}</span>
                           {route.cost > 0 && (
                             <span style={{ color: '#f0c040' }}>
                               <i className="fas fa-coins mr-0.5"></i>{formatGold(route.cost)}
@@ -5296,8 +5249,8 @@ EXPORT CSV (sempre disponível — não modifica estado):
                             </div>
                             <p className="text-xs" style={{ color: 'var(--rr-m)', textAlign: 'left', marginTop: 4 }}>{route.description}</p>
                             <div className="flex gap-3 text-xs flex-wrap">
-                              <span style={{ color: '#e74c3c' }}><i className="fas fa-skull mr-0.5"></i>Dificuldade ×{route.difficultyMult}</span>
-                              <span style={{ color: '#2ecc71' }}><i className="fas fa-trophy mr-0.5"></i>Recompensa ×{route.rewardMult}</span>
+                              <span style={{ color: '#e74c3c' }}><i className="fas fa-skull mr-0.5"></i>Dif: x{route.difficultyMult}</span>
+                              <span style={{ color: '#2ecc71' }}><i className="fas fa-trophy mr-0.5"></i>Rec: x{route.rewardMult}</span>
                               <span style={{ color: '#f0c040' }}><i className="fas fa-coins mr-0.5"></i>{formatGold(route.cost)}</span>
                               {!daysExpired ? (
                                 <span style={{ color: daysLeft <= 3 ? '#e74c3c' : '#c99cf5' }}><i className="fas fa-hourglass-half mr-0.5"></i>Expira em {daysLeft} dia(s)</span>
@@ -5367,7 +5320,7 @@ EXPORT CSV (sempre disponível — não modifica estado):
         const title = isPowerful ? 'Monstro Poderoso!' : 'Vida Baixa!';
         const msg = isPowerful
           ? `Um ${battleWarning.enemyName} (Nv.${battleWarning.enemyLevel}) foi avistado! Este inimigo e perigoso!`
-          : `${m.name} está com a vida baixa (${Math.round(battleWarning.hpPct * 100)}%) e combater o próximo inimigo poderá ser arriscado!`;
+          : `${m.name} esta com a vida baixa (${Math.round(battleWarning.hpPct * 100)}%) e combater o proximo inimigo podera ser arriscado!`;
         return (
           <div className="rr-overlay rr-overlay-backdrop active" style={{ zIndex: 120 }}>
             <div className="rr-card anim-slide text-center" style={{ maxWidth: 400, width: '90%' }}>
@@ -5420,7 +5373,7 @@ EXPORT CSV (sempre disponível — não modifica estado):
                   }
                   setBattleWarning(null);
                 }}>
-                  <i className="fas fa-hand-fist mr-2"></i>Lutar
+                  <i className="fas fa-sword mr-2"></i>Lutar
                 </button>
               </div>
             </div>
@@ -5468,7 +5421,7 @@ EXPORT CSV (sempre disponível — não modifica estado):
               Nova Semana {weekStartMessage + 1}!
             </h3>
             <p className="text-xs mb-3" style={{ color: 'var(--rr-t)', lineHeight: 1.6 }}>
-              Uma nova semana começa! Novas quests semanais foram geradas. Boa sorte, Rancher!
+              Uma nova semana comeca! Novas quests semanais foram geradas. Boa sorte, Rancher!
             </p>
             <button className="rr-btn rr-btn-fuse w-full" onClick={() => {
               const gs = gsRef.current;
@@ -5476,7 +5429,7 @@ EXPORT CSV (sempre disponível — não modifica estado):
               gs.weekStartDismissed[weekStartMessage] = true;
               setWeekStartMessage(null);
             }}>
-              <i className="fas fa-check mr-2"></i>Começar Semana
+              <i className="fas fa-check mr-2"></i>Comecar Semana
             </button>
           </div>
         </div>
@@ -5518,9 +5471,6 @@ EXPORT CSV (sempre disponível — não modifica estado):
           onClose={() => setDetailedStatsOpen(false)}
         />
       )}
-
-      {journalOpen && <StoryJournal gs={gs} onClose={closeJournal} />}
-      {prologueOpen && <Prologue onDone={() => setPrologueOpen(false)} />}
 
       {/* Achievement unlock popup */}
       {achievementPopup && <AchievementPopup achievement={achievementPopup} onClose={closeAchievementPopup} />}
@@ -5564,7 +5514,7 @@ EXPORT CSV (sempre disponível — não modifica estado):
         applySave={applySave}
         addToast={addToast}
         setTutorialOpen={setTutorialOpen}
-        startNewGameWithTutorial={requestNewGame}
+        startNewGameWithTutorial={startNewGameWithTutorial}
         setOnlineContinueLoading={setOnlineContinueLoading}
         setOnlineSaveInfo={setOnlineSaveInfo}
         setLoginModalOpen={setLoginModalOpen}
@@ -5606,11 +5556,11 @@ EXPORT CSV (sempre disponível — não modifica estado):
               maxLength={16}
               placeholder="Nome..."
               className="flex-1 min-w-0 px-3 py-2 rounded-lg text-center rr-font-cinzel font-bold text-lg"
-              style={{ background: '#0a0805', border: '2px solid var(--rr-br)', color: 'var(--rr-al)' }}
+              style={{ background: '#0a0805', border: '2px solid var(--rr-br)', color: 'var(--rr-al)', outline: 'none' }}
             />
             <button
               className="rr-btn rr-btn-sm shrink-0"
-              title="Nome aleatório"
+              title="Nome aleatorio"
               onClick={() => {
                 const m = gsRef.current.monster;
                 const generated = m ? generateRandomName(gBE(m)) : 'Sem Nome';
@@ -5661,7 +5611,6 @@ EXPORT CSV (sempre disponível — não modifica estado):
         setSkillsModalOpen={setSkillsModalOpen}
         onShowEquipment={() => setEquipmentOpen(true)}
         setGalleryOpen={setGalleryOpen}
-        openJournal={() => { setJournalOpen(true); SFX.click(); }}
         setSaveModalMode={setSaveModalMode}
         setRouteSelectOpen={setRouteSelectOpen}
         showScreen={showScreen}
@@ -5855,7 +5804,7 @@ EXPORT CSV (sempre disponível — não modifica estado):
           m.hp <= 0 ? 'Monstro derrotado — trate-o primeiro.' :
           m.energy < BATTLE_START_ENERGY ? `Energia insuficiente (precisa ${BATTLE_START_ENERGY}).` :
           !levelOK ? `Requer Nv. ${requiredLevel} (seu: ${monsterLevel}).` :
-          !canAfford ? `Custa ${formatGold(route.cost)} ouros (você tem ${formatGold(gs.gold)})` : null;
+          !canAfford ? `Custa ${formatGold(route.cost)} ouros (voce tem ${formatGold(gs.gold)})` : null;
         const handleStart = () => {
           setMapRouteModalOpen(false);
           setSelectedRouteId(null);
@@ -5920,8 +5869,8 @@ EXPORT CSV (sempre disponível — não modifica estado):
                 </div>
                 <p className="text-xs" style={{ color: 'var(--rr-m)', textAlign: 'left', marginTop: 4 }}>{route.description}</p>
                 <div className="flex gap-3 text-xs flex-wrap" style={{ marginTop: 6 }}>
-                  <span style={{ color: '#e74c3c' }}><i className="fas fa-skull mr-0.5"></i>Dificuldade ×{route.difficultyMult}</span>
-                  <span style={{ color: '#2ecc71' }}><i className="fas fa-trophy mr-0.5"></i>Recompensa ×{route.rewardMult}</span>
+                  <span style={{ color: '#e74c3c' }}><i className="fas fa-skull mr-0.5"></i>Dif: x{route.difficultyMult}</span>
+                  <span style={{ color: '#2ecc71' }}><i className="fas fa-trophy mr-0.5"></i>Rec: x{route.rewardMult}</span>
                   {route.cost > 0 && (
                     <span style={{ color: '#f0c040' }}>
                       <i className="fas fa-coins mr-0.5"></i>{formatGold(route.cost)}
@@ -5993,13 +5942,13 @@ EXPORT CSV (sempre disponível — não modifica estado):
           padding: '10px 12px',
           textAlign: 'center',
           fontSize: 11,
-          color: 'var(--rr-m)',
+          color: 'var(--rr-br)',
           fontFamily: 'Cinzel, serif',
           borderTop: '1px solid var(--rr-br)',
           background: 'var(--rr-b)',
         }}
       >
-        Runa Rancher {GAME_VERSION}
+        Runa Rancher {GAME_VERSION} — Desenhe, invoque, funda e lute
       </footer>
       {/* ===== Animação de rewind (Energia Cósmica) ===== */}
       {rewindAnim && (

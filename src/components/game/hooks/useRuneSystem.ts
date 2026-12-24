@@ -19,7 +19,7 @@ import type { GS } from '../ui';
 import type { QuestType } from '../quests';
 import type { RunePoint } from '../gameLogic';
 
-import { EL,FN } from '../data';
+import { EL, FN } from '../data';
 import { makeFormKey } from '../monsterDraw';
 import {
   analyzeRune,
@@ -154,7 +154,7 @@ export function useRuneSystem(params: UseRuneSystemParams) {
   const onRunePointerUp = useCallback(() => {
     if (!runeDrawingRef.current) return;
     runeDrawingRef.current = false;
-    if (runeCurrentRef.current.length > 1) runeStrokesRef.current.push(runeCurrentRef.current.slice());
+    if (runeCurrentRef.current.length > 2) runeStrokesRef.current.push(runeCurrentRef.current.slice());
     runeCurrentRef.current = [];
     rerender();
   }, [rerender]);
@@ -264,7 +264,7 @@ export function useRuneSystem(params: UseRuneSystemParams) {
       const input = document.getElementById('monster-name-input') as HTMLInputElement | null;
       const n = input?.value.trim();
       if (!n) {
-        addToast('Dê um nome!', 'danger');
+        addToast('De um nome!', 'danger');
         SFX.error();
         return;
       }

@@ -4,8 +4,8 @@
    (freezerCanvasRefs.current[i] = el para registrar/descongelar canvases dos slots CRYO). */
 
 import { formatGold } from '../data';
-import { gE,gFN } from '../monsterDraw';
-import { estimateFusionCost,computeParentProgress,effectiveAge } from '../gameLogic';
+import { gE, gFN } from '../monsterDraw';
+import { estimateFusionCost, computeParentProgress, effectiveAge } from '../gameLogic';
 import { RARITIES } from '../rarity';
 import type { GS } from '../ui';
 
@@ -38,7 +38,7 @@ export default function FusionScreen({
     <div id="screen-fusion" className={`rr-screen ${screen === 'fusion' ? 'active' : ''}`} style={{ justifyContent: 'flex-start', paddingTop: 16 }}>
       <div className="flex items-center gap-2 mb-1">
         <h2 className="rr-font-cinzel text-2xl font-bold rr-glow-text" style={{ color: 'var(--rr-al)' }}>
-          CRYO / Fusão
+          CRYO / Fusao
         </h2>
       </div>
       <p className="text-xs mb-3" style={{ color: 'var(--rr-m)' }}>
@@ -97,7 +97,7 @@ export default function FusionScreen({
                   )}
                 </>
               ) : (
-                <p className="text-xs mt-4" style={{ color: 'var(--rr-m)' }}>
+                <p className="text-xs mt-4" style={{ color: 'var(--rr-br)' }}>
                   <i className="fas fa-snowflake"></i> Vazio
                 </p>
               )}
@@ -183,8 +183,8 @@ export default function FusionScreen({
               );
             })}
           </div>
-          <p className="text-xs mt-1" style={{ color: 'var(--rr-m)' }}>
-            <i className="fas fa-info-circle mr-1"></i>A fusão reinicia o monstro no nível 1, herdando parte dos status dos pais.
+          <p className="text-xs mt-1" style={{ color: 'var(--rr-br)' }}>
+            <i className="fas fa-info-circle mr-1"></i>A fusao reinicia o monstro no nivel 1, herdando parte dos status dos pais.
           </p>
         </div>
       )}
@@ -211,7 +211,7 @@ export default function FusionScreen({
         return (
           <div className="w-full mb-3 rr-card p-3" style={{ maxWidth: 540, borderColor: canFuse ? 'var(--rr-a)' : '#e74c3c' }}>
             <p className="rr-font-cinzel text-sm font-bold mb-2" style={{ color: 'var(--rr-al)' }}>
-              <i className="fas fa-atom mr-1"></i>Resumo da Fusão
+              <i className="fas fa-atom mr-1"></i>Resumo da Fusao
             </p>
             {/* Custo + Nivel minimo + Fusoes hoje unificados em uma linha */}
             <div className="flex justify-between items-center px-2 py-1 rounded mb-2 text-xs" style={{ background: 'rgba(0,0,0,.2)' }}>
@@ -228,12 +228,12 @@ export default function FusionScreen({
             {/* Avisos de erro */}
             {!levelOk && (
               <p className="text-xs mt-1" style={{ color: '#e74c3c' }}>
-                <i className="fas fa-exclamation-triangle mr-1"></i>Ambos precisam estar no nível 5+!
+                <i className="fas fa-exclamation-triangle mr-1"></i>Ambos precisam estar no nivel 5+!
               </p>
             )}
             {dailyLimitReached && (
               <p className="text-xs mt-1" style={{ color: '#e74c3c' }}>
-                <i className="fas fa-exclamation-triangle mr-1"></i>Limite diário atingido! Volte amanhã.
+                <i className="fas fa-exclamation-triangle mr-1"></i>Limite diario atingido! Volte amanha.
               </p>
             )}
             {!goldOk && levelOk && !dailyLimitReached && (
@@ -254,8 +254,8 @@ export default function FusionScreen({
                 <div style={{ height: '100%', width: `${parentProgress * 100}%`, background: 'linear-gradient(90deg, #d4a017, #f0c040)', borderRadius: 3, transition: 'width .3s' }}></div>
               </div>
               {parentProgress < 0.3 && (
-                <p className="text-[10px] mt-1" style={{ color: 'var(--rr-m)' }}>
-                  <i className="fas fa-info-circle mr-1"></i>Dica: treine e suba o nível dos pais para um filho mais forte!
+                <p className="text-[10px] mt-1" style={{ color: 'var(--rr-br)' }}>
+                  <i className="fas fa-info-circle mr-1"></i>Dica: treine e suba o nivel dos pais para um filho mais forte!
                 </p>
               )}
             </div>

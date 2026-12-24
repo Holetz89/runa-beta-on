@@ -17,9 +17,9 @@
 //     (limpa gs.battle, para o heartbeat e TROCA A MÚSICA de combate).
 // =============================================================================
 
-import { useEffect,useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { authFetch } from '@/lib/auth-context';
-import { pvpSnapshotToEnemy,type PvpBattleState,type PvpVisualEvent } from '@/lib/pvpBattleResolver';
+import { pvpSnapshotToEnemy, type PvpBattleState, type PvpVisualEvent } from '@/lib/pvpBattleResolver';
 
 // v0.45 (fix PVP "Perdedor nao ve as acoes finais"): payload entregue ao
 // handler onEvents — os eventos visuais do último turno resolvido no servidor,

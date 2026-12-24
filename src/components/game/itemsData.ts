@@ -13,7 +13,7 @@
 // - fusion_catalyst: catalisa fusão de espécie especial — vinculado ao monstro
 // - special: itens de evento — não vendível, não destrutível
 
-import type { ItemDef,CraftingRecipe } from './types';
+import type { ItemDef, CraftingRecipe, ElementKey } from './types';
 import { GUILD_AMULET_DEFS } from './guild';
 
 // ===== Consumíveis (empilháveis) =====
@@ -21,7 +21,7 @@ import { GUILD_AMULET_DEFS } from './guild';
 export const CONSUMABLE_ITEMS: ItemDef[] = [
   {
     id: 'potion_hp_small',
-    name: 'Poção de Cura',
+    name: 'Pocao de Cura',
     description: 'Restaura 50 HP do monstro ativo.',
     icon: 'fa-flask',
     category: 'consumable',
@@ -37,7 +37,7 @@ export const CONSUMABLE_ITEMS: ItemDef[] = [
   // v0.34: Poção Maior (receita da guilda) — cura 200 HP. Fabricada com essência de presa.
   {
     id: 'potion_hp_greater',
-    name: 'Poção Maior da Guilda',
+    name: 'Pocao Maior da Guilda',
     description: 'Restaura 200 HP do monstro ativo. Receita exclusiva da guilda.',
     icon: 'fa-flask-vial',
     category: 'consumable',
@@ -52,7 +52,7 @@ export const CONSUMABLE_ITEMS: ItemDef[] = [
   },
   {
     id: 'potion_hp_medium',
-    name: 'Poção Maior',
+    name: 'Pocao Maior',
     description: 'Restaura 120 HP do monstro ativo.',
     icon: 'fa-flask-vial',
     category: 'consumable',
@@ -67,7 +67,7 @@ export const CONSUMABLE_ITEMS: ItemDef[] = [
   },
   {
     id: 'potion_hp_full',
-    name: 'Elixir Máximo',
+    name: 'Elixir Maximo',
     description: 'Restaura todo o HP do monstro ativo.',
     icon: 'fa-flask-vial',
     category: 'consumable',
@@ -142,7 +142,7 @@ export const CONSUMABLE_ITEMS: ItemDef[] = [
   },
   {
     id: 'smoke_bomb',
-    name: 'Bomba de Fumaça',
+    name: 'Bomba de Fumaca',
     description: 'Garante fuga da batalha atual.',
     icon: 'fa-cloud',
     category: 'consumable',
@@ -157,7 +157,7 @@ export const CONSUMABLE_ITEMS: ItemDef[] = [
   },
   {
     id: 'berserk_potion',
-    name: 'Poção de Fúria',
+    name: 'Pocao de Furia',
     description: '+50% ATK por 3 turnos, mas -30% DEF por 3 turnos.',
     icon: 'fa-fire-flame-curved',
     category: 'consumable',
@@ -172,7 +172,7 @@ export const CONSUMABLE_ITEMS: ItemDef[] = [
   },
   {
     id: 'shield_potion',
-    name: 'Poção de Escudo',
+    name: 'Pocao de Escudo',
     description: 'Concede escudo que absorve 30 de dano por 3 turnos.',
     icon: 'fa-shield',
     category: 'consumable',
@@ -190,7 +190,7 @@ export const CONSUMABLE_ITEMS: ItemDef[] = [
   {
     id: 'scroll_power_ignis',
     name: 'Pergaminho de Fogo',
-    description: 'Causa 80 de dano de fogo ao inimigo. Não custa energia.',
+    description: 'Causa 80 de dano de fogo ao inimigo. Nao custa energia.',
     icon: 'fa-scroll',
     category: 'consumable',
     rarity: 'rare',
@@ -205,7 +205,7 @@ export const CONSUMABLE_ITEMS: ItemDef[] = [
   {
     id: 'scroll_power_aqua',
     name: 'Pergaminho de Gelo',
-    description: 'Causa 75 de dano de água ao inimigo. Não custa energia.',
+    description: 'Causa 75 de dano de agua ao inimigo. Nao custa energia.',
     icon: 'fa-scroll',
     category: 'consumable',
     rarity: 'rare',
@@ -220,7 +220,7 @@ export const CONSUMABLE_ITEMS: ItemDef[] = [
   {
     id: 'scroll_power_lux',
     name: 'Pergaminho de Luz',
-    description: 'Causa 90 de dano de luz ao inimigo. Não custa energia.',
+    description: 'Causa 90 de dano de luz ao inimigo. Nao custa energia.',
     icon: 'fa-scroll',
     category: 'consumable',
     rarity: 'epic',
@@ -237,8 +237,8 @@ export const CONSUMABLE_ITEMS: ItemDef[] = [
   // O buff é aplicado no startBattle e consumido.
   {
     id: 'scroll_berserk',
-    name: 'Pergaminho de Fúria',
-    description: 'Inicia a próxima batalha com +50% ATK e -30% DEF por 3 turnos.',
+    name: 'Pergaminho de Furia',
+    description: 'Inicia a proxima batalha com +50% ATK e -30% DEF por 3 turnos.',
     icon: 'fa-fire-flame-curved',
     category: 'consumable',
     rarity: 'rare',
@@ -252,8 +252,8 @@ export const CONSUMABLE_ITEMS: ItemDef[] = [
   },
   {
     id: 'scroll_shield',
-    name: 'Pergaminho de Proteção',
-    description: 'Inicia a próxima batalha com escudo de 40 de dano por 3 turnos.',
+    name: 'Pergaminho de Protecao',
+    description: 'Inicia a proxima batalha com escudo de 40 de dano por 3 turnos.',
     icon: 'fa-shield',
     category: 'consumable',
     rarity: 'rare',
@@ -320,7 +320,7 @@ export const MATERIAL_ITEMS: ItemDef[] = [
   },
   {
     id: 'essence_crystal',
-    name: 'Essência Cristalina',
+    name: 'Essencia Cristalina',
     description: 'Cristal purificado usado em crafting de equipamentos.',
     icon: 'fa-gem',
     category: 'material',
@@ -394,7 +394,7 @@ export const EQUIPMENT_ITEMS: ItemDef[] = [
   {
     id: 'amulet_hp',
     name: 'Amuleto da Vida',
-    description: '+25 HP máximo enquanto equipado.',
+    description: '+25 HP maximo enquanto equipado.',
     icon: 'fa-heart',
     category: 'equipment',
     rarity: 'uncommon',
@@ -406,7 +406,7 @@ export const EQUIPMENT_ITEMS: ItemDef[] = [
   },
   {
     id: 'amulet_atk',
-    name: 'Amuleto da Fúria',
+    name: 'Amuleto da Furia',
     description: '+8 ATK enquanto equipado.',
     icon: 'fa-hand-fist',
     category: 'equipment',
@@ -459,7 +459,7 @@ export const EQUIPMENT_ITEMS: ItemDef[] = [
   {
     id: 'amulet_lucky',
     name: 'Amuleto da Sorte',
-    description: '+10% chance de crítico. +5% esquiva.',
+    description: '+10% chance de critico. +5% esquiva.',
     icon: 'fa-clover',
     category: 'equipment',
     rarity: 'rare',
@@ -485,7 +485,7 @@ export const EQUIPMENT_ITEMS: ItemDef[] = [
   {
     id: 'amulet_mighty',
     name: 'Amuleto do Poder',
-    description: '+15 ATK, +5% crítico.',
+    description: '+15 ATK, +5% critico.',
     icon: 'fa-crown',
     category: 'equipment',
     rarity: 'epic',
@@ -501,8 +501,8 @@ export const EQUIPMENT_ITEMS: ItemDef[] = [
   // O escudo = % do maxHp do monstro (não cumulativo com shields de skills).
   {
     id: 'pendant_shield_basic',
-    name: 'Pingente de Proteção',
-    description: 'Inicia toda batalha com escudo de 5% do HP máximo.',
+    name: 'Pingente de Protecao',
+    description: 'Inicia toda batalha com escudo de 5% do HP maximo.',
     icon: 'fa-shield-halved',
     category: 'equipment',
     rarity: 'common',
@@ -514,8 +514,8 @@ export const EQUIPMENT_ITEMS: ItemDef[] = [
   },
   {
     id: 'pendant_shield_rare',
-    name: 'Pingente Aparável',
-    description: 'Inicia toda batalha com escudo de 10% do HP máximo.',
+    name: 'Pingente Aparavel',
+    description: 'Inicia toda batalha com escudo de 10% do HP maximo.',
     icon: 'fa-shield',
     category: 'equipment',
     rarity: 'rare',
@@ -528,7 +528,7 @@ export const EQUIPMENT_ITEMS: ItemDef[] = [
   {
     id: 'pendant_shield_epic',
     name: 'Pingente Bulwark',
-    description: 'Inicia toda batalha com escudo de 15% do HP máximo.',
+    description: 'Inicia toda batalha com escudo de 15% do HP maximo.',
     icon: 'fa-shield-heart',
     category: 'equipment',
     rarity: 'epic',
@@ -568,8 +568,8 @@ export const EQUIPMENT_ITEMS: ItemDef[] = [
   // ===== v0.18: Return Magic — reflete dano mágico recebido =====
   {
     id: 'pendant_return_basic',
-    name: 'Retorno Mágico',
-    description: 'Reflete 10% do dano mágico recebido de volta ao inimigo.',
+    name: 'Retorno Magico',
+    description: 'Reflete 10% do dano magico recebido de volta ao inimigo.',
     icon: 'fa-rotate',
     category: 'equipment',
     rarity: 'common',
@@ -582,7 +582,7 @@ export const EQUIPMENT_ITEMS: ItemDef[] = [
   {
     id: 'pendant_return_rare',
     name: 'Retorno Arcano',
-    description: 'Reflete 20% do dano mágico recebido de volta ao inimigo.',
+    description: 'Reflete 20% do dano magico recebido de volta ao inimigo.',
     icon: 'fa-rotate',
     category: 'equipment',
     rarity: 'rare',
@@ -603,7 +603,7 @@ export const FUSION_CATALYST_ITEMS: ItemDef[] = [
     id: 'catalyst_inferno',
     name: 'Brasa do Vendaval',
     description: 'Uma brasa que arde mais intensa quando soprada pelo vento.',
-    lore: 'Este artefato pulsa com calor selvagem. Correntes de ar parecem alimentá-lo ao invés de apagá-lo. Talvez reaja a um monstro de fogo puro junto de um de vento puro...',
+    lore: 'Este artefato pulsa com calor selvagem. Correntes de ar parecem alimenta-lo ao inves de apaga-lo. Talvez reaja a um monstro de fogo puro junto de um de vento puro...',
     icon: 'fa-fire-flame-curved',
     category: 'fusion_catalyst',
     rarity: 'legendary',
@@ -617,8 +617,8 @@ export const FUSION_CATALYST_ITEMS: ItemDef[] = [
   {
     id: 'catalyst_tempest',
     name: 'Cristal da Tempestade',
-    description: 'Gotas de água que não cessam, movidas por um vento invisível.',
-    lore: 'Este cristal está sempre úmido e vibra suavemente. A água dentro dele dança como se algo a impulsionasse. Talvez reaja a um monstro de água junto de um de vento...',
+    description: 'Gotas de agua que nao cessam, movidas por um vento invisivel.',
+    lore: 'Este cristal esta sempre umido e vibra suavemente. A agua dentro dele danca como se algo a impulsionasse. Talvez reaja a um monstro de agua junto de um de vento...',
     icon: 'fa-cloud-bolt',
     category: 'fusion_catalyst',
     rarity: 'legendary',
@@ -633,7 +633,7 @@ export const FUSION_CATALYST_ITEMS: ItemDef[] = [
     id: 'catalyst_eclipse',
     name: 'Selo do Eclipse',
     description: 'Metade brilha como o sol, metade se oculta nas sombras.',
-    lore: 'Este selo contém duas naturezas opostas em equilíbrio precário. A luz e a escuridão coexistem dentro dele. Talvez reaja a um monstro de luz junto de um de sombra...',
+    lore: 'Este selo contem duas naturezas opostas em equilibrio precario. A luz e a escuridao coexistem dentro dele. Talvez reaja a um monstro de luz junto de um de sombra...',
     icon: 'fa-circle-half-stroke',
     category: 'fusion_catalyst',
     rarity: 'legendary',
@@ -647,9 +647,9 @@ export const FUSION_CATALYST_ITEMS: ItemDef[] = [
   {
     id: 'catalyst_prism',
     name: 'Prisma Espectral',
-    description: 'Refrata luz em cores impossíveis através de água cristalina.',
-    lore: 'Este prisma divide a luz em feixes coloridos, mas só funciona quando submerso em água pura. Talvez reaja a um monstro de luz junto de um de água...',
-    icon: 'fa-gem',
+    description: 'Refrata luz em cores impossiveis atraves de agua cristalina.',
+    lore: 'Este prisma divide a luz em feixes coloridos, mas so funciona quando submerso em agua pura. Talvez reaja a um monstro de luz junto de um de agua...',
+    icon: 'fa-prism',
     category: 'fusion_catalyst',
     rarity: 'legendary',
     color: '#FFD700',
@@ -661,9 +661,9 @@ export const FUSION_CATALYST_ITEMS: ItemDef[] = [
   },
   {
     id: 'catalyst_crypt',
-    name: 'Coração de Cripta',
+    name: 'Coracao de Cripta',
     description: 'Pedra antiga que pulsa em harmonia com a terra e a sombra.',
-    lore: 'Este coração de pedra parece vivo, pulsando lentamente na escuridão. A terra ao redor dele parece mais densa, mais sombria. Talvez reaja a um monstro de terra junto de um de sombra...',
+    lore: 'Este coracao de pedra parece vivo, pulsando lentamente na escuridao. A terra ao redor dele parece mais densa, mais sombria. Talvez reaja a um monstro de terra junto de um de sombra...',
     icon: 'fa-skull',
     category: 'fusion_catalyst',
     rarity: 'legendary',
@@ -676,9 +676,9 @@ export const FUSION_CATALYST_ITEMS: ItemDef[] = [
   },
   {
     id: 'catalyst_abyss',
-    name: 'Núcleo do Abismo',
-    description: 'Terra que respira como um ser vivo, submersa em água escura.',
-    lore: 'Este núcleo parece uma massa de lama viva. A terra e a água nele se fundem em algo novo, algo que não e nem um nem outro. Talvez reaja a um monstro de terra junto de um de água...',
+    name: 'Nucleo do Abismo',
+    description: 'Terra que respira como um ser vivo, submersa em agua escura.',
+    lore: 'Este nucleo parece uma massa de lama viva. A terra e a agua nele se fundem em algo novo, algo que nao e nem um nem outro. Talvez reaja a um monstro de terra junto de um de agua...',
     icon: 'fa-droplet',
     category: 'fusion_catalyst',
     rarity: 'legendary',
@@ -692,8 +692,8 @@ export const FUSION_CATALYST_ITEMS: ItemDef[] = [
   {
     id: 'catalyst_shadowflame',
     name: 'Chama das Profundezas',
-    description: 'Fogo que não emite luz, apenas sombra crescente.',
-    lore: 'Esta chama arde sem iluminar. A escuridão ao redor dela parece se alimentar do calor em vez de recuá-lo. Talvez reaja a um monstro de fogo junto de um de sombra...',
+    description: 'Fogo que nao emite luz, apenas sombra crescente.',
+    lore: 'Esta chama arde sem iluminar. A escuridao ao redor dela parece se alimentar do calor em vez de recua-lo. Talvez reaca a um monstro de fogo junto de um de sombra...',
     icon: 'fa-fire',
     category: 'fusion_catalyst',
     rarity: 'legendary',
@@ -726,7 +726,7 @@ export const FUSION_CATALYST_ITEMS: ItemDef[] = [
     id: 'catalyst_mirage',
     name: 'Olho do Deserto',
     description: 'Uma gem lisa que mostra cidades de areia que piscam e somem.',
-    lore: 'Quando você olha dentro dela, o horizonte parece ondular. Ventos que já sopraram sobre dunas distantes sussurram algo. Talvez reaja a um monstro de terra junto de um de vento...',
+    lore: 'Quando voce olha dentro dela, o horizonte parece ondular. Ventos que ja sopraram sobre dunas distantes sussuram algo. Talvez reaja a um monstro de terra junto de um de vento...',
     icon: 'fa-eye',
     category: 'fusion_catalyst',
     rarity: 'legendary',
@@ -813,6 +813,10 @@ for (const item of ALL_ITEMS) {
 
 export function getItemDef(id: string): ItemDef | undefined {
   return ITEM_MAP[id];
+}
+
+export function getItemsByCategory(category: string): ItemDef[] {
+  return ALL_ITEMS.filter((i) => i.category === category);
 }
 
 // ===== Receitas de Crafting =====
@@ -1061,13 +1065,13 @@ export const RARITY_LABELS: Record<string, string> = {
   common: 'Comum',
   uncommon: 'Incomum',
   rare: 'Raro',
-  epic: 'Épico',
-  legendary: 'Lendário',
+  epic: 'Epico',
+  legendary: 'Lendario',
 };
 
 // Categoria → label em português
 export const CATEGORY_LABELS: Record<string, string> = {
-  consumable: 'Consumível',
+  consumable: 'Consumivel',
   material: 'Material',
   equipment: 'Equipamento',
   fusion_catalyst: 'Catalisador',

@@ -1,5 +1,5 @@
 // heal — cura: sparkles verdes ascendentes + glow
-import type { EffectModule,EffectInstance,EffectContext,EffectSide } from '../types';
+import type { EffectModule, EffectInstance, EffectContext, EffectSide } from '../types';
 import { fadeAlpha } from '../types';
 
 interface Sparkle { x: number; y: number; vy: number; life: number; size: number }

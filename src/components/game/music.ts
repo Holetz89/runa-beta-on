@@ -4,8 +4,8 @@
 // (musicData.ts) e a mesma API pública (play/stop/pause/resume/isPlaying/currentTrack).
 import { isSoundEnabled } from './sound';
 import { MusicEngineC } from './musicEngineC';
-import { MusicEngineA,unlockAudioSync } from './musicEngineA';
-import type { Note,TrackName } from './musicData';
+import { MusicEngineA, unlockAudioSync } from './musicEngineA';
+import type { Note, TrackName } from './musicData';
 
 export type { TrackName } from './musicData';
 export type MusicEngineKind = 'classic' | 'tonejs';
@@ -38,8 +38,13 @@ function syncEngineFromSettings(): MusicEngineKind {
 // Chamado pelo handler de settings quando o usuário troca o engine
 export function setMusicEngine(engine: MusicEngineKind) {
   if (currentEngine === engine) return;
-  // Captura track atual p/ retomar no novo engine
-  const track = getActive().currentTrack();
+  // FIX 0.2 (música adaptativa — Fase 0): captura a track de QUALQUER engine
+  // que esteja tocando. O handler de settings persiste o engine novo no
+  // localStorage ANTES de chamar esta função, então getActive() (que
+  // sincroniza com o storage a cada chamada) já resolve para o engine NOVO —
+  // cujo currentTrack() é null porque ele nunca tocou. Lendo getActive()
+  // aqui, a música não retomava após a troca (ficava tudo silencioso).
+  const track = MusicEngineA.currentTrack() ?? MusicEngineC.currentTrack();
   // Stop no engine antigo (importante: ambos são parados p/ garantir silêncio total)
   MusicEngineC.stop();
   MusicEngineA.stop();

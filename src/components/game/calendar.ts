@@ -16,7 +16,7 @@
 //   seasonIndex = ceil(dayInYear / 75)        → 1 a 4
 
 export const DAYS_PER_MONTH = 25;
-
+export const MONTHS_PER_YEAR = 12;
 export const DAYS_PER_SEASON = 75;
 export const DAYS_PER_YEAR = 300; // 4 * 75 = 300
 
@@ -98,6 +98,11 @@ export function getMonthInYear(day: number): number {
   return Math.ceil((getDayInYear(day) - 1) / DAYS_PER_MONTH) + 1;
 }
 
+/** Dia dentro do mês (1-25). */
+export function getDayInMonth(day: number): number {
+  return ((getDayInYear(day) - 1) % DAYS_PER_MONTH) + 1;
+}
+
 /** Índice da estação (1-4). 1=Verão, 2=Outono, 3=Inverno, 4=Primavera. */
 export function getSeasonIndex(day: number): number {
   return Math.ceil(getDayInYear(day) / DAYS_PER_SEASON);
@@ -113,3 +118,26 @@ export function getMonthName(day: number): string {
   return MONTH_NAMES[getMonthInYear(day) - 1] || 'Mês ?';
 }
 
+/**
+ * Formata a data em dias corridos: "347D"
+ */
+export function formatDayCumulative(day: number): string {
+  return `${day}D`;
+}
+
+/**
+ * Formata a data em ano fracionado: "A2 D47" (Ano 2, Dia 47 do ano)
+ */
+export function formatDayYearFractional(day: number): string {
+  const year = getYear(day);
+  const dayInYear = getDayInYear(day);
+  return `A${year} D${dayInYear}`;
+}
+
+/**
+ * Formato completo com estação: "A2 D47 ☀️ Verão"
+ */
+export function formatDayFull(day: number): string {
+  const season = getSeason(day);
+  return `${formatDayYearFractional(day)} ${season.emoji} ${season.name}`;
+}

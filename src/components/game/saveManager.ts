@@ -1,5 +1,5 @@
 import { SAVE_VERSION } from './data';
-import type { Monster,SaveSlotData } from './types';
+import type { Monster, SaveSlotData } from './types';
 import { rollRarity } from './rarity';
 import { computeStatCaps } from './gameLogic';
 import { learnSkill } from './skills';
@@ -182,6 +182,10 @@ export function migrateMonster(m: Partial<Monster>, fv: number): Monster {
     // v0.44.5: flag de fusão exclusiva real — pass-through SEM default.
     // undefined = monstro de save antigo (comportamento legado preservado).
     isExclusiveFusion: (m as any).isExclusiveFusion,
+    // v0.46: Recorde PvP POR MONSTRO (amistosos online) — default 0 para saves
+    // legados (o antigo friendlyStats global do coliseu foi removido com a aposta).
+    pvpWins: m.pvpWins ?? 0,
+    pvpLosses: m.pvpLosses ?? 0,
   };
   // FIX 0809-82: backfill de skills perdidas para monstros que passaram do nível
   // sem aprender (bug do getMonsterElements retornando [] para híbridos exclusivos).
@@ -204,8 +208,8 @@ export function migrateMonster(m: Partial<Monster>, fv: number): Monster {
 export function getIncompatIssues(fromVer: number, toVer: number): string[] {
   const issues: string[] = [];
   if (fromVer < 2) {
-    issues.push('Adicionado nível máximo aleatório por monstro.');
-    issues.push('Adicionado idade e carinho diário.');
+    issues.push('Adicionado nivel maximo aleatorio por monstro.');
+    issues.push('Adicionado idade e carinho diario.');
     issues.push('Sistema de galeria de formas.');
   }
   if (fromVer < toVer) {
@@ -262,7 +266,6 @@ export function preloadSaveFields(gs: any, data: SaveSlotData, day: number): voi
   gs.hungerDaysAbove80 = (data as any).hungerDaysAbove80 || 0;
   gs.maxBattleStreak = (data as any).maxBattleStreak || 0;
   gs.tutorialStep = (data as any).tutorialStep ?? -1;
-  gs.chaptersRead = data.chaptersRead ?? 0;
   gs.mapTutorialSeen = (data as any).mapTutorialSeen ?? false;  // Task: restaura tutorial do mapa visto
 
   // ===== Eventos e histórico =====
@@ -381,6 +384,25 @@ export function preloadSaveFields(gs: any, data: SaveSlotData, day: number): voi
   } else {
     gs.coliseum = createInitialColiseumState();
   }
+  // ===== v0.46: MIGRAÇÃO — fim do formato de 6 participantes =====
+  // O suporte a brackets de 6 (pré-v0.44.9, com byes) foi REMOVIDO do código.
+  //   Um activeTournament legado nesse formato não pode mais ser resolvido — a
+  //   migração ANULA o torneio (o jogador perde a inscrição, sem reembolso —
+  //   hardcore/oldschool; o evento foi há várias versões). Condições de anulação:
+  //   - bracket.participants não é potência de 2 (ex: 6), OU
+  //   - bracket/activeTournament sem lista de participantes (pré-v0.35.5), OU
+  //   - qualquer participante com isBye (slots fantasma do formato de 6).
+  if (gs.coliseum && gs.coliseum.activeTournament) {
+    const at: any = gs.coliseum.activeTournament;
+    const count: number = at.bracket?.participants ?? 0;
+    const isPow2 = count >= 2 && (count & (count - 1)) === 0;
+    const hasParticipants = Array.isArray(at.participants) && at.participants.length > 0;
+    const hasBye = Array.isArray(at.participants) && at.participants.some((p: any) => p?.isBye);
+    if (!isPow2 || !hasParticipants || hasBye) {
+      console.warn(`[migracao v0.46] Torneio em andamento com bracket legado de ${count} participantes anulado (fim do formato de 6).`);
+      gs.coliseum.activeTournament = null;
+    }
+  }
   // ===== v0.41: Masmorra ativa (FIX v0.42 — antes não era desserializada: a
   //   masmorra sumia ao carregar um save, apesar do tipo já ter o campo) =====
   if ((data as any).dungeon && typeof (data as any).dungeon === 'object' && Array.isArray((data as any).dungeon.rooms)) {
@@ -476,7 +498,6 @@ export function serializeSaveData(gs: any, slotName: string): SaveSlotData {
     savedAt: Date.now(),
     slotName,
     tutorialStep: gs.tutorialStep ?? -1,
-    chaptersRead: gs.chaptersRead ?? 0,
     mapTutorialSeen: gs.mapTutorialSeen ?? false,  // Task: persiste tutorial do mapa visto
   };
 }

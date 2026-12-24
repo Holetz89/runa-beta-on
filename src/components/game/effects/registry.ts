@@ -5,7 +5,7 @@
 // 3. Adicionar o kind em types.ts (EffectKind)
 // 4. Chamar spawnEffect('meuEfeito', side, ctx) no useBattle.ts
 
-import type { EffectKind,EffectModule } from './types';
+import type { EffectKind, EffectModule } from './types';
 import { attackHit } from './effects/attackHit';
 import { magicHit } from './effects/magicHit';
 import { healEffect } from './effects/heal';

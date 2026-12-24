@@ -1,6 +1,6 @@
 // attackHit — impacto de ataque físico: slash + flash + partículas elementais
-import type { EffectModule,EffectInstance,EffectContext,EffectSide } from '../types';
-import { resolveColor,fadeAlpha } from '../types';
+import type { EffectModule, EffectInstance, EffectContext, EffectSide } from '../types';
+import { resolveColor, fadeAlpha } from '../types';
 
 interface Particle { x: number; y: number; vx: number; vy: number; life: number; size: number }
 

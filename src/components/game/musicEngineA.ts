@@ -6,7 +6,7 @@
 // Volume controlável via setVolume(0..1).
 import * as Tone from 'tone';
 import { isSoundEnabled } from './sound';
-import { REMASTER_TRACKS,VICTORY_FANFARE,type Note,type TrackName } from './musicData';
+import { REMASTER_TRACKS, VICTORY_FANFARE, type Note, type TrackName } from './musicData';
 
 // ===== Grafo de áudio Tone.js =====
 // melodySynths ─┬─→ masterVol ─→ limiter ─→ destination   (dry)
@@ -245,6 +245,11 @@ function pickSynthForEvent(instrument: string | undefined, oscType: OscillatorTy
   return melodyTriangle; // default
 }
 
+// Compat: mantém pickMelodySynth para callers antigos (playFanfareOnce).
+function pickMelodySynth(type: OscillatorType | undefined, instrument?: string): any {
+  return pickSynthForEvent(instrument, type);
+}
+
 interface NoteEvent { time: number; note: number; duration: number; velocity: number; instrument?: string; oscType?: OscillatorType; }
 
 function buildEvents(notes: Note[]): { events: NoteEvent[]; duration: number } {
@@ -309,6 +314,33 @@ function disposeParts() {
   try { Tone.Transport.position = 0; } catch { /* noop */ }
 }
 
+// FIX 0.1 (música adaptativa — Fase 0): repete os eventos de uma camada até
+// preencher o comprimento único L do loop, cortando o que passar de L
+// (inclusive a duração da última nota). Assim TODAS as camadas loopam com o
+// mesmo loopEnd = L e permanecem sincronizadas — antes cada Tone.Part usava a
+// própria duração como loopEnd, e camadas com durações diferentes dessincroni-
+// zavam gradualmente (baixo/acordes/percussão derivando da melodia).
+//   layerDur <= 0  → camada vazia/inválida, devolve [].
+//   Nota cujo recorte caia abaixo de 0.02s é descartada (blip inaudível).
+export function tileEvents(events: NoteEvent[], layerDur: number, targetDur: number): NoteEvent[] {
+  if (layerDur <= 0 || targetDur <= 0) return [];
+  const out: NoteEvent[] = [];
+  let offset = 0;
+  let guard = 0;
+  while (offset < targetDur && guard < 10000) {
+    for (const ev of events) {
+      const t = offset + ev.time;
+      if (t >= targetDur) break;
+      const dur = Math.min(ev.duration, targetDur - t);
+      if (dur < 0.02) continue;
+      out.push({ ...ev, time: t, duration: dur });
+    }
+    offset += layerDur;
+    guard++;
+  }
+  return out;
+}
+
 function playTrackInternal(trackName: TrackName) {
   if (!initialized) return;
   const track = REMASTER_TRACKS[trackName];
@@ -327,11 +359,20 @@ function playTrackInternal(trackName: TrackName) {
   const bassOscType = track.bass.find((n) => n.freq > 0)?.type || 'sine';
   bassSynth.oscillator.type = bassOscType as Tone.ToneOscillatorType;
 
+  // FIX 0.1 (música adaptativa — Fase 0): comprimento único de loop.
+  // L = duração da melodia (fallback: baixo, se a melodia estiver vazia).
+  // TODAS as camadas recebem loopEnd = L: as mais curtas são repetidas (tile)
+  // até L e as mais longas são cortadas no que passar de L. Antes cada Part
+  // loopava pela própria duração — camadas com durações diferentes
+  // dessincronizavam a cada volta do loop.
+  const mel = buildEvents(track.melody);
+  const bas = buildEvents(track.bass);
+  const L = mel.duration > 0 ? mel.duration : (bas.duration > 0 ? bas.duration : 1);
+
   // --- Parte da melodia (routing per-nota via pickSynthForEvent) ---
   // FIX v0.15.0.22: try-catch dentro do callback do Part pois o erro
   // "Start time must be strictly greater" pode vir de OmniOscillator.start()
   // durante triggerAttackRelease em tempo de execução (não na criação do Part).
-  const mel = buildEvents(track.melody);
   melodyPart = new Tone.Part((time, value: NoteEvent) => {
     try {
       const s = pickSynthForEvent(value.instrument, value.oscType) || synth;
@@ -339,18 +380,17 @@ function playTrackInternal(trackName: TrackName) {
     } catch { /* suprime erro de timing do OmniOscillator */ }
   }, mel.events);
   melodyPart.loop = true;
-  melodyPart.loopEnd = mel.duration;
+  melodyPart.loopEnd = L;
   melodyPart.start(0);
 
-  // --- Parte do baixo (loopa independentemente dentro da duração da melodia) ---
-  const bas = buildEvents(track.bass);
+  // --- Parte do baixo (repetida/cortada até L — mesma chave do loop) ---
   bassPart = new Tone.Part((time, value: NoteEvent) => {
     try {
       bassSynth!.triggerAttackRelease(value.note, value.duration, time, value.velocity);
     } catch { /* suprime erro de timing do OmniOscillator */ }
-  }, bas.events);
+  }, tileEvents(bas.events, bas.duration, L));
   bassPart.loop = true;
-  bassPart.loopEnd = bas.duration;
+  bassPart.loopEnd = L;
   bassPart.start(0);
 
   // === Camadas extras (remaster) ===
@@ -364,9 +404,9 @@ function playTrackInternal(trackName: TrackName) {
           : chordSynth;
         s.triggerAttackRelease(value.note, value.duration, time, value.velocity);
       } catch { /* suprime erro de timing do OmniOscillator */ }
-    }, cho.events);
+    }, tileEvents(cho.events, cho.duration, L));
     chordPart.loop = true;
-    chordPart.loopEnd = cho.duration;
+    chordPart.loopEnd = L;
     chordPart.start(0);
   }
 
@@ -378,9 +418,9 @@ function playTrackInternal(trackName: TrackName) {
         const s = pickSynthForEvent(value.instrument, value.oscType) || synth;
         s.triggerAttackRelease(value.note, value.duration, time, value.velocity * 0.7);
       } catch { /* suprime erro de timing do OmniOscillator */ }
-    }, cmt.events);
+    }, tileEvents(cmt.events, cmt.duration, L));
     counterPart.loop = true;
-    counterPart.loopEnd = cmt.duration;
+    counterPart.loopEnd = L;
     counterPart.start(0);
   }
 
@@ -391,9 +431,9 @@ function playTrackInternal(trackName: TrackName) {
       try {
         percSynth!.triggerAttackRelease(value.note, value.duration, time, value.velocity);
       } catch { /* suprime erro de timing do OmniOscillator */ }
-    }, per.events);
+    }, tileEvents(per.events, per.duration, L));
     percPart.loop = true;
-    percPart.loopEnd = per.duration;
+    percPart.loopEnd = L;
     percPart.start(0);
   }
 

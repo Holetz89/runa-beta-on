@@ -210,7 +210,7 @@ export default function UserProfileModal({
         {/* Aviso LGPD */}
         <p
           className="text-xs mt-3 text-center"
-          style={{ color: 'var(--rr-m)', lineHeight: 1.4 }}
+          style={{ color: 'var(--rr-br)', lineHeight: 1.4 }}
         >
           Em conformidade com a LGPD, você pode solicitar a exclusão dos seus dados a
           qualquer momento. Seus saves locais permanecem no seu navegador.
