@@ -1,0 +1,62 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  // PostgreSQL hospedado (Neon) — necessário para Vercel (filesystem efêmero não suporta SQLite).
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ===== Save Online — Runa Rancher =====
+
+model RancherUser {
+  id           String   @id @default(cuid())
+  username     String   @unique
+  passwordHash String
+  // Data de aniversário (formato ISO yyyy-mm-dd) usada para recuperação de senha.
+  birthday     String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  saves        RancherSave[]
+}
+
+model RancherSave {
+  id        String   @id @default(cuid())
+  userId    String
+  data      String   // JSON serializado do SaveSlotData
+  version   Int      @default(1) // versão do save para migração
+  updatedAt DateTime @updatedAt
+
+  user      RancherUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId]) // 1 save por usuário (slot online único)
+}
+
+// ===== v0.40: PvP — Batalhas entre jogadores (amistosos) =====
+model PvpBattle {
+  id           String   @id @default(cuid())
+  code         String   @unique // código de 6 chars (ex: "A4F2K9")
+  status       String            // 'waiting' | 'active' | 'finished'
+  playerAId    String            // userId do criador
+  playerBId    String?           // userId do oponente (null até entrar)
+  playerAName  String            // username do criador (para exibir)
+  playerBName  String?           // username do oponente
+  monsterA     String            // JSON: snapshot do monstro de A (PvpMonsterSnapshot)
+  monsterB     String?           // JSON: snapshot do monstro de B
+  skillDefs    String?           // JSON: Record<skillId, PvpSkillDef> (skills de ambos)
+  battleState  String?           // JSON: PvpBattleState (estado da batalha em andamento)
+  wager        Int       @default(0) // gold apostado
+  winner       String?           // 'A' | 'B' | null
+  endReason    String?           // 'ko' | 'flee' | 'timeout' | null
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([playerAId])
+  @@index([playerBId])
+  @@index([status])
+}

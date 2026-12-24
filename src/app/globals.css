@@ -1,0 +1,1315 @@
+@import "tailwindcss";
+
+html {
+  background: #0f0b07;
+  color-scheme: dark;
+  scrollbar-width: thin;
+  scrollbar-color: #3d2e1a transparent;
+}
+
+/* ===== Runa Rancher Game Styles ===== */
+.rr-root {
+  --rr-a: #d4a017;
+  --rr-al: #f0c040;
+  --rr-b: #0f0b07;
+  --rr-c: #1e1610;
+  --rr-br: #3d2e1a;
+  --rr-t: #e8dcc8;
+  --rr-m: #a8977a;
+  font-family: 'Nunito', system-ui, sans-serif;
+  background: var(--rr-b);
+  color: var(--rr-t);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+.rr-root :focus-visible { outline: 2px solid var(--rr-al); outline-offset: 2px; }
+
+.rr-font-cinzel { font-family: 'Cinzel', serif; }
+
+.rr-screen {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 12px;
+  min-height: 100vh;
+}
+.rr-screen.active { display: flex; }
+
+.rr-glow-text { text-shadow: 0 0 24px rgba(212,160,23,.22); }
+
+.rr-btn {
+  font-family: 'Cinzel', serif;
+  padding: 10px 22px;
+  border: 2px solid var(--rr-br);
+  background: linear-gradient(135deg,#2a1f10,#1a1208);
+  color: var(--rr-al);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: border-color .15s, background-color .15s, transform .15s;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: .5px;
+}
+.rr-btn:hover {
+  border-color: var(--rr-a);
+  background: linear-gradient(135deg,#3d2e1a,#2a1f10);
+  transform: translateY(-1px);
+}
+.rr-btn:active { transform: translateY(0); }
+.rr-btn:disabled { opacity:.35; cursor:default; transform:none!important; box-shadow:none!important; pointer-events:none; }
+.rr-btn-sm { padding:7px 14px; font-size:11px; }
+.rr-btn-xs { padding:4px 10px; font-size:10px; }
+.rr-btn-danger { border-color:#6b2020; color:#e74c3c; }
+.rr-btn-danger:hover { border-color:#c0392b; }
+.rr-btn-fuse { border-color:#8a6d20; color:#f0c040; background:linear-gradient(135deg,#2a2010,#1a1508); }
+.rr-btn-fuse:hover { border-color:#d4a017; }
+.rr-btn-cryo { border-color:#1a6a8a; color:#48d1cc; background:linear-gradient(135deg,#0a1a20,#081518); }
+.rr-btn-cryo:hover { border-color:#20b2aa; }
+.rr-btn-thaw { border-color:#2a8a4a; color:#2ecc71; background:linear-gradient(135deg,#0a200a,#081508); }
+.rr-btn-thaw:hover { border-color:#27ae60; }
+.rr-btn-redraw { border-color:#5a4a20; color:#d4a017; background:linear-gradient(135deg,#1a1508,#100e05); }
+.rr-btn-redraw:hover { border-color:#d4a017; }
+.rr-btn-gallery { border-color:#4a2070; color:#b388ff; background:linear-gradient(135deg,#1a0a2a,#0f0518); }
+.rr-btn-gallery:hover { border-color:#7c4dff; }
+
+.rr-card { background: var(--rr-c); border:1px solid var(--rr-br); border-radius:10px; padding:14px; }
+/* Sticky header para modais com scroll — título e botão X ficam fixos no topo */
+.rr-card .sticky.top-0 { background: var(--rr-c); z-index: 10; padding: 4px 0; border-bottom: 1px solid var(--rr-br); margin-bottom: 12px; }
+.rr-stat-bar { height:9px; background:#0a0805; border-radius:5px; overflow:hidden; }
+.rr-stat-fill { height:100%; border-radius:5px; transition:width .5s ease; }
+.rr-rune-canvas { border:2px solid var(--rr-br); border-radius:12px; cursor:crosshair; touch-action:none; background:radial-gradient(circle,#1a150e,#0f0b07); }
+.rr-env-canvas { border-radius:12px; width:100%; }
+
+.rr-ranch-layout { display:flex; gap:12px; width:100%; align-items:flex-start; }
+/* AREA DE STATUS + AREA DE ACOES juntas = largura do rancho */
+.rr-ranch-stats-panel { flex:1 1 50%; min-width:0; }
+.rr-ranch-actions-panel { flex:1 1 50%; min-width:0; display:flex; flex-direction:column; gap:8px; }
+.rr-ranch-btns-grid { display:grid; }
+
+/* =============================================================================
+   v0.44: Masmorra — moldura CONTÍNUA e sólida, cantos arredondados suaves,
+   no mesmo padrão dos demais modais do jogo (loja/coliseu — .rr-mini-panel).
+   Sem clip-path: nada de cantos vazados, recortes ou falhas nas extremidades.
+   ============================================================================= */
+.rr-pix {
+  border-radius: 12px;
+}
+/* Painel de pedra — cor da borda via --pixc (default: pedra dourada).
+   Moldura sólida de 2px + keyline escura interna + brilho de topo. */
+.rr-pix-panel {
+  --pixc: #6a5228;
+  border: 2px solid var(--pixc);
+  background: linear-gradient(180deg, #2a1d10, #1c1309 60%, #160e07);
+  box-shadow:
+    inset 0 0 0 1px rgba(0, 0, 0, .55),
+    inset 0 3px 0 rgba(255, 220, 150, .08),
+    inset 0 -3px 0 rgba(0, 0, 0, .5),
+    0 4px 24px rgba(0, 0, 0, .45);
+  overflow: hidden;
+}
+/* Título de painel da masmorra — faixa dourada Cinzel com "rebites" nas pontas */
+.rr-dg-title {
+  font-family: 'Cinzel', serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: var(--rr-al);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-bottom: 6px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid rgba(90, 70, 38, .8);
+  text-shadow: 0 0 8px rgba(212, 160, 23, .35);
+}
+.rr-dg-title::before, .rr-dg-title::after {
+  content: '';
+  width: 5px; height: 5px;
+  background: var(--rr-a);
+  box-shadow: 0 0 6px rgba(212, 160, 23, .5);
+  flex: none;
+}
+.rr-dg-title::after { margin-left: auto; }
+/* Botão da masmorra — moldura sólida, canto arredondado suave (padrão dos modais) */
+.rr-btn.rr-btn-pix {
+  border: 2px solid var(--pixc);
+  border-radius: 10px;
+  --pixc: #6a5228;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 220, 150, .08),
+    inset 0 -2px 0 rgba(0, 0, 0, .4);
+  padding: 10px 16px;
+}
+.rr-btn.rr-btn-pix:hover {
+  transform: none;
+  box-shadow:
+    inset 0 0 18px rgba(212, 160, 23, .18),
+    inset 0 2px 0 rgba(255, 220, 150, .12);
+}
+.rr-btn.rr-btn-pix:active { transform: translateY(1px); }
+/* Canvas da masmorra — pixels nítidos ao escalar */
+.rr-dg-canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
+/* Log de exploração — pergaminho escavado na pedra, altura FIXA: quando uma
+   nova linha entra, o painel não empurra o restante da tela para baixo. */
+.rr-dg-log {
+  background: rgba(10, 7, 4, .55);
+  box-shadow: inset 0 0 0 1px rgba(90, 70, 38, .55);
+  border-radius: 8px;
+  font-size: 11px;
+  line-height: 1.5;
+  max-height: 96px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(90, 70, 38, .8) transparent;
+}
+.rr-dg-log-entry { display: flex; gap: 6px; align-items: flex-start; }
+.rr-dg-log-entry + .rr-dg-log-entry { margin-top: 5px; padding-top: 5px; border-top: 1px dashed rgba(90, 70, 38, .45); }
+/* Barra do modal pixel — entrada suave */
+@keyframes rr-dgModalIn { from { opacity: 0; transform: translateY(10px) scale(.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+.rr-dg-modal-in { animation: rr-dgModalIn .22s cubic-bezier(.17,.67,.35,1.2) both; }
+
+@keyframes rr-float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-10px)} }
+@keyframes rr-pulse-glow { 0%,100%{box-shadow:0 0 10px rgba(212,160,23,.2)} 50%{box-shadow:0 0 30px rgba(212,160,23,.5)} }
+@keyframes rr-floatUp { 0%{opacity:1;transform:translateY(0)} 100%{opacity:0;transform:translateY(-40px)} }
+@keyframes rr-panelIn { from{opacity:0;translate:0 12px} }
+@keyframes rr-modalFade { from{opacity:0} to{opacity:1} }
+@keyframes rr-spin { from{transform:rotate(0)} to{transform:rotate(360deg)} }
+@keyframes rr-summonPulse { 0%,100%{transform:scale(1) rotate(0deg);opacity:.8;filter:drop-shadow(0 0 20px rgba(212,160,23,.6))} 50%{transform:scale(1.15) rotate(8deg);opacity:1;filter:drop-shadow(0 0 50px rgba(212,160,23,1))} }
+@keyframes rr-summonTextPulse { from{opacity:.4;letter-spacing:2px} to{opacity:1;letter-spacing:8px} }
+@keyframes rr-summonRingExpand { 0%{transform:scale(0);opacity:1} 100%{transform:scale(3);opacity:0} }
+/* ===== Task 1E: Shiny — animação do badge ✨ ao lado do nome do monstro ===== */
+@keyframes rr-shiny-pulse { 0%,100%{opacity:.7;filter:drop-shadow(0 0 4px rgba(255,215,0,.6))} 50%{opacity:1;filter:drop-shadow(0 0 10px rgba(255,215,0,1))} }
+@keyframes rr-luGlow { 0%,100%{text-shadow:0 0 10px rgba(212,160,23,.4)} 50%{text-shadow:0 0 30px rgba(212,160,23,.9),0 0 60px rgba(212,160,23,.4)} }
+@keyframes rr-luSlideIn { from{opacity:0;transform:translateY(30px) scale(.9)} to{opacity:1;transform:translateY(0) scale(1)} }
+@keyframes rr-luStatPop { 0%{opacity:0;transform:translateX(-20px)} 100%{opacity:1;transform:translateX(0)} }
+@keyframes rr-heartFloat { 0%{opacity:1;transform:translate(0,0) scale(.6)} 50%{opacity:1;transform:translate(var(--hx,0),-30px) scale(1)} 100%{opacity:0;transform:translate(var(--hx,0),-60px) scale(.8)} }
+
+.rr-anim-float { animation: rr-float 3s ease-in-out infinite; }
+.rr-anim-pulse { animation: rr-pulse-glow 2s ease-in-out infinite; }
+
+/* Shield overlay — pulsa suavemente para indicar escudo ativo envolvendo a barra de vida. */
+@keyframes rr-shield-pulse {
+  0%, 100% { box-shadow: 0 0 6px rgba(93,173,226,.5), inset 0 0 3px rgba(133,193,233,.4); border-color: rgba(93,173,226,.7); }
+  50%      { box-shadow: 0 0 12px rgba(93,173,226,.9), inset 0 0 6px rgba(133,193,233,.7); border-color: rgba(133,193,233,1); }
+}
+
+/* Pity system lendário — barra "Energia Lendária" brilha quando cheia (≥50 summons sem lendário). */
+/* Sparkles animados: intensifica o box-shadow dourado em loop + camada de partículas estelares (pseudo-elemento). */
+/* Sparkle overlay para a barra de Energia Lendária — fagulhas de fogo emanando */
+.rr-pity-sparkle-overlay {
+  pointer-events: none;
+  overflow: visible;
+}
+.rr-pity-sparkle-overlay span {
+  position: absolute;
+  bottom: 0;
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+}
+.rr-pity-sparkle-overlay span:nth-child(3n)   { background: #fff;    box-shadow: 0 0 3px #ffd700, 0 0 6px #ff8c00; }
+.rr-pity-sparkle-overlay span:nth-child(3n+1) { background: #ffd700;  box-shadow: 0 0 3px #ffd700, 0 0 6px #ff4500; }
+.rr-pity-sparkle-overlay span:nth-child(3n+2) { background: #fff8dc;  box-shadow: 0 0 2px #ffe566, 0 0 4px #ffa500; }
+.rr-pity-sparkle-overlay span:nth-child(5n)   { width: 1.5px; height: 1.5px; }
+.rr-pity-sparkle-overlay span:nth-child(7n)   { width: 2.5px; height: 2.5px; }
+.rr-pity-sparkle-overlay span:nth-child(4n)   { background: #ff4500; box-shadow: 0 0 4px #ff4500, 0 0 8px #ff0000; }
+
+@keyframes rr-pity-ember {
+  0%   { opacity: 0; transform: translateY(0) translateX(0) scale(0.3); }
+  8%   { opacity: 1; transform: translateY(-2px) scale(1); }
+  50%  { opacity: 0.7; }
+  90%  { opacity: 0.2; }
+  100% { opacity: 0; transform: translateY(-20px) translateX(var(--drift, 0px)) scale(0.2); }
+}
+
+/* Tag visual "CAP" reutilizável — usada no mini-painel de treino e na tabela de stats.
+   PADRÃO (0809-35): 9px, borda sempre presente, padding 0 4px, border-radius 3px.
+   As tags CHUVA / ARCO-ÍRIS do mini-painel de treino seguem ESTE MESMO padrão (mesmo tamanho,
+   mesma borda) — apenas mudam a cor via override inline.
+   Correção 0809-36: padding vertical aumentado (2px 4px) para o texto não ficar espremido. */
+.rr-cap-tag {
+  display: inline-block;
+  font-size: 9px;
+  color: #888;
+  border: 1px solid #666;
+  border-radius: 3px;
+  padding: 2px 4px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  vertical-align: middle;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+/* Tag arco-íris (para TAGS do título) — mesmo tamanho/fonte da rr-cap-tag, mas com gradiente
+   animado no texto. Borda ROXA (não branca) para combinar com o arco-íris e destacar sobre
+   qualquer fundo. 0809-36: antes era borda branca translúcida — usuário pediu colorida. */
+.rr-tag-rainbow {
+  background: linear-gradient(90deg, #ff4d4d, #ff9933, #ffdd33, #4dd838, #3399ff, #b34dff, #ff4d9e);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  border: 1px solid #b388ff;
+  text-shadow: 0 0 6px rgba(179,136,255,0.5);
+  animation: rr-rainbow-shift 3s linear infinite;
+}
+/* Texto arco-íris (para RANGE de stats "+5~6") — apenas gradiente animado, SEM borda.
+   0809-36: antes o range usava rr-tag-rainbow que tinha borda branca — não deve ter borda. */
+.rr-text-rainbow {
+  background: linear-gradient(90deg, #ff4d4d, #ff9933, #ffdd33, #4dd838, #3399ff, #b34dff, #ff4d9e);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  animation: rr-rainbow-shift 3s linear infinite;
+}
+
+.rr-slot-selected { border-color: var(--rr-al) !important; box-shadow:0 0 15px rgba(212,160,23,.3) !important; }
+
+.rr-toast-container { position:fixed; bottom:16px; right:16px; z-index:1000; display:flex; flex-direction:column; gap:6px; pointer-events:none; }
+.rr-toast { padding:10px 16px; border-radius:8px; font-size:13px; font-weight:600; transform:translateX(120%); transition:transform .3s; border:1px solid var(--rr-br); background:var(--rr-c); color:var(--rr-t); max-width:300px; }
+.rr-toast.show { transform:translateX(0); }
+.rr-toast-success { border-color:#27ae60; color:#2ecc71; }
+.rr-toast-danger { border-color:#c0392b; color:#e74c3c; }
+.rr-toast-gold { border-color: var(--rr-a); color: var(--rr-al); }
+
+.rr-battle-log { overflow-y:auto; scrollbar-width:thin; scrollbar-color: var(--rr-br) transparent; }
+/* Scrollbar webkit (Chrome/Safari) para o battle-log */
+.rr-battle-log::-webkit-scrollbar { width:6px; }
+.rr-battle-log::-webkit-scrollbar-thumb { background: var(--rr-br); border-radius:3px; }
+.rr-battle-log::-webkit-scrollbar-track { background: transparent; }
+
+.rr-food-item, .rr-train-item { transition: border-color .15s, transform .15s; cursor:pointer; }
+.rr-food-item:hover, .rr-train-item:hover { border-color: var(--rr-a); transform: translateY(-2px); }
+
+.rr-mini-panel {
+  position: fixed;
+  z-index: 60;
+  background: var(--rr-c);
+  border: 2px solid var(--rr-br);
+  border-radius: 14px;
+  padding: 20px;
+  animation: rr-panelIn .22s ease both;
+  box-shadow: 0 8px 40px rgba(0,0,0,.7);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--rr-br) transparent;
+}
+.rr-mini-backdrop { position:fixed; inset:0; z-index:55; background:rgba(0,0,0,.45); animation: rr-modalFade .15s ease; }
+
+.rr-float-stat { position:fixed; font-weight:800; font-size:15px; pointer-events:none; z-index:200; animation: rr-floatUp .9s ease forwards; text-shadow:0 1px 4px rgba(0,0,0,.7),0 0 8px currentColor; }
+/* Crítico: 50% mais duradouro (1.425s vs 0.9s), sobe mais alto, com pulso extra */
+.rr-float-stat-crit { animation: rr-floatUpCrit 1.425s ease forwards; text-shadow:0 2px 6px rgba(0,0,0,.8),0 0 12px currentColor,0 0 20px currentColor; }
+@keyframes rr-floatUpCrit { 0%{opacity:1;transform:translateY(0) scale(0.8)} 15%{transform:translateY(-4px) scale(1.15)} 30%{transform:translateY(-8px) scale(1)} 100%{opacity:0;transform:translateY(-55px) scale(1)} }
+/* Animação de deslocamento do gradiente arco-íris (tag [ARCO-ÍRIS] no menu de treino) */
+@keyframes rr-rainbow-shift { 0%{background-position:0% 50%} 100%{background-position:200% 50%} }
+
+.rr-tip { position:relative; display:inline-block; cursor:help; color: var(--rr-m); font-size:11px; }
+.rr-tip::after {
+  content: attr(data-tip);
+  position:absolute; bottom:calc(100% + 6px); left:50%; transform:translateX(-50%);
+  background: var(--rr-c); border:1px solid var(--rr-br); color: var(--rr-t);
+  padding:5px 10px; border-radius:6px; font-size:11px; white-space:nowrap; display:none;
+  z-index:100; pointer-events:none; font-weight:400;
+}
+.rr-tip:hover::after { display:block; }
+
+body.rr-vignette-red::after, body.rr-vignette-dark::after { content:''; position:fixed; inset:0; pointer-events:none; z-index:80; }
+body.rr-vignette-red::after { background:radial-gradient(ellipse at center,transparent 45%,rgba(160,0,0,.35) 100%); }
+body.rr-vignette-dark::after { background:radial-gradient(ellipse at center,transparent 45%,rgba(0,0,0,.45) 100%); }
+
+.rr-overlay { position:fixed; inset:0; z-index:100; display:none; align-items:center; justify-content:center; }
+.rr-overlay.active { display:flex; }
+/* Task: backdrop com desfoque + escurecimento suave para todos os modais.
+   backdrop-filter:blur desfoca o CONTEÚDO ATRÁS do overlay (o jogo),
+   não o próprio modal. background rgba preto 0.4 = escurecimento leve. */
+.rr-overlay-backdrop {
+  background: rgba(0, 0, 0, 0.45);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+.rr-fuse-overlay { background:rgba(212,160,23,.9); }
+.rr-summon-overlay { background:radial-gradient(ellipse at center,rgba(212,160,23,.92) 0%,rgba(15,11,7,.97) 70%); flex-direction:column; overflow:hidden; }
+.rr-summon-overlay canvas { position:absolute; inset:0; width:100%; height:100%; }
+.rr-summon-icon { color: var(--rr-al); font-size:5rem; animation: rr-summonPulse 1.2s ease-in-out infinite; position:relative; z-index:2; }
+.rr-summon-text { color: var(--rr-al); font-family:'Cinzel',serif; font-size:1.2rem; font-weight:700; animation: rr-summonTextPulse 1s ease-in-out infinite alternate; position:relative; z-index:2; margin-top:1rem; }
+.rr-summon-ring { position:absolute; width:80px; height:80px; border:3px solid var(--rr-al); border-radius:50%; animation: rr-summonRingExpand 1.8s ease-out infinite; z-index:1; }
+
+.rr-lu-title { font-family:'Cinzel',serif; font-size:2rem; font-weight:900; color: var(--rr-al); animation: rr-luGlow 1.5s ease-in-out infinite; margin-bottom:4px; }
+.rr-lu-level-change { font-family:'Cinzel',serif; font-size:.9rem; color: var(--rr-m); margin-bottom:12px; }
+.rr-lu-critical-banner { display:none; background:linear-gradient(135deg,rgba(231,76,60,.2),rgba(212,160,23,.2)); border:2px solid #e74c3c; border-radius:10px; padding:8px 16px; margin-bottom:12px; align-items:center; justify-content:center; }
+.rr-lu-critical-banner.active { display:flex; }
+.rr-lu-critical-text { font-family:'Cinzel',serif; font-size:.85rem; font-weight:700; color:#e74c3c; }
+.rr-lu-stat-row { display:flex; align-items:center; padding:6px 10px; border-radius:8px; margin-bottom:4px; font-size:13px; animation: rr-luStatPop .4s ease both; }
+.rr-lu-stat-row:nth-child(odd) { background:rgba(0,0,0,.25); }
+.rr-lu-stat-name { color: var(--rr-m); width:48px; font-weight:700; font-size:12px; }
+.rr-lu-stat-old { color: var(--rr-t); width:36px; text-align:center; text-decoration:line-through; opacity:.4; font-size:12px; }
+.rr-lu-stat-capped { color: var(--rr-t); width:36px; text-align:center; opacity:.7; font-size:12px; }
+.rr-lu-stat-arrow { color: var(--rr-a); width:24px; text-align:center; font-size:11px; }
+.rr-lu-stat-new { color:#2ecc71; font-weight:800; width:36px; text-align:center; font-size:13px; }
+.rr-lu-stat-new.crit { color:#e74c3c; font-size:14px; }
+.rr-lu-stat-diff { font-size:11px; width:60px; text-align:right; font-weight:700; }
+.rr-lu-stat-diff.pos { color:#2ecc71; }
+.rr-lu-stat-diff.crit { color:#e74c3c; }
+
+.rr-freezer-slot { cursor:pointer; transition: all .2s; position:relative; }
+.rr-freezer-slot:hover { border-color: var(--rr-a); transform: translateY(-2px); }
+.rr-freezer-slot .slot-badge { position:absolute; top:4px; right:4px; font-size:9px; padding:1px 5px; border-radius:4px; font-weight:700; }
+
+.rr-ranch-empty-center { display:flex; flex-direction:column; align-items:center; justify-content:center; width:100%; padding:40px 0; }
+
+.rr-heart { position:fixed; pointer-events:none; z-index:200; color:#ff5a7a; font-size:18px; animation: rr-heartFloat 1.4s ease forwards; text-shadow:0 0 6px rgba(255,90,122,.7); }
+
+.rr-gallery-grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap:10px; max-height:60vh; overflow-y:auto; padding:4px; }
+.rr-gallery-card { background:rgba(0,0,0,.3); border:1px solid var(--rr-br); border-radius:10px; padding:8px; text-align:center; }
+.rr-gallery-card.locked { opacity:.55; filter:grayscale(.6); }
+.rr-gallery-card.locked .text-xs { color: var(--rr-m) !important; opacity: 0.85; }
+.rr-gallery-card.locked i { color: var(--rr-m) !important; opacity: 0.7; }
+
+.rr-save-slot-btn { width:100%; text-align:left; padding:14px 16px; border:2px solid var(--rr-br); border-radius:10px; background:linear-gradient(135deg,#1a1208,#0f0b07); color: var(--rr-t); cursor:pointer; transition: all .2s; display:flex; align-items:center; gap:12px; }
+.rr-save-slot-btn:hover:not(:disabled) { border-color: var(--rr-a); transform: translateY(-2px); }
+.rr-save-slot-btn:disabled { opacity:.4; cursor:default; }
+.rr-save-slot-btn.has-data { border-color: var(--rr-br); }
+
+.rr-error-popup { position:fixed; bottom:16px; left:50%; transform:translateX(-50%); z-index:2000; background:#2a0f0f; border:2px solid #c0392b; color:#ffcccc; padding:12px 20px; border-radius:10px; max-width:90vw; box-shadow:0 8px 40px rgba(192,57,43,.5); animation: rr-panelIn .25s ease both; font-size:13px; }
+.rr-error-popup .title { font-weight:800; color:#ff8888; margin-bottom:4px; font-family:'Cinzel',serif; }
+
+@media (prefers-reduced-motion: reduce) {
+  .rr-root *, .rr-root *::before, .rr-root *::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
+}
+
+.rr-scroll-thin::-webkit-scrollbar { width:6px; }
+.rr-scroll-thin::-webkit-scrollbar-thumb { background: var(--rr-br); border-radius:3px; }
+.rr-scroll-thin::-webkit-scrollbar-track { background: transparent; }
+
+/* ===== Melhorias visuais (fase 2) ===== */
+
+/* Borda sutil em todas as stat-bars para visibilidade mesmo vazias */
+.rr-stat-bar { box-shadow: inset 0 0 0 1px rgba(61,46,26,.5); }
+
+/* Labels das barras maiores e mais legíveis */
+.rr-ranch-stats-panel .text-xs.w-16 { font-size: 11px !important; font-weight: 600; }
+
+/* VS */
+#screen-battle .rr-font-cinzel.font-black.mx-3 {
+  color: var(--rr-a) !important;
+  font-size: 1.3rem !important;
+}
+
+/* Slots vazios do CRYO com borda tracejada para destaque */
+.rr-freezer-slot:not(.rr-slot-selected):not(:has(canvas)) {
+  border-style: dashed;
+  border-color: rgba(61,46,26,.7);
+}
+
+/* Mood indicator (emoji de humor) */
+.rr-mood {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  font-size: 16px;
+  background: rgba(0,0,0,.3);
+  border: 1px solid var(--rr-br);
+}
+
+/* Dia/noite indicator */
+.rr-time-of-day {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(0,0,0,.3);
+  border: 1px solid var(--rr-br);
+  font-size: 11px;
+  font-family: 'Cinzel', serif;
+  color: var(--rr-m);
+}
+
+/* Damage number flutuante na batalha */
+.rr-dmg-float {
+  position: absolute;
+  font-family: 'Cinzel', serif;
+  font-weight: 900;
+  font-size: 22px;
+  pointer-events: none;
+  z-index: 50;
+  text-shadow: 0 0 6px currentColor, 0 2px 4px rgba(0,0,0,.9);
+  animation: rr-dmgFloat 1.2s ease-out forwards;
+}
+@keyframes rr-dmgFloat {
+  0% { opacity: 0; transform: translate(-50%, 0) scale(.5); }
+  20% { opacity: 1; transform: translate(-50%, -10px) scale(1.2); }
+  60% { opacity: 1; transform: translate(-50%, -40px) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -70px) scale(.9); }
+}
+.rr-dmg-player { color: #ff4d4d; }  /* Task: dano no jogador = vermelho (era verde) */
+.rr-dmg-enemy { color: #ff4d4d; }   /* dano no inimigo = vermelho */
+.rr-dmg-miss { color: #888; font-size: 16px; }
+.rr-dmg-heal { color: #2ecc71; }     /* cura = verde */
+
+/* Screen shake no hit */
+.rr-shake { animation: rr-shakeAnim .35s ease-in-out; }
+@keyframes rr-shakeAnim {
+  0%, 100% { transform: translate(0, 0); }
+  20% { transform: translate(-4px, 2px); }
+  40% { transform: translate(4px, -2px); }
+  60% { transform: translate(-3px, 1px); }
+  80% { transform: translate(3px, -1px); }
+}
+
+/* Battle flash no hit */
+.rr-flash-red { animation: rr-flashRed .3s ease-out; }
+@keyframes rr-flashRed {
+  0%, 100% { background-color: transparent; }
+  50% { background-color: rgba(231,76,60,.2); }
+}
+
+/* Conquista desbloqueada popup */
+.rr-achievement-popup {
+  position: fixed;
+  bottom: 16px;
+  right: 16px;
+  z-index: 1500;
+  background: linear-gradient(135deg, #2a2010, #1a1508);
+  border: 2px solid var(--rr-a);
+  border-radius: 12px;
+  padding: 14px 18px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-shadow: 0 6px 24px rgba(0,0,0,.5);
+  animation: rr-achSlideIn .4s cubic-bezier(.17,.67,.35,1.2) both, rr-achSlideOut .4s ease-in 3.5s forwards;
+  max-width: 340px;
+}
+@keyframes rr-achSlideIn {
+  from { opacity: 0; transform: translateX(120%); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes rr-achSlideOut {
+  to { opacity: 0; transform: translateX(120%); }
+}
+.rr-ach-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  background: rgba(0,0,0,.4);
+  border: 2px solid var(--rr-a);
+  flex-shrink: 0;
+}
+
+/* Modal de tutorial */
+.rr-tutorial-step {
+  background: rgba(0,0,0,.4);
+  border: 1px solid var(--rr-br);
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin-bottom: 8px;
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.rr-tutorial-num {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--rr-a);
+  color: #000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 900;
+  font-family: 'Cinzel', serif;
+  font-size: 14px;
+  flex-shrink: 0;
+}
+
+/* Botão de som toggle */
+.rr-sound-btn {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  background: rgba(0,0,0,.3);
+  border: 1px solid var(--rr-br);
+  cursor: pointer;
+  color: var(--rr-al);
+  font-size: 13px;
+  transition: all .2s;
+}
+.rr-sound-btn:hover { border-color: var(--rr-a); color: var(--rr-a); }
+.rr-sound-btn.muted { color: var(--rr-m); }
+
+/* Hit spark effect container */
+.rr-battle-canvas-wrap { position: relative; overflow: hidden; border-radius: 12px; }
+
+/* Particles container (feeding, training) */
+.rr-particle {
+  position: fixed;
+  pointer-events: none;
+  z-index: 200;
+  font-size: 16px;
+  animation: rr-particleFloat 1.5s ease-out forwards;
+}
+@keyframes rr-particleFloat {
+  0% { opacity: 0; transform: translate(0, 0) scale(.5); }
+  20% { opacity: 1; transform: translate(var(--px, 0), -20px) scale(1); }
+  100% { opacity: 0; transform: translate(var(--px, 0), -80px) scale(.7); }
+}
+
+/* Indicador de level maximo */
+.rr-max-level-badge {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: linear-gradient(135deg, #ffd700, #d4a017);
+  color: #1a1208;
+  font-size: 9px;
+  font-weight: 900;
+  font-family: 'Cinzel', serif;
+  margin-left: 4px;
+}
+
+/* Battle action button hover effects */
+#screen-battle .rr-btn:not(:disabled):hover {
+  transform: translateY(-1px);
+}
+
+/* ===== Fase 3: Quests + polish ===== */
+
+/* Menu inicial: botões alinhados verticalmente, som no canto sup direito */
+.rr-title-sound-btn {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 10;
+}
+.rr-title-btn {
+  min-width: 200px;
+  padding: 12px 24px;
+  font-size: 14px;
+  text-align: center;
+  justify-content: center;
+}
+
+/* Quest cards */
+.rr-quest-card {
+  background: rgba(0,0,0,.3);
+  border: 2px solid var(--rr-br);
+  border-radius: 10px;
+  padding: 12px 14px;
+  transition: all .2s;
+}
+.rr-quest-card:hover { transform: translateY(-1px); }
+.rr-quest-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: rgba(0,0,0,.4);
+  border: 1px solid var(--rr-br);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+/* Galeria: destaque para formas exclusivas */
+.rr-gallery-exclusive {
+  border: 2px solid #9b59b6 !important;
+  box-shadow: 0 0 12px rgba(155,89,182,.3);
+  background: linear-gradient(135deg, rgba(155,89,182,.08), rgba(0,0,0,.3));
+}
+.rr-gallery-exclusive::after {
+  content: '★';
+  position: absolute;
+  top: 4px;
+  left: 6px;
+  color: #b388ff;
+  font-size: 12px;
+  text-shadow: 0 0 6px rgba(179,136,255,.6);
+}
+.rr-gallery-card { position: relative; }
+
+/* Screen transition fade */
+.rr-screen {
+  animation: rr-screenFade .3s ease backwards;
+}
+@keyframes rr-screenFade {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Rim lighting no canvas do rancho/batalha */
+.rr-env-canvas {
+  box-shadow: 0 0 0 1px rgba(212,160,23,.15), 0 4px 20px rgba(0,0,0,.4);
+}
+
+/* Battle action buttons maiores e mais responsivos */
+#screen-battle #battle-actions .rr-btn { min-width: 90px; }
+
+/* Monster info: subtítulo mais legível */
+#ranch-element { color: var(--rr-t) !important; opacity: .85; }
+#ranch-element i { color: var(--rr-a) !important; }
+
+/* Keyboard hint */
+.rr-kbd {
+  display: inline-block;
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: rgba(0,0,0,.5);
+  border: 1px solid var(--rr-br);
+  font-family: monospace;
+  font-size: 10px;
+  color: var(--rr-al);
+  margin-left: 4px;
+}
+
+/* ===== Fase 4: Rarity system + polish ===== */
+
+/* Rarity badge */
+.rr-rarity-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-family: 'Cinzel', serif;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .5px;
+  text-transform: uppercase;
+  border: 1px solid;
+  margin-left: 6px;
+}
+.rr-rarity-common { color: #b8b8b8; border-color: #6b6b6b; background: rgba(184,184,184,.1); }
+.rr-rarity-rare { color: #60a5fa; border-color: #3b82f6; background: rgba(59,130,246,.12); }
+.rr-rarity-epic { color: #c084fc; border-color: #a855f7; background: rgba(168,85,247,.15); box-shadow: 0 0 10px rgba(168,85,247,.3); }
+.rr-rarity-legendary {
+  color: #fbbf24;
+  border-color: #f59e0b;
+  background: linear-gradient(135deg, rgba(245,158,11,.2), rgba(251,191,36,.1));
+  box-shadow: 0 0 14px rgba(245,158,11,.4);
+  animation: rr-legendaryPulse 2s ease-in-out infinite;
+}
+@keyframes rr-legendaryPulse {
+  0%, 100% { box-shadow: 0 0 14px rgba(245,158,11,.4); }
+  50% { box-shadow: 0 0 22px rgba(245,158,11,.7); }
+}
+
+/* Stats panel com destaque por raridade */
+.rr-card.rarity-border-rare { border-color: rgba(59,130,246,.4); }
+.rr-card.rarity-border-epic { border-color: rgba(168,85,247,.4); }
+.rr-card.rarity-border-legendary { border-color: rgba(245,158,11,.5); }
+
+/* Stats globais na tela de conquistas */
+.rr-stats-global {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 8px;
+  margin-bottom: 16px;
+  padding: 12px;
+  background: rgba(0,0,0,.3);
+  border: 1px solid var(--rr-br);
+  border-radius: 10px;
+}
+.rr-stat-global-card {
+  text-align: center;
+  padding: 8px 4px;
+  background: rgba(0,0,0,.3);
+  border-radius: 8px;
+}
+.rr-stat-global-value {
+  font-family: 'Cinzel', serif;
+  font-size: 22px;
+  font-weight: 900;
+  color: var(--rr-al);
+  line-height: 1;
+}
+.rr-stat-global-label {
+  font-size: 10px;
+  color: var(--rr-m);
+  text-transform: uppercase;
+  letter-spacing: .5px;
+  margin-top: 4px;
+}
+
+/* Mobile responsive */
+@media (max-width: 640px) {
+  .rr-screen { padding: 8px; max-width: 100%; }
+  .rr-ranch-layout { flex-direction: column; }
+  .rr-ranch-stats-panel, .rr-ranch-actions-panel { flex: 1 1 100%; width: 100%; }
+  .rr-env-canvas { max-width: 100%; height: auto; }
+  .rr-font-cinzel.text-5xl { font-size: 2.5rem; }
+  .rr-font-cinzel.text-7xl { font-size: 3rem; }
+  .rr-mini-panel { left: 8px !important; right: 8px !important; width: auto !important; max-width: none !important; }
+  /* Battle: mantém layout horizontal (player vs enemy lado a lado) mesmo em mobile */
+  #screen-battle .flex.justify-between { flex-direction: row !important; flex-wrap: nowrap !important; }
+  #screen-battle .rr-stat-bar.w-36 { width: 100%; }
+  /* Battle log menor no mobile para não ocupar toda a tela */
+  .rr-battle-log { height: 25vh !important; font-size: 13px !important; }
+}
+
+/* Fusion screen: cards de comparação lado a lado responsivo */
+@media (max-width: 640px) {
+  #screen-fusion .grid.grid-cols-2 { grid-template-columns: 1fr; }
+}
+
+/* ===== Fase 5: Shop + Confirm Modal + Element Types ===== */
+
+/* Shop cards */
+.rr-shop-card {
+  background: rgba(0,0,0,.3);
+  border: 1px solid var(--rr-br);
+  border-radius: 10px;
+  padding: 10px;
+  text-align: center;
+  transition: all .2s;
+  min-height: 180px;
+  display: flex;
+  flex-direction: column;
+}
+.rr-shop-card:hover { transform: translateY(-2px); border-color: var(--rr-a); }
+.rr-shop-card { position: relative; }
+
+/* Battle: enemy element badge */
+.rr-battle-element-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  margin-left: 4px;
+}
+
+/* Transition slide horizontal para troca de tela */
+@keyframes rr-screenSlideIn {
+  from { opacity: 0; transform: translateX(20px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+.rr-screen.active { animation: rr-screenSlideIn .25s ease backwards; }
+
+/* Damage number super efetivo */
+.rr-dmg-float.rr-dmg-crit { font-size: 28px; color: #f0c040 !important; text-shadow: 0 0 10px rgba(240,192,64,.8), 0 2px 4px rgba(0,0,0,.9); }
+
+/* ===== Fase 6: Pity + Events + Tooltips ===== */
+
+/* Tooltip nativo estilizado para botões - usa title attribute (nativo do browser) */
+/* Mantemos o title nativo para máxima compatibilidade */
+
+.rr-btn { position: relative; }
+
+/* Inputs de formulário (login, registro, recuperação de senha) */
+.rr-input {
+  width: 100%;
+  padding: 8px 12px;
+  font-family: 'Cinzel', serif;
+  font-size: 13px;
+  color: var(--rr-t);
+  background: rgba(0,0,0,.35);
+  border: 2px solid var(--rr-br);
+  border-radius: 6px;
+  outline: none;
+  transition: all .2s;
+}
+.rr-input::placeholder { color: var(--rr-br); font-style: italic; }
+.rr-input:focus {
+  border-color: var(--rr-a);
+  box-shadow: 0 0 0 2px rgba(212,160,23,.15);
+  background: rgba(0,0,0,.5);
+}
+.rr-input:hover:not(:focus) { border-color: var(--rr-a); }
+/* Date input: ícone visível em tema escuro */
+.rr-input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: invert(.7) sepia(1) saturate(3) hue-rotate(15deg);
+  cursor: pointer;
+}
+
+/* Event animation */
+@keyframes rr-eventBounce {
+  0% { opacity: 0; transform: scale(.5) translateY(20px); }
+  60% { opacity: 1; transform: scale(1.1) translateY(-5px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+.rr-overlay.active .rr-card[style*="text-center"] { animation: rr-eventBounce .4s cubic-bezier(.17,.67,.35,1.2) both; }
+
+/* ===== Fase 7: Settings + Enemy variety + Export ===== */
+
+/* Settings toggle switch */
+.rr-settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  background: rgba(0,0,0,.3);
+  border: 1px solid var(--rr-br);
+  border-radius: 10px;
+  transition: all .2s;
+}
+.rr-settings-row:hover { border-color: var(--rr-a); }
+
+.rr-toggle-switch {
+  position: relative;
+  width: 44px !important;
+  height: 24px !important;
+  min-width: 44px;
+  min-height: 24px;
+  border-radius: 12px;
+  border: none;
+  cursor: pointer;
+  transition: background-color .25s;
+  flex-shrink: 0;
+  padding: 0;
+  display: inline-block !important;
+  appearance: none;
+  -webkit-appearance: none;
+}
+.rr-toggle-switch.on { background: linear-gradient(135deg, #27ae60, #2ecc71); }
+.rr-toggle-switch.off { background: #3a3025; }
+.rr-toggle-knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform .25s ease;
+  box-shadow: 0 1px 3px rgba(0,0,0,.4);
+}
+.rr-toggle-switch.on .rr-toggle-knob { transform: translateX(20px); }
+
+/* === Volume slider (range input estilizado) === */
+.rr-volume-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--rr-br) 0%, var(--rr-br) 100%);
+  outline: none;
+  cursor: pointer;
+  margin-top: 6px;
+  border: 1px solid var(--rr-br);
+}
+/* Track fill (webkit) — usa accent-color para preencher */
+.rr-volume-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--rr-a);
+  border: 2px solid #fff;
+  box-shadow: 0 0 6px rgba(0,0,0,.5);
+  cursor: pointer;
+  transition: transform .15s;
+}
+.rr-volume-slider::-webkit-slider-thumb:hover { transform: scale(1.2); }
+.rr-volume-slider::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--rr-a);
+  border: 2px solid #fff;
+  box-shadow: 0 0 6px rgba(0,0,0,.5);
+  cursor: pointer;
+}
+.rr-volume-slider::-moz-range-track {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--rr-br);
+}
+.rr-volume-slider:focus-visible { box-shadow: 0 0 0 2px var(--rr-a); }
+
+/* === Segmented control (engine selector) === */
+.rr-segmented {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: rgba(0,0,0,.4);
+  border: 1px solid var(--rr-br);
+  border-radius: 10px;
+}
+.rr-segmented-btn {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 6px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--rr-m);
+  cursor: pointer;
+  transition: all .2s;
+  text-align: center;
+}
+.rr-segmented-btn:hover {
+  background: rgba(255,255,255,.05);
+  color: var(--rr-t);
+}
+.rr-segmented-btn.active {
+  background: linear-gradient(135deg, rgba(39,174,96,.25), rgba(46,204,113,.15));
+  border-color: var(--rr-a);
+  color: var(--rr-a);
+  box-shadow: 0 0 8px rgba(46,204,113,.2);
+}
+
+/* Export/Import save buttons */
+.rr-save-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+  justify-content: center;
+}
+.rr-save-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 12px;
+  border-radius: 6px;
+  background: rgba(0,0,0,.3);
+  border: 1px solid var(--rr-br);
+  cursor: pointer;
+  color: var(--rr-al);
+  font-size: 11px;
+  font-family: 'Cinzel', serif;
+  transition: all .2s;
+}
+.rr-save-action-btn:hover { border-color: var(--rr-a); color: var(--rr-a); }
+
+/* Enemy variety: indicator de forma do inimigo */
+.rr-enemy-form-badge {
+  display: inline-block;
+  padding: 1px 5px;
+  border-radius: 3px;
+  font-size: 9px;
+  font-weight: 700;
+  background: rgba(231,76,60,.2);
+  color: #ff6b6b;
+  border: 1px solid rgba(231,76,60,.3);
+  margin-left: 3px;
+}
+
+.rr-debuff-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 5px;
+  font-size: 12px;
+  margin-left: 4px;
+  cursor: help;
+  box-shadow: 0 0 4px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.15);
+  transition: transform .15s, box-shadow .15s;
+  position: relative;
+}
+.rr-debuff-icon:hover {
+  transform: scale(1.2);
+  box-shadow: 0 0 8px currentColor, inset 0 1px 0 rgba(255,255,255,.25);
+}
+
+/* Battle action buttons — padronizados (mesma largura) */
+.rr-battle-action-btn { min-width: 110px; flex: 1 1 110px; max-width: 160px; }
+
+/* Animations toggle: classe para desabilitar */
+.rr-no-animations * { animation: none !important; transition: none !important; }
+
+/* Tooltip hide class */
+.rr-no-tooltips [title] { pointer-events: auto; }
+.rr-no-tooltips [title]:hover::after { display: none !important; }
+
+/* ===== Fase 8: Restore UI — Ranch header, stat toggle, element tags, CRYO slots ===== */
+
+/* Seta de compressão dos stats */
+.rr-stats-toggle { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 20px; border-radius: 4px; background: rgba(0,0,0,.3); border: 1px solid var(--rr-br); cursor: pointer; color: var(--rr-m); font-size: 11px; transition: all .2s; padding: 0; }
+.rr-stats-toggle:hover { border-color: var(--rr-a); color: var(--rr-a); background: rgba(212,160,23,.12); }
+
+/* Quest complete popup animation */
+@keyframes rr-questPop {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 16px rgba(240,192,64,.4); }
+  50% { transform: scale(1.06); box-shadow: 0 0 28px rgba(240,192,64,.7); }
+}
+
+/* Botões padronizados do topo */
+.rr-top-btn { position: relative; z-index: 9998; display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; min-width: 34px; min-height: 34px; padding: 0; border-radius: 8px; background: rgba(0,0,0,.35); border: 1px solid var(--rr-br); cursor: pointer; color: var(--rr-al); font-size: 14px; transition: all .2s; flex-shrink: 0; }
+.rr-top-btn:hover { border-color: var(--rr-a); color: var(--rr-a); background: rgba(212,160,23,.12); transform: translateY(-1px); }
+.rr-top-btn:active { transform: translateY(0); }
+.rr-top-btn.muted { color: var(--rr-m); opacity: .6; }
+.rr-top-btn-danger { color: #e74c3c; border-color: rgba(231,76,60,.3); }
+.rr-top-btn-danger:hover { border-color: #e74c3c; background: rgba(231,76,60,.15); color: #ff6b6b; }
+.rr-top-btn-settings:hover { transform: rotate(45deg); }
+.rr-top-btn-badge { position: absolute; top: -4px; right: -4px; min-width: 16px; height: 16px; padding: 0 3px; border-radius: 8px; background: linear-gradient(135deg, #d4a017, #f0c040); color: #1a1208; font-size: 9px; font-weight: 900; font-family: 'Cinzel', serif; display: inline-flex; align-items: center; justify-content: center; border: 1px solid rgba(0,0,0,.4); box-shadow: 0 0 6px rgba(240,192,64,.5); }
+
+/* Dia/Semana compacto */
+.rr-time-of-day-compact { display: inline-flex; align-items: center; justify-content: center; height: 34px; min-height: 34px; padding: 0 12px; gap: 6px; font-size: 13px; font-weight: 700; font-family: 'Cinzel', serif; border-radius: 8px; background: rgba(0,0,0,.35); border: 1px solid var(--rr-br); color: var(--rr-al); flex-shrink: 0; transition: all .2s; }
+.rr-time-of-day-compact .rr-tod-compact-day { color: var(--rr-al); font-weight: 800; }
+.rr-time-of-day-compact .rr-tod-compact-sep { color: var(--rr-br); opacity: .5; }
+.rr-time-of-day-compact .rr-tod-compact-week { color: #c084fc; font-weight: 700; }
+
+/* Display de ouro */
+.rr-gold-display { padding: 6px 12px; border-radius: 8px; background: rgba(0,0,0,.35); border: 1px solid rgba(240,192,64,.3); text-shadow: 0 0 6px rgba(240,192,64,.3); }
+
+/* Display de nível */
+.rr-level-display { padding: 6px 12px; border-radius: 8px; background: rgba(0,0,0,.35); border: 1px solid var(--rr-br); flex-shrink: 0; }
+
+/* Element tags padronizadas */
+.rr-element-label { display: inline-block; min-width: 36px; text-align: right; font-weight: 700; }
+.rr-element-tag { display: inline-flex; align-items: center; justify-content: center; width: 68px; padding: 3px 4px; border-radius: 4px; border: 1px solid; text-align: center; white-space: nowrap; font-weight: 600; }
+.rr-element-strong { background: rgba(46,204,113,.15); }
+.rr-element-weak { background: rgba(231,76,60,.15); }
+/* Oculta labels Forte/Fraco em mobile para economizar espaço */
+@media (max-width: 640px) { .rr-hide-mobile { display: none !important; } }
+
+/* Stats panel: botão Tabela Elemental + toggle compactos (aplicado em todas as resoluções) */
+.rr-stats-table-btn { font-size: 10px; padding: 3px 6px; }
+.rr-stats-toggle-btn { width: 28px; height: 22px; }
+
+/* CRYO slot indicators */
+.rr-cryo-slots { display: inline-grid; grid-template-columns: repeat(3, 6px); grid-template-rows: repeat(2, 6px); gap: 2px; margin-left: 4px; padding: 3px; border-radius: 4px; background: rgba(0,0,0,.4); border: 1px solid rgba(72,209,199,.25); width: max-content; height: max-content; vertical-align: middle; }
+.rr-cryo-slot { display: block; width: 6px; height: 6px; border-radius: 50%; background: rgba(72,209,199,.12); border: 1px solid rgba(72,209,199,.3); transition: all .2s; }
+.rr-cryo-slot.filled { background: linear-gradient(135deg, #48d1cc, #5dade2); border-color: #48d1cc; }
+.rr-btn-cryo:disabled .rr-cryo-slot.filled { background: linear-gradient(135deg, #e74c3c, #ff6b6b); border-color: #e74c3c; box-shadow: 0 0 4px rgba(231,76,60,.6); animation: rr-cryoFullPulse 1.2s ease-in-out infinite; }
+@keyframes rr-cryoFullPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+
+.rr-ranch-btns-grid .rr-btn { display:flex; align-items:center; justify-content:center; gap:2px; width:100%; min-width:0; padding:9px 6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+/* Vinheta heartbeat */
+body.rr-vignette-red::after { animation: rr-heartbeat 1.8s ease-in-out infinite; }
+@keyframes rr-heartbeat { 0% { opacity: 0; } 10% { opacity: 1; } 20% { opacity: 0.3; } 30% { opacity: 1; } 45% { opacity: 0; } 100% { opacity: 0; } }
+
+/* HP baixa piscando */
+.rr-stat-fill.rr-hp-low { animation: rr-hpBlink 1.2s ease-in-out infinite; }
+@keyframes rr-hpBlink { 0%, 100% { background: linear-gradient(90deg,#a00,#e74c3c) !important; box-shadow: 0 0 8px rgba(231,76,60,.7); } 50% { background: linear-gradient(90deg,#27ae60,#2ecc71) !important; box-shadow: 0 0 6px rgba(46,204,113,.5); } }
+
+/* === Battle top bar (barra superior parcial na tela de batalha) === */
+/* Mesma posição e estilo do rr-ranch-header, mas com apenas dia/ouro/nivel/mutar/settings/sair */
+.rr-battle-topbar {
+  /* Ligeiramente mais compacto que o ranch header pois a tela de batalha tem menos espaço vertical */
+  padding: 2px 0;
+  margin-bottom: 4px;
+}
+.rr-battle-topbar-info {
+  /* Reutiliza rr-time-of-day-compact, rr-gold-display, rr-level-display do rancho */
+}
+.rr-battle-topbar-btns {
+  /* 3 botões apenas (mutar, settings, sair) */
+}
+/* Em mobile, mantém lado a lado pois são poucos elementos (3 info + 3 btns) */
+@media (max-width: 640px) {
+  .rr-battle-topbar { gap: 4px; }
+  .rr-battle-topbar-info { gap: 6px; }
+  .rr-battle-topbar-btns { gap: 4px; }
+}
+
+/* Mobile header */
+@media (max-width: 640px) {
+  .rr-ranch-header { flex-direction: column-reverse; align-items: stretch; gap: 6px; }
+  .rr-ranch-header-btns { justify-content: center; flex-wrap: wrap; gap: 4px; }
+  .rr-ranch-header-info { justify-content: center; gap: 8px; }
+  /* Mobile: todos os elementos do header com mesma altura e fonte */
+  .rr-top-btn { width: 30px; height: 30px; min-width: 30px; min-height: 30px; font-size: 12px; }
+  .rr-top-btn-badge { min-width: 14px; height: 14px; font-size: 8px; top: -3px; right: -3px; }
+  .rr-time-of-day-compact { height: 30px; min-height: 30px; padding: 0 8px; font-size: 11px; }
+  .rr-gold-display { height: 30px; min-height: 30px; padding: 0 8px; font-size: 12px; display: inline-flex; align-items: center; }
+  .rr-level-display { height: 30px; min-height: 30px; padding: 0 8px; font-size: 12px; display: inline-flex; align-items: center; }
+  .rr-cryo-slots { padding: 2px; gap: 1px; }
+  .rr-cryo-slot { width: 5px; height: 5px; }
+  .rr-element-tag { min-width: 56px; padding: 2px 6px; font-size: 10px; }
+  .rr-element-label { min-width: 30px; font-size: 10px; }
+  .rr-ranch-stats-panel .text-xs.w-16 { font-size: 10px !important; }
+}
+@media (max-width: 380px) {
+  .rr-top-btn { width: 28px; height: 28px; min-width: 28px; min-height: 28px; font-size: 11px; }
+  .rr-top-btn-badge { display: none; }
+  .rr-time-of-day-compact { height: 28px; min-height: 28px; font-size: 10px; }
+  .rr-gold-display { height: 28px; min-height: 28px; font-size: 11px; }
+  .rr-level-display { height: 28px; min-height: 28px; font-size: 11px; }
+  /* CRYO slots permanecem visíveis mesmo em telas muito pequenas (apenas reduzidos) */
+  .rr-cryo-slots { padding: 2px; gap: 1px; grid-template-columns: repeat(3, 4px); grid-template-rows: repeat(2, 4px); }
+  .rr-cryo-slot { width: 4px; height: 4px; }
+}
+
+/* ===== Route Selection Modal (REDESIGN-RANCH-ROUTES) ===== */
+.rr-route-resource {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border: 1px solid var(--rr-br);
+  border-radius: 8px;
+  background: linear-gradient(135deg, #1a1208, #0f0b07);
+  font-size: 13px;
+}
+.rr-route-resource i { font-size: 14px; }
+
+.rr-route-section {
+  margin-bottom: 10px;
+}
+.rr-route-section-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  margin-bottom: 6px;
+  background: linear-gradient(90deg, rgba(212,160,23,0.15), rgba(212,160,23,0.03));
+  border-left: 3px solid var(--rr-a);
+  border-radius: 4px;
+  font-family: 'Cinzel', serif;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  color: var(--rr-al);
+}
+.rr-route-section-header i { color: var(--rr-al); font-size: 13px; }
+
+.rr-route-card {
+  width: 100%;
+  text-align: left;
+  padding: 10px 12px;
+  border: 2px solid var(--rr-br);
+  border-radius: 8px;
+  background: linear-gradient(135deg, #1a1208, #0f0b07);
+  color: var(--rr-t);
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.rr-route-card:hover:not(:disabled) {
+  border-color: var(--rr-a);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px rgba(212,160,23,.18);
+}
+.rr-route-card:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.rr-route-card.rr-route-elemental {
+  border-color: rgba(168,85,247,.4);
+  background: linear-gradient(135deg, #1a0f25, #0a0815);
+}
+.rr-route-card.rr-route-elemental:hover:not(:disabled) {
+  border-color: #a855f7;
+  box-shadow: 0 4px 14px rgba(168,85,247,.25);
+}
+.rr-route-card.rr-route-locked {
+  border-style: dashed;
+  opacity: 0.5;
+}
+
+/* ===== 0809-78b: Ultimate Instável skill slot (Phase 5) =====
+   Fundo roxo (#9b59b6), borda tracejada, animação pulsante suave.
+   Visual distinto das skills normais para destacar que é uma skill especial. */
+.rr-skill-unstable {
+  border: 2px dashed #9b59b6 !important;
+  background: linear-gradient(135deg, rgba(155,89,182,0.15), rgba(60,20,80,0.25));
+  animation: rr-unstable-pulse 2.4s ease-in-out infinite;
+}
+@keyframes rr-unstable-pulse {
+  0%, 100% {
+    box-shadow: 0 0 8px rgba(155,89,182,0.25);
+  }
+  50% {
+    box-shadow: 0 0 18px rgba(155,89,182,0.55), 0 0 4px rgba(155,89,182,0.4);
+  }
+}
+.rr-skill-unstable:hover {
+  border-color: #c99cf5 !important;
+  box-shadow: 0 0 22px rgba(155,89,182,0.65) !important;
+}
+/* Locked state (Lvl < 20) — darkened, opacity 0.5, sem animação */
+.rr-skill-locked {
+  opacity: 0.5 !important;
+  filter: brightness(0.6);
+  animation: none !important;
+}
+.rr-skill-locked-label {
+  color: #e74c3c;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+
+/* Empty-state CTAs (Invocar + Ver CRYO) */
+.rr-empty-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-width: 2px;
+  margin-top: 4px;
+}
+
+/* ===== Aging: HP curável — overlay cinza (HP que não pode ser curado) ===== */
+.rr-hp-gray-section {
+  background: linear-gradient(90deg, rgba(100, 100, 100, 0.3), rgba(80, 80, 80, 0.5));
+  border-radius: 5px;
+  pointer-events: none;
+  z-index: 1;
+}
+/* Diagonal stripes for the gray section — subtle visual texture */
+.rr-hp-gray-section::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    45deg,
+    rgba(255, 255, 255, 0.04) 0px,
+    rgba(255, 255, 255, 0.04) 2px,
+    transparent 2px,
+    transparent 6px
+  );
+  border-radius: 5px;
+}
+
+
+/* ===== Animação de rewind (Energia Cósmica) ===== */
+@keyframes rr-rewind-flash {
+  0% { opacity: 0; transform: scale(1.2); filter: blur(0); }
+  20% { opacity: 1; transform: scale(1); filter: blur(2px); }
+  50% { opacity: 1; transform: scale(0.95); filter: blur(0); }
+  80% { opacity: 0.8; transform: scale(1); filter: blur(1px); }
+  100% { opacity: 0; transform: scale(1); filter: blur(0); }
+}
+
+@keyframes rr-blink { 50% { opacity: 0; } }
+@keyframes rr-pulse-border {
+  0%, 100% { border-color: #5bc0de; box-shadow: 0 0 12px rgba(91,192,222,0.6), 0 0 24px rgba(91,192,222,0.3); }
+  50% { border-color: #4a4a6a; box-shadow: 0 0 6px rgba(91,192,222,0.3), 0 0 12px rgba(91,192,222,0.15); }
+}
+
+
+.rr-tip-clickable { position:relative; display:inline-block; cursor:pointer; color: var(--rr-m); font-size:14px; }
+.rr-tip-clickable::after {
+  content: attr(data-tip);
+  position:absolute; bottom:calc(100% + 6px); left:50%; transform:translateX(-50%);
+  background: var(--rr-c); border:1px solid var(--rr-br); color: var(--rr-t);
+  padding:8px 12px; border-radius:8px; font-size:11px; line-height:1.5;
+  white-space:normal; width:260px; max-width:90vw;
+  display:none; z-index:100; pointer-events:none; font-weight:400;
+  text-align:center;
+}
+.rr-tip-clickable.active::after { display:block; }
+.rr-tip-clickable:hover { color: var(--rr-a); }

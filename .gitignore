@@ -1,0 +1,98 @@
+# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+
+# dependencies
+node_modules
+/.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+
+# testing
+/coverage
+
+# next.js
+/.next/
+/out/
+
+# production
+/build
+
+# misc
+.DS_Store
+*.pem
+
+# debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# env files (can opt-in for committing if needed)
+.env*
+!.env.example
+
+# vercel
+.vercel
+
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts
+local-*
+.claude
+.z-ai-config
+*.log
+dev.log
+dev.out.log
+test
+prompt
+
+server.log
+# Skills directory
+/skills/
+
+# Banco SQLite local (legado — produção usa PostgreSQL no Neon)
+/db/*.db
+/db/*.db-journal
+
+# Agent-browser test screenshots (temporário, não commitar)
+verify-*.png
+
+# Tool results cache (outputs de ferramentas, não commitar)
+tool-results/
+
+# Upload folder (screenshots de bug do usuário, não commitar)
+/upload/
+
+# Scripts de credenciais (contém tokens, NÃO commitar)
+# Nota: scripts/restore-git-credentials.sh pode ser commitado (não contém o token)
+runarancher-backup-*.tar.gz
+
+# Arquivos gerados (não commitar)
+runarancher-tracks-export.json
+sample-track-autumn.json
+*-export.json
+
+# Prompts para outros agentes (não são do jogo)
+MUSIC_STUDIO_PROMPT.md
+WIKI_PROMPT.md
+agent-ctx/
+upload/
+dev.log
+*.log
+
+# Dev worklog e scripts de QA (específicos do ambiente, não commitar)
+worklog.md
+DEV_REFERENCE.md
+export-tracks.ts
+verify-dev.sh
+verify-game.sh
+scripts/battle-sim.js
+scripts/restore-git-credentials.sh
+
+# Runtime files (process IDs, não commitar)
+dev.pid
+.zscripts/dev.pid

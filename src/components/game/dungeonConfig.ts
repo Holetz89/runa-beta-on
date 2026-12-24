@@ -1,0 +1,59 @@
+// =============================================================================
+// dungeonConfig.ts — ARQUIVO DE AJUSTES (TUNING) DA MASMORRA
+// -----------------------------------------------------------------------------
+// Todas as probabilidades e custos da masmorra ficam AQUI, num único lugar.
+// Para ajustar o jogo, basta editar os valores abaixo e salvar — o servidor de
+// desenvolvimento recarrega automaticamente. NÃO é preciso tocar em mais nada.
+//
+// Valores de 0 a 1 representam probabilidade (0.15 = 15%).
+// Valores inteiros representam quantidades fixas (energia, ouro, dias).
+// =============================================================================
+
+// ===== DESCOBERTA DA MASMORRA (após sequência de vitórias em combate) =====
+// Chance de achar a entrada de uma masmorra a cada vitória, uma vez atingido
+// o streak mínimo. v0.44.3: 15% (era 10%).
+export const DUNGEON_DISCOVERY_CHANCE = 0.15;
+// Quantas vitórias seguidas são necessárias antes de poder descobrir.
+export const DUNGEON_MIN_STREAK = 3;
+// Validade da masmorra, em dias corridos (colapsa após esse prazo).
+export const DUNGEON_DURATION_DAYS = 30;
+
+// ===== BUSCA (dentro da masmorra) =====
+// Energia gasta por busca.
+export const DUNGEON_SEARCH_ENERGY_COST = 8;
+// Chance de achar uma sala OCULTA adjacente por busca.
+export const DUNGEON_HIDDEN_FIND_CHANCE = 0.50;
+// Chance de IDENTIFICAR uma armadilha em sala adjacente por busca
+// (armadilha identificada continua ativa, mas dá bônus de "preparado").
+export const DUNGEON_TRAP_IDENTIFY_CHANCE = 0.40;
+
+// ===== ARMADILHAS =====
+// Bônus de chance em Escapar/Desarmar quando a armadilha foi identificada.
+export const TRAP_PREPARED_BONUS = 15;
+// Defender: SEMPRE ocorre. Multiplicador do dano à vida e à energia (0.5 = metade).
+export const TRAP_DEFEND_DAMAGE_MULT = 0.5;
+export const TRAP_DEFEND_ENERGY_MULT = 0.5;
+// Desarmar malfeito: a armadilha morde mais forte (1.2 = efeito +20%).
+export const TRAP_DISARM_FAIL_MULT = 1.2;
+// Maldição (armadilha de debuff): perda de felicidade sorteada entre
+// TRAP_CURSE_HAPPINESS_MIN e MIN + SPAN - 1 (15..30 com os valores atuais).
+export const TRAP_CURSE_HAPPINESS_MIN = 15;
+export const TRAP_CURSE_HAPPINESS_SPAN = 16;
+
+// ===== GERAÇÃO DO LABIRINTO =====
+// Proporção de salas extras que fecham loops sobre a árvore mínima (0.15 = 15%).
+export const DUNGEON_LOOP_RATIO = 0.15;
+// Chance de a masmorra possuir uma relíquia da guilda (0.35 = 35%).
+export const DUNGEON_RELIC_CHANCE = 0.35;
+
+// ===== PEDESTAL DO DEUS ESQUECIDO =====
+// Chance inicial de "nada" (0.60 = 60%), caindo 3% por oferenda até o mínimo de 30%.
+export const PEDESTAL_NOTHING_CHANCE_START = 0.60;
+export const PEDESTAL_NOTHING_CHANCE_MIN = 0.30;
+export const PEDESTAL_NOTHING_STEP = 0.03;
+export const PEDESTAL_MAX_FAVOR = 10;
+
+// ===== REPOVOAMENTO =====
+// Ao sair da masmorra, chance de cada sala de monstro derrotado ganhar um novo
+// ocupante misterioso (0.30 = 30%).
+export const DUNGEON_REPOPULATE_CHANCE = 0.30;
