@@ -346,6 +346,7 @@ export function useBattle(params: UseBattleParams) {
       gs.battle = {
         player: { monster: m, hp: m.hp, maxHp: m.maxHp, happiness: m.happiness, energy: m.energy },
         enemy,
+        scenery: routeId ? getBiomeForRoute(routeId)?.envType : undefined,
         turn: 'player',
         log: [],
         done: false,

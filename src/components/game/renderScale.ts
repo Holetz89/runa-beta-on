@@ -15,10 +15,10 @@ import { isInApex, monsterApexStart, monsterAge } from './gameLogic';
 export const SCALE = {
   RANCH: 0.90,        // Rancho (canvas 840×320) — v0.40: 0.72 → 0.90
   RANCH_ADULT: 1.05,  // Rancho — monstro adulto — v0.40: 0.85 → 1.05
-  BATTLE_PLAYER: 0.65,        // Combate — jogador
-  BATTLE_PLAYER_ADULT: 0.75,  // Combate — jogador adulto
-  BATTLE_ENEMY: 0.65,         // Combate — inimigo normal
-  BATTLE_ENEMY_BOSS: 0.95,    // Combate — boss
+  BATTLE_PLAYER: 1.1,        // Combate — jogador
+  BATTLE_PLAYER_ADULT: 1.2,  // Combate — jogador adulto
+  BATTLE_ENEMY: 1.1,         // Combate — inimigo normal
+  BATTLE_ENEMY_BOSS: 1.4,    // Combate — boss
   SUMMON: 0.75,        // Invocação (reveal) — padronizado
   FUSION: 0.75,        // Fusão (reveal) — padronizado
   GALLERY_CARD: 0.45,  // Galeria — cards
@@ -26,6 +26,11 @@ export const SCALE = {
   SAVE_SLOT: 0.45,     // Save slot preview
   CRYO: 0.35,          // CRYO freezer slot
 } as const;
+
+/** Onde cada lado fica no canvas de batalha (840×280), em pixels do canvas. */
+export const BATTLE_SPOT = { playerX: 235, enemyX: 605, y: 150 } as const;
+const FOOT_OFFSET = 54;
+export const battleFootY = (scale: number) => BATTLE_SPOT.y + FOOT_OFFSET * scale;
 
 /**
  * Verifica se um monstro é "adulto" (atingiu ou passou do ápice).

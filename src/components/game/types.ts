@@ -254,6 +254,7 @@ export interface BattleState {
   // — inimigos subsequentes tinham stats base, resultando em HP ~metade do esperado.
   difficultyMult?: number;
   routeName?: string; // Playtest log: nome da rota atual (para o log)
+  scenery?: string; // cenário do bioma; sem ele, vale o elemento do inimigo
   isWildVisit?: boolean; // true se é combate de criatura visitante (sem streak, fundo do rancho)
   // Rastreamento de turnos para o battle-log: turnNumber incrementa a cada ação do jogador,
   // currentTurnStart é o índice no log onde o turno atual começou.

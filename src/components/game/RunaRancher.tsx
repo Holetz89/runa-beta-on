@@ -8,7 +8,6 @@ import { SAVE_VERSION, GAME_VERSION, STAT_LABELS, formatGold, FOODS, EL } from '
 import {
   drawMonster,
   drawRanchEnv,
-  drawBattleEnv,
   drawColiseumArena,
   gE,
   gBE,
@@ -74,9 +73,11 @@ import { loadSettings, updateSetting, setSetting, type GameSettings, DEFAULT_SET
 import { pixelEffects, PixelEffectLayer } from './pixelEffects';
 import { getAvailableNormalRoutes, getAvailableElementalRoutes, getLegendaryRoutes, getRaidRoutes, FORGOTTEN_REALM_ALPHA_REQUIREMENT, BATTLE_ROUTES } from './battleRoutes';
 import { getBiomeForRoute } from './combatBiomes';
+import { drawBattleScenery, drawContactShadow } from './runas/battleScenery';
+import { strikeOffset, type Strike } from './runas/battleMotion';
 import { type CombatEvent } from './combatEvents';
 import { getSeason, type SeasonInfo } from './calendar';
-import { ranchScale, battlePlayerScale, battleEnemyScale, isAdult, SCALE } from './renderScale';
+import { ranchScale, battlePlayerScale, battleEnemyScale, BATTLE_SPOT, battleFootY, isAdult, SCALE } from './renderScale';
 import { useAuth, authFetch } from '@/lib/auth-context';
 import LoginModal from './LoginModal';
 import UserProfileModal from './UserProfileModal';
@@ -1147,7 +1148,9 @@ export default function RunaRancher() {
 
   // ===== Battle shake trigger =====
   // v0.37: Agora também dispara pixelEffects (screenShake) se habilitado.
+  const strikeRef = useRef<Strike | null>(null);
   const triggerShake = useCallback((side: 'player' | 'enemy') => {
+    strikeRef.current = { victim: side, at: performance.now() };
     setBattleShake(side);
     setTimeout(() => setBattleShake(null), 350);
     // v0.37: Dispara tremor de tela pixel art
@@ -1333,9 +1336,8 @@ export default function RunaRancher() {
       } else if (b.isColiseum || b.isPvP) {
         drawColiseumArena(ctx, w, h, t, gsRef.current.day, gsRef.current.weather);
       } else {
-        drawBattleEnv(ctx, w, h, gET(b.enemy), t);
+        drawBattleScenery(ctx, w, h, b.scenery ?? gET(b.enemy), t);
       }
-      const eShake = b.turn === 'player' && !b.done ? Math.sin(t * 30) * 2 * Math.max(0, 1 - (t % 1)) : 0;
       const enemyDraw: Monster = {
         name: b.enemy.name,
         element: b.enemy.element,
@@ -1363,14 +1365,19 @@ export default function RunaRancher() {
       };
       // Bosses são desenhados maiores para dar ênfase (scale 0.95 vs 0.65 normal)
       const enemyScale = battleEnemyScale(b.enemy);
-      drawMonster(ctx, enemyDraw, w * 0.72 + eShake, h * 0.45, enemyScale, t);
-      const pShake = b.turn === 'enemy' && !b.done ? Math.sin(t * 30) * 2 * Math.max(0, 1 - (t % 1)) : 0;
-      if (b.player.monster) drawMonster(ctx, b.player.monster, w * 0.28 + pShake, h * 0.45, battlePlayerScale(b.player.monster, gs.day), t);
+      const playerScale = battlePlayerScale(b.player.monster, gs.day);
+      const now = performance.now();
+      const enemyX = BATTLE_SPOT.enemyX + strikeOffset(strikeRef.current, 'enemy', now);
+      const playerX = BATTLE_SPOT.playerX + strikeOffset(strikeRef.current, 'player', now);
+      drawContactShadow(ctx, enemyX, battleFootY(enemyScale), enemyScale);
+      if (b.player.monster) drawContactShadow(ctx, playerX, battleFootY(playerScale), playerScale);
+      drawMonster(ctx, enemyDraw, enemyX, BATTLE_SPOT.y, enemyScale, t);
+      if (b.player.monster) drawMonster(ctx, b.player.monster, playerX, BATTLE_SPOT.y, playerScale, t);
       // Task: atualizar posições dos monstros para o sistema de efeitos
-      battleEffectPositions.current.playerX = w * 0.28 + pShake;
-      battleEffectPositions.current.playerY = h * 0.45;
-      battleEffectPositions.current.enemyX = w * 0.72 + eShake;
-      battleEffectPositions.current.enemyY = h * 0.45;
+      battleEffectPositions.current.playerX = playerX;
+      battleEffectPositions.current.playerY = BATTLE_SPOT.y;
+      battleEffectPositions.current.enemyX = enemyX;
+      battleEffectPositions.current.enemyY = BATTLE_SPOT.y;
       // Task: desenhar efeitos de combate (partículas, flashes, etc.)
       drawEffectsRef.current(ctx, t);
       animFramesRef.current.battle = requestAnimationFrame(loop);
@@ -1394,7 +1401,8 @@ export default function RunaRancher() {
       const h = canvas.height;
       ctx.clearRect(0, 0, w, h);
       if (gs.monster) {
-        drawBattleEnv(ctx, w, h, gET(gs.monster), t);
+        drawBattleScenery(ctx, w, h, gET(gs.monster), t);
+        drawContactShadow(ctx, w / 2, h / 2 + 62, SCALE.SUMMON);
         drawMonster(ctx, gs.monster, w / 2, h / 2 + 20, SCALE.SUMMON, t);
       }
       animFramesRef.current.reveal = requestAnimationFrame(loop);
