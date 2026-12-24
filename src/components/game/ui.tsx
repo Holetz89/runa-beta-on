@@ -126,6 +126,7 @@ const INITIAL_GS = () => ({
   // "Reino Esquecido" no modal de seleção de rotas. Incrementado em
   // `onBattleWin` quando o inimigo era um boss (b.isBoss ou e.isBossMonster).
   alphaKills: 0,
+  chaptersRead: 0, // páginas do diário já lidas
   // Energia Cósmica: começa carregada (5/5 progresso, 1 carga).
   cosmicProgress: 5,
   cosmicCharges: 1,
@@ -2040,6 +2041,9 @@ function SettingsEngineSelector({ value, onChange }: { value: 'classic' | 'tonej
 }
 
 interface SettingsModalProps {
+  onSave?: () => void;
+  onLoad?: () => void;
+  onExit?: () => void;
   settings: {
     soundEnabled: boolean;
     randomEventsEnabled: boolean;
@@ -2059,6 +2063,9 @@ function SettingsModal({
   settings,
   onChange,
   onClose,
+  onSave,
+  onLoad,
+  onExit,
 }: SettingsModalProps) {
   return (
     <div className="rr-overlay rr-overlay-backdrop active" onClick={onClose}>
@@ -2072,6 +2079,30 @@ function SettingsModal({
           </button>
         </div>
         <div className="flex flex-col gap-2">
+          {(onSave || onLoad || onExit) && (
+            <>
+              <p className="rr-font-cinzel text-xs font-bold mt-1 mb-0" style={{ color: 'var(--rr-a)' }}>
+                <i className="fas fa-floppy-disk mr-1"></i>JOGO
+              </p>
+              <div className="rr-save-actions">
+                {onSave && (
+                  <button className="rr-save-action-btn" onClick={onSave}>
+                    <i className="fas fa-floppy-disk mr-1"></i>Salvar
+                  </button>
+                )}
+                {onLoad && (
+                  <button className="rr-save-action-btn" onClick={onLoad}>
+                    <i className="fas fa-folder-open mr-1"></i>Carregar
+                  </button>
+                )}
+                {onExit && (
+                  <button className="rr-save-action-btn" onClick={onExit}>
+                    <i className="fas fa-arrow-right-from-bracket mr-1"></i>Sair ao menu
+                  </button>
+                )}
+              </div>
+            </>
+          )}
           {/* === Secao de Audio === */}
           <p className="rr-font-cinzel text-xs font-bold mt-1 mb-0" style={{ color: 'var(--rr-a)' }}>
             <i className="fas fa-headphones mr-1"></i>AUDIO

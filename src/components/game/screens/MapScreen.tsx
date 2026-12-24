@@ -2532,6 +2532,7 @@ function drawDifficultyMarker(
 
 // ===== Props do componente React =====
 export interface MapScreenProps {
+  openSettings: () => void;
   screen: string;
   gsRef: React.MutableRefObject<GS>;
   mapCanvasRef: React.MutableRefObject<HTMLCanvasElement | null>;
@@ -2548,6 +2549,7 @@ export interface MapScreenProps {
 }
 
 export default function MapScreen({
+  openSettings,
   screen,
   gsRef,
   mapCanvasRef,
@@ -2898,16 +2900,12 @@ export default function MapScreen({
             <i className="fas fa-house-chimney"></i>
           </button>
           <button
-            className="rr-top-btn rr-top-btn-danger"
-            onClick={() => {
-              stopHeartbeatLoop();
-              document.body.classList.remove('rr-vignette-red', 'rr-vignette-dark');
-              showScreen('title');
-            }}
-            title="Sair para o menu principal"
-            aria-label="Sair"
+            className="rr-top-btn rr-top-btn-settings"
+            onClick={() => { SFX.click(); openSettings(); }}
+            title="Configurações"
+            aria-label="Configurações"
           >
-            <i className="fas fa-arrow-right-from-bracket"></i>
+            <i className="fas fa-gear"></i>
           </button>
         </div>
       </div>

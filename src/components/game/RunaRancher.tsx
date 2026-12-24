@@ -73,6 +73,8 @@ import { loadSettings, updateSetting, setSetting, type GameSettings, DEFAULT_SET
 import { pixelEffects, PixelEffectLayer } from './pixelEffects';
 import { getAvailableNormalRoutes, getAvailableElementalRoutes, getLegendaryRoutes, getRaidRoutes, FORGOTTEN_REALM_ALPHA_REQUIREMENT, BATTLE_ROUTES } from './battleRoutes';
 import { getBiomeForRoute } from './combatBiomes';
+import StoryJournal from './runas/StoryJournal';
+import { openChapters } from './runas/story';
 import { drawBattleScenery, drawContactShadow } from './runas/battleScenery';
 import { strikeOffset, type Strike } from './runas/battleMotion';
 import { type CombatEvent } from './combatEvents';
@@ -479,6 +481,7 @@ export default function RunaRancher() {
   // Modais
   const [saveModalMode, setSaveModalMode] = useState<'save' | 'load' | null>(null);
   const [galleryOpen, setGalleryOpen] = useState(false);
+  const [journalOpen, setJournalOpen] = useState(false);
   const [achievementsOpen, setAchievementsOpen] = useState(false);
   const [tutorialOpen, setTutorialOpen] = useState(false);
   const [tutorialNPC, setTutorialNPC] = useState<string | null>(null);
@@ -3500,6 +3503,30 @@ EXPORT CSV (sempre disponivel — não modifica estado):
     }
   }, [pvpSessionCode, pvpIsHost, startPvpBattle]);
 
+  const closeJournal = useCallback(() => {
+    gsRef.current.chaptersRead = openChapters(gsRef.current);
+    setJournalOpen(false);
+    autoSave();
+  }, [autoSave]);
+
+  const exitToTitle = () => {
+    setShopOpen(false);
+    setQuestsOpen(false);
+    setAchievementsOpen(false);
+    setTutorialOpen(false);
+    setSettingsOpen(false);
+    setElementTableOpen(false);
+    setDetailedStatsOpen(false);
+    setGalleryOpen(false);
+    setJournalOpen(false);
+    setSaveModalMode(null);
+    setMiniPanel(null);
+    setMiniPanelPos(null);
+    stopHeartbeatLoop();
+    document.body.classList.remove('rr-vignette-red', 'rr-vignette-dark');
+    showScreen('title');
+  };
+
   // ===== Keyboard shortcuts (declarado depois das funções que usa) =====
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -3511,6 +3538,7 @@ EXPORT CSV (sempre disponivel — não modifica estado):
         if (questsOpen) { setQuestsOpen(false); return; }
         if (achievementsOpen) { setAchievementsOpen(false); return; }
         if (tutorialOpen) { setTutorialOpen(false); return; }
+        if (journalOpen) { closeJournal(); return; }
         if (galleryOpen) { setGalleryOpen(false); return; }
         if (saveModalMode) { setSaveModalMode(null); return; }
         if (miniPanel) { closeMiniPanel(); return; }
@@ -3552,7 +3580,7 @@ EXPORT CSV (sempre disponivel — não modifica estado):
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
   }, [
-    levelUpData, questsOpen, achievementsOpen, tutorialOpen, galleryOpen, saveModalMode, miniPanel,
+    levelUpData, questsOpen, achievementsOpen, tutorialOpen, galleryOpen, journalOpen, closeJournal, saveModalMode, miniPanel,
     confirmMonster, summonMonster, battleAction, closeMiniPanel,
   ]);
 
@@ -5449,10 +5477,14 @@ EXPORT CSV (sempre disponivel — não modifica estado):
           settings={gameSettings}
           onChange={handleSettingChange}
           onClose={() => setSettingsOpen(false)}
+          onSave={gs.screen === 'ranch' ? () => { setSettingsOpen(false); saveGame(); } : undefined}
+          onLoad={gs.screen === 'ranch' ? () => { setSettingsOpen(false); loadGame(); } : undefined}
+          onExit={gs.screen !== 'title' ? exitToTitle : undefined}
         />
       )}
 
       {/* Element table modal */}
+      {journalOpen && <StoryJournal gs={gs} onClose={closeJournal} />}
       {elementTableOpen && <ElementTableModal onClose={() => setElementTableOpen(false)} />}
       {/* LIST-0609-BATCH3: Modal de Magias (skills do monstro) — abre pelo botão MAGIAS no rancho */}
       {skillsModalOpen && m && (
@@ -5604,8 +5636,6 @@ EXPORT CSV (sempre disponivel — não modifica estado):
         ranchCanvasH={RANCH_CANVAS_H}
         onRanchCanvasClick={onRanchCanvasClick}
         harvestGoldSeed={harvestGoldSeed}
-        saveGame={saveGame}
-        loadGame={loadGame}
         soundOn={soundOn}
         toggleSoundState={toggleSoundState}
         setAchievementsOpen={setAchievementsOpenWrapper}
@@ -5644,6 +5674,7 @@ EXPORT CSV (sempre disponivel — não modifica estado):
         goSummonFromRanch={goSummonFromRanch}
         completedQuestsCount={completedQuestsCount}
         addToast={addToast}
+        openJournal={() => { setJournalOpen(true); SFX.click(); }}
       />
 
       {/* FUSION */}
@@ -5694,6 +5725,7 @@ EXPORT CSV (sempre disponivel — não modifica estado):
 
       {/* ===== Task 3: WORLD MAP ===== */}
       <MapScreen
+        openSettings={() => setSettingsOpen(true)}
         screen={screen}
         gsRef={gsRef}
         mapCanvasRef={mapCanvasRef}
@@ -5711,6 +5743,7 @@ EXPORT CSV (sempre disponivel — não modifica estado):
 
       {/* ===== Task 3: CITY ===== */}
       <CityScreen
+        openSettings={() => setSettingsOpen(true)}
         screen={screen}
         gsRef={gsRef}
         cityCanvasRef={cityCanvasRef}
@@ -5725,6 +5758,7 @@ EXPORT CSV (sempre disponivel — não modifica estado):
 
       {/* ===== v0.35: COLISEU ===== */}
       <ColiseumScreen
+        openSettings={() => setSettingsOpen(true)}
         screen={screen}
         gsRef={gsRef}
         coliseumCanvasRef={coliseumCanvasRef}

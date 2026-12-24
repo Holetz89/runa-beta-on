@@ -2433,6 +2433,7 @@ export function useBattle(params: UseBattleParams) {
     skill: Skill,
     addLog: (msg: string, color?: string) => void,
     chargeMult: number = 1.0,
+    runeMult: number = 1.0,
   ): number => {
     // Retorna o dano causado (para lifeLeech e reflectDamage opcional)
     let damageDealt = 0;
@@ -2477,6 +2478,7 @@ export function useBattle(params: UseBattleParams) {
       if (chargeMult > 1) {
         dmg = Math.floor(dmg * chargeMult);
       }
+      dmg = Math.max(1, Math.floor(dmg * runeMult));
       if (e.defending) dmg = Math.floor(dmg * 0.6);
       const enemyHpBeforeAttack = e.hp;
       e.hp -= dmg;
@@ -2841,7 +2843,7 @@ export function useBattle(params: UseBattleParams) {
   }, [spawnDmgNumber, triggerShake, spawnEffect]);
 
   const battleAction = useCallback(
-    (action: 'attack' | 'magic' | 'defend' | 'flee' | 'skill' | 'charge', skillId?: string) => {
+    (action: 'attack' | 'magic' | 'defend' | 'flee' | 'skill' | 'charge', skillId?: string, runeMult: number = 1) => {
       safe(() => {
         const gs = gsRef.current;
         const b = gs.battle;
@@ -3051,6 +3053,7 @@ export function useBattle(params: UseBattleParams) {
           // v0.17.4: Crítico
           const isCrit = Math.random() < calcCritChance(m);
           if (isCrit) { dmg = Math.floor(dmg * 1.5); }
+          dmg = Math.max(1, Math.floor(dmg * runeMult));
           if (e.defending) dmg = Math.floor(dmg * 0.6);
           e.hp -= dmg;
           const rel = getElementRelation(gBE(m), e.element);
@@ -3130,7 +3133,7 @@ export function useBattle(params: UseBattleParams) {
           // applySkillEffect centraliza: damage, debuff, buff, heal, shield, cureDebuff,
           // stealStat, reflectDamage, extraAttack, ignoreDefense, debuffImmune, fleeGuaranteed, lifeLeech.
           // LIST-0609-BATCH2: passa chargeMult para aplicar +50% quando b.isCharging.
-          applySkillEffect(b, m, e, skill, addBattleLog, chargeMult);
+          applySkillEffect(b, m, e, skill, addBattleLog, chargeMult, runeMult);
           // define cooldown: 3 turnos para elementais/exclusivas, 2 para gerais, 1 para básicas, 4 para Mestre
           if (!b.skillCooldowns) b.skillCooldowns = {};
           b.skillCooldowns[skill.id] = getSkillCooldown(skill);

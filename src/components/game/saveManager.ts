@@ -303,6 +303,7 @@ export function preloadSaveFields(gs: any, data: SaveSlotData, day: number): voi
   gs.formCounts = (data as any).formCounts || {};
 
   // ===== Reino Esquecido (Task 8) — alfas derrotados =====
+  gs.chaptersRead = (data as any).chaptersRead ?? 0;
   gs.alphaKills = (data as any).alphaKills != null ? (data as any).alphaKills : 0;
 
   // ===== Energia Cósmica =====
@@ -467,6 +468,7 @@ export function serializeSaveData(gs: any, slotName: string): SaveSlotData {
     summonsSinceLegendary: gs.summonsSinceLegendary ?? 0,
     formCounts: gs.formCounts || {},
     alphaKills: gs.alphaKills ?? 0,
+    chaptersRead: gs.chaptersRead ?? 0,
     cosmicProgress: gs.cosmicProgress ?? 5,
     cosmicCharges: gs.cosmicCharges ?? 1,
     treatCount: gs.treatCount ?? 0,

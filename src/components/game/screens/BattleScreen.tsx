@@ -3,7 +3,7 @@
    no parent (RunaRancher.tsx); leitura de refs durante o render é intencional
    (battleCanvasRef é lido por startBattleAnim, m/b derivados de gsRef.current). */
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import type { ReactNode } from 'react';
 import type { BattleState, InventoryState } from '../types';
@@ -17,6 +17,8 @@ import { getWeekNumber } from '../quests';
 import { getYear, getDayInYear } from '../calendar';
 import { SFX, stopHeartbeatLoop } from '../sound';
 import { SKILLS } from '../skills';
+import RuneCast from '../runas/RuneCast';
+import type { CastResult } from '../runas/runeGlyphs';
 import { getItemDef, RARITY_COLORS, ALL_ITEMS } from '../itemsData';
 
 export interface BattleScreenProps {
@@ -42,7 +44,7 @@ export interface BattleScreenProps {
    *  Recebemos o elemento já renderizado (ex.: <BattleLog battle={b} />) para manter
    *  a coesão do component no parent e simplificar a extração. */
   battleLog: ReactNode;
-  battleAction: (action: 'attack' | 'magic' | 'defend' | 'flee' | 'skill' | 'charge', skillId?: string) => void;
+  battleAction: (action: 'attack' | 'magic' | 'defend' | 'flee' | 'skill' | 'charge', skillId?: string, runeMult?: number) => void;
   // v0.16.0 Fase 2: Itens de batalha do inventário
   onUseBattleItem: (itemId: string) => void;
   inventory: InventoryState;
@@ -55,6 +57,8 @@ export interface BattleScreenProps {
   // v0.41.11: usado para pausar auto-skip quando há modal de evento aberto
   hasBattleEvent: boolean;
 }
+
+const DRAW_RUNES_KEY = 'rr_desenhar_runas';
 
 export default function BattleScreen({
   screen,
@@ -103,6 +107,30 @@ export default function BattleScreen({
   const [autoFlagA, setAutoFlagA] = useState(true);
   const [autoFlagD, setAutoFlagD] = useState(true);
   const [autoFlagM, setAutoFlagM] = useState(true);
+  // Desenho da runa nas magias de ataque (fora do tutorial e do PvP).
+  const [casting, setCasting] = useState<{ skillId?: string } | null>(null);
+  const [drawRunes, setDrawRunes] = useState(() => typeof window === 'undefined' || localStorage.getItem(DRAW_RUNES_KEY) !== 'off');
+  const toggleDrawRunes = () => {
+    localStorage.setItem(DRAW_RUNES_KEY, drawRunes ? 'off' : 'on');
+    setDrawRunes(!drawRunes);
+  };
+  const castSpell = (skillId?: string) => {
+    setSkillPanelOpen(false);
+    const skill = skillId ? SKILLS[skillId] : undefined;
+    const dealsDamage = !skill || (!!skill.effect.damage && (skill.chargeTurns !== 1 || !!b?.isCharging));
+    if (drawRunes && dealsDamage && gs.tutorialStep <= 0 && !b?.isPvP) {
+      setAutoRunning(false);
+      setAutoSkip(false);
+      setCasting({ skillId });
+      return;
+    }
+    battleAction(skillId ? 'skill' : 'magic', skillId);
+  };
+  const onRuneCast = useCallback((result: CastResult) => {
+    setCasting(null);
+    battleAction(casting?.skillId ? 'skill' : 'magic', casting?.skillId, result.mult);
+  }, [battleAction, casting]);
+  const cancelCast = useCallback(() => setCasting(null), []);
   // Task: createPortal requer document (client-only). Rastreia mount para evitar SSR crash.
   const [mounted, setMounted] = useState(false);
   useEffect(() => { setMounted(true); }, []);
@@ -113,6 +141,7 @@ export default function BattleScreen({
     if (screen !== 'battle') {
       setSkillPanelOpen(false);
       setItemPanelOpen(false);
+      setCasting(null);
       setAutoRunning(false);  // pausa execução
       setAutoSkip(false);     // pausa skip também
       // NÃO fechar autoPanelOpen — painel fica visível (paused)
@@ -286,31 +315,6 @@ export default function BattleScreen({
               aria-label="Configuracoes"
             >
               <i className="fas fa-gear"></i>
-            </button>
-            <button
-              className="rr-top-btn rr-top-btn-danger"
-              onClick={() => {
-                // fecha todos os modais e volta para a tela de título
-                setShopOpen(false);
-                setQuestsOpen(false);
-                setAchievementsOpen(false);
-                setTutorialOpen(false);
-                setSettingsOpen(false);
-                setElementTableOpen(false);
-                setDetailedStatsOpen(false);
-                setGalleryOpen(false);
-                setSaveModalMode(null);
-                setMiniPanel(null);
-                setMiniPanelPos(null);
-                // Para heartbeat + limpa vinheta ao sair para o menu
-                stopHeartbeatLoop();
-                document.body.classList.remove('rr-vignette-red', 'rr-vignette-dark');
-                showScreen('title');
-              }}
-              title="Sair para o menu principal"
-              aria-label="Sair"
-            >
-              <i className="fas fa-arrow-right-from-bracket"></i>
             </button>
           </div>
         </div>
@@ -646,7 +650,7 @@ export default function BattleScreen({
                   // nenhuma skill aprendida, executa a ação 'magic' (ataque mágico básico).
                   const skillIds = m?.skills || [];
                   if (skillIds.length === 0) {
-                    battleAction('magic');
+                    castSpell();
                   } else {
                     setSkillPanelOpen(true);
                     SFX.click();
@@ -752,7 +756,7 @@ export default function BattleScreen({
                         SFX.error();
                         return;
                       }
-                      battleAction('skill', skillId);
+                      castSpell(skillId);
                       setSkillPanelOpen(false);
                       SFX.click();
                     }}
@@ -881,7 +885,7 @@ export default function BattleScreen({
                         SFX.error();
                         return;
                       }
-                      battleAction('skill', m.unstableSkill!);
+                      castSpell(m.unstableSkill!);
                       setSkillPanelOpen(false);
                       SFX.click();
                     }}
@@ -974,8 +978,23 @@ export default function BattleScreen({
                 </p>
               )}
             </div>
+            {!b.isPvP && gs.tutorialStep <= 0 && (
+              <label className="rr-cast-toggle">
+                <input type="checkbox" checked={drawRunes} onChange={toggleDrawRunes} />
+                Desenhar a runa das magias de ataque
+              </label>
+            )}
           </div>
         </>
+      )}
+
+      {casting && b && !b.done && m && (
+        <RuneCast
+          element={gBE(m)}
+          spellName={casting.skillId ? SKILLS[casting.skillId].name : 'Magia'}
+          onCast={onRuneCast}
+          onCancel={cancelCast}
+        />
       )}
 
       {/* ===== v0.16.0 Fase 2: mini-panel de Itens de batalha ===== */}

@@ -22,6 +22,8 @@ import { getStrengths, getWeaknesses } from '../elementTypes';
 import { getWeekNumber, maybeResetQuests } from '../quests';
 import { SFX, stopHeartbeatLoop } from '../sound';
 import { getActiveTournamentForToday } from '../coliseumLogic';
+import { CHAPTERS, openChapters } from '../runas/story';
+import { shareMonsterCard } from '../runas/monsterCard';
 
 type MiniPanelType = 'feeding' | 'training' | null;
 interface MiniPanelPos {
@@ -39,8 +41,6 @@ export interface RanchScreenProps {
   ranchCanvasH: number;
   onRanchCanvasClick: () => void;
   harvestGoldSeed: () => void;
-  saveGame: () => void;
-  loadGame: () => void;
   soundOn: boolean;
   toggleSoundState: () => void;
   setAchievementsOpen: (open: boolean) => void;
@@ -82,6 +82,7 @@ export interface RanchScreenProps {
   goSummonFromRanch: () => void;
   completedQuestsCount: () => number;
   addToast: (msg: string, type?: ToastType) => void;
+  openJournal: () => void;
 }
 
 export default function RanchScreen({
@@ -92,8 +93,6 @@ export default function RanchScreen({
   ranchCanvasH,
   onRanchCanvasClick,
   harvestGoldSeed,
-  saveGame,
-  loadGame,
   soundOn,
   toggleSoundState,
   setAchievementsOpen,
@@ -131,6 +130,7 @@ export default function RanchScreen({
   goSummonFromRanch,
   completedQuestsCount,
   addToast,
+  openJournal,
 }: RanchScreenProps) {
   const gs = gsRef.current;
   const m = gs.monster;
@@ -430,12 +430,6 @@ export default function RanchScreen({
             <button className="rr-top-btn" onClick={() => setTutorialOpen(true)} title="Como Jogar" aria-label="Como Jogar">
               <i className="fas fa-question"></i>
             </button>
-            <button className="rr-top-btn" onClick={saveGame} title="Salvar jogo" aria-label="Salvar jogo">
-              <i className="fas fa-floppy-disk"></i>
-            </button>
-            <button className="rr-top-btn" onClick={loadGame} title="Carregar save" aria-label="Carregar save">
-              <i className="fas fa-folder-open"></i>
-            </button>
             <button
               className={`rr-top-btn ${soundOn ? '' : 'muted'}`}
               onClick={toggleSoundState}
@@ -451,31 +445,6 @@ export default function RanchScreen({
               aria-label="Configuracoes"
             >
               <i className="fas fa-gear"></i>
-            </button>
-            <button
-              className="rr-top-btn rr-top-btn-danger"
-              onClick={() => {
-                // fecha todos os modais e volta para a tela de título
-                setShopOpen(false);
-                setQuestsOpen(false);
-                setAchievementsOpen(false);
-                setTutorialOpen(false);
-                setSettingsOpen(false);
-                setElementTableOpen(false);
-                setDetailedStatsOpen(false);
-                setGalleryOpen(false);
-                setSaveModalMode(null);
-                setMiniPanel(null);
-                setMiniPanelPos(null);
-                // Para heartbeat + limpa vinheta ao sair para o menu
-                stopHeartbeatLoop();
-                document.body.classList.remove('rr-vignette-red', 'rr-vignette-dark');
-                showScreen('title');
-              }}
-              title="Sair para o menu principal"
-              aria-label="Sair"
-            >
-              <i className="fas fa-arrow-right-from-bracket"></i>
             </button>
           </div>
         </div>
@@ -842,18 +811,18 @@ export default function RanchScreen({
 
               {/* AREA DE ACOES */}
               <div className="rr-ranch-actions-panel">
+                <button id="btn-map" data-tutorial="map" className="rr-btn rr-btn-map rr-btn-main rr-btn-wide"
+                  onClick={() => showScreen('map')}
+                  disabled={!m || m.hp <= 0}
+                  title="Abrir o Mapa do Mundo — rotas, cidade e coliseu">
+                  <i className="fas fa-map mr-1"></i>Mapa
+                </button>
+                <button className="rr-btn rr-btn-wide" onClick={openJournal} title="A história do rancho">
+                  <i className="fas fa-feather mr-1"></i>Diário
+                  {openChapters(gs) < CHAPTERS.length && <span style={{ color: 'var(--rr-m)', fontSize: 12 }}>Próximo: {CHAPTERS[openChapters(gs)].goal}</span>}
+                  {openChapters(gs) > (gs.chaptersRead ?? 0) && <span className="rr-new-dot" aria-label="página nova"></span>}
+                </button>
                 <div className="rr-ranch-btns-grid">
-                  {/* ===== Task 3: botão MAPA substitui os antigos LUTAR+LOJA =====
-                      O acesso a rotas de combate agora é feito via mapa-mundi:
-                      clique em MAPA → veja rotas disponíveis → clique num marcador
-                      → modal de detalhe → iniciar batalha. A loja é acessível
-                      via CIDADE no mapa (ou pelo atalho do Inventário). */}
-                  <button id="btn-map" data-tutorial="map" className="rr-btn rr-btn-map"
-                    onClick={() => showScreen('map')}
-                    disabled={!m || m.hp <= 0}
-                    title="Abrir o Mapa do Mundo — rotas, cidade e coliseu">
-                    <i className="fas fa-map mr-1"></i>Mapa
-                  </button>
                   <button id="btn-open-feeding" data-tutorial="feed" className="rr-btn" onClick={() => openMiniPanel('feeding')} disabled={!(m.hunger < 95)} title="Alimentar seu monstro (custa ouro)">
                     <i className="fas fa-drumstick-bite mr-1"></i>Alimentar
                   </button>
@@ -894,6 +863,9 @@ export default function RanchScreen({
                   </button>
                   <button id="btn-gallery" className="rr-btn rr-btn-gallery" onClick={() => setGalleryOpen(true)} title="Ver formas descobertas">
                     <i className="fas fa-book mr-1"></i>Galeria
+                  </button>
+                  <button className="rr-btn" onClick={() => { SFX.click(); shareMonsterCard(m, gs.day).catch(() => addToast('Não deu para gerar o retrato.', 'danger')); }} title="Gerar uma imagem para compartilhar">
+                    <i className="fas fa-image mr-1"></i>Retrato
                   </button>
                   <button id="btn-cryo" className="rr-btn rr-btn-cryo" onClick={cryoStore} disabled={!(gs.freezer.length < 6)} title="Congelar monstro no CRYO (max 6)">
                     <i className="fas fa-snowflake mr-1"></i>CRYO

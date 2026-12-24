@@ -425,6 +425,7 @@ export interface SaveSlotData {
   // Incrementado em `onBattleWin` quando o inimigo era um boss
   // (detectado via `b.isBoss` ou `e.isBossMonster`).
   // Opcional por compatibilidade com saves antigos (applySave faz fallback para 0).
+  chaptersRead?: number; // páginas do diário já lidas
   alphaKills?: number;
   cosmicProgress?: number;
   cosmicCharges?: number;
