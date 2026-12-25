@@ -38,7 +38,7 @@ export default function FusionScreen({
     <div id="screen-fusion" className={`rr-screen ${screen === 'fusion' ? 'active' : ''}`} style={{ justifyContent: 'flex-start', paddingTop: 16 }}>
       <div className="flex items-center gap-2 mb-1">
         <h2 className="rr-font-cinzel text-2xl font-bold rr-glow-text" style={{ color: 'var(--rr-al)' }}>
-          CRYO / Fusao
+          Laboratório
         </h2>
       </div>
       <p className="text-xs mb-3" style={{ color: 'var(--rr-m)' }}>

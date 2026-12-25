@@ -4030,7 +4030,7 @@ EXPORT CSV (sempre disponivel — não modifica estado):
       )}
 
       {/* Gallery modal */}
-      {galleryOpen && <GalleryModal gallery={gs.gallery} formCounts={gs.formCounts} onClose={() => setGalleryOpen(false)} />}
+      {galleryOpen && <GalleryModal gallery={gs.gallery} formCounts={gs.formCounts} onClose={() => setGalleryOpen(false)} monster={gs.monster} day={gs.day} onPortraitError={() => addToast('Não deu para gerar o retrato.', 'danger')} />}
 
       {/* Achievements modal */}
       {achievementsOpen && (
@@ -5667,7 +5667,6 @@ EXPORT CSV (sempre disponivel — não modifica estado):
         restMonster={restMonster}
         treatMonster={treatMonster}
         playMonster={playMonster}
-        cryoStore={cryoStore}
         releaseMonster={releaseMonster}
         feedMonster={feedMonster}
         trainMonster={trainMonster}

@@ -23,7 +23,6 @@ import { getWeekNumber, maybeResetQuests } from '../quests';
 import { SFX, stopHeartbeatLoop } from '../sound';
 import { getActiveTournamentForToday } from '../coliseumLogic';
 import { CHAPTERS, openChapters } from '../runas/story';
-import { shareMonsterCard } from '../runas/monsterCard';
 
 type MiniPanelType = 'feeding' | 'training' | null;
 interface MiniPanelPos {
@@ -75,7 +74,6 @@ export interface RanchScreenProps {
   restMonster: () => void;
   treatMonster: () => void;
   playMonster: () => void;
-  cryoStore: () => void;
   releaseMonster: () => void;
   feedMonster: (idx: number) => void;
   trainMonster: (idx: number) => void;
@@ -123,7 +121,6 @@ export default function RanchScreen({
   restMonster,
   treatMonster,
   playMonster,
-  cryoStore,
   releaseMonster,
   feedMonster,
   trainMonster,
@@ -811,18 +808,17 @@ export default function RanchScreen({
 
               {/* AREA DE ACOES */}
               <div className="rr-ranch-actions-panel">
-                <button id="btn-map" data-tutorial="map" className="rr-btn rr-btn-map rr-btn-main rr-btn-wide"
-                  onClick={() => showScreen('map')}
-                  disabled={!m || m.hp <= 0}
-                  title="Abrir o Mapa do Mundo — rotas, cidade e coliseu">
-                  <i className="fas fa-map mr-1"></i>Mapa
-                </button>
-                <button className="rr-btn rr-btn-wide" onClick={openJournal} title="A história do rancho">
-                  <i className="fas fa-feather mr-1"></i>Diário
-                  {openChapters(gs) < CHAPTERS.length && <span style={{ color: 'var(--rr-m)', fontSize: 12 }}>Próximo: {CHAPTERS[openChapters(gs)].goal}</span>}
-                  {openChapters(gs) > (gs.chaptersRead ?? 0) && <span className="rr-new-dot" aria-label="página nova"></span>}
-                </button>
                 <div className="rr-ranch-btns-grid">
+                  <button className="rr-btn" onClick={openJournal} title={openChapters(gs) < CHAPTERS.length ? `Diário. Próximo: ${CHAPTERS[openChapters(gs)].goal}` : 'Diário'} aria-label="Diário">
+                    <i className="fas fa-feather"></i>
+                    {openChapters(gs) > (gs.chaptersRead ?? 0) && <span className="rr-new-dot" aria-label="página nova"></span>}
+                  </button>
+                  <button id="btn-map" data-tutorial="map" className="rr-btn rr-btn-map"
+                    onClick={() => showScreen('map')}
+                    disabled={!m || m.hp <= 0}
+                    title="Abrir o Mapa do Mundo — rotas, cidade e coliseu">
+                    <i className="fas fa-map mr-1"></i>Mapa
+                  </button>
                   <button id="btn-open-feeding" data-tutorial="feed" className="rr-btn" onClick={() => openMiniPanel('feeding')} disabled={!(m.hunger < 95)} title="Alimentar seu monstro (custa ouro)">
                     <i className="fas fa-drumstick-bite mr-1"></i>Alimentar
                   </button>
@@ -858,22 +854,11 @@ export default function RanchScreen({
                       </span>
                     )}
                   </button>
-                  <button id="btn-fusion" className="rr-btn" onClick={() => showScreen('fusion')} title="Ir para tela de Fusão">
-                    <i className="fas fa-atom mr-1"></i>Fusao
+                  <button id="btn-fusion" className="rr-btn" onClick={() => showScreen('fusion')} title="Laboratório: CRYO e Fusão">
+                    <i className="fas fa-flask mr-1"></i>Laboratório
                   </button>
                   <button id="btn-gallery" className="rr-btn rr-btn-gallery" onClick={() => setGalleryOpen(true)} title="Ver formas descobertas">
                     <i className="fas fa-book mr-1"></i>Galeria
-                  </button>
-                  <button className="rr-btn" onClick={() => { SFX.click(); shareMonsterCard(m, gs.day).catch(() => addToast('Não deu para gerar o retrato.', 'danger')); }} title="Gerar uma imagem para compartilhar">
-                    <i className="fas fa-image mr-1"></i>Retrato
-                  </button>
-                  <button id="btn-cryo" className="rr-btn rr-btn-cryo" onClick={cryoStore} disabled={!(gs.freezer.length < 6)} title="Congelar monstro no CRYO (max 6)">
-                    <i className="fas fa-snowflake mr-1"></i>CRYO
-                    <span className="rr-cryo-slots" aria-hidden="true">
-                      {Array.from({ length: 6 }).map((_, i) => (
-                        <span key={i} className={`rr-cryo-slot ${i < gs.freezer.length ? 'filled' : ''}`}></span>
-                      ))}
-                    </span>
                   </button>
                   <button id="btn-release" className="rr-btn rr-btn-danger" onClick={releaseMonster} title="Libertar monstro permanentemente (pede confirmação)">
                     <i className="fas fa-door-open mr-1"></i>Libertar
