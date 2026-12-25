@@ -71,19 +71,19 @@ export default function TitleScreen({
           >
             <i className="fas fa-scroll mr-2"></i>Começar
           </button>
-          <label className="flex items-center gap-2 text-xs cursor-pointer select-none" style={{ color: 'var(--rr-br)' }}>
+          <label className="flex items-center gap-2 text-sm cursor-pointer select-none" style={{ color: 'var(--rr-t)' }}>
             <span
               style={{
                 display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
                 width: 18, height: 18, borderRadius: 4,
-                border: '2px solid var(--rr-br)',
+                border: '2px solid var(--rr-m)',
                 background: 'rgba(0,0,0,0.3)',
                 cursor: 'pointer', transition: 'all 0.15s ease',
                 pointerEvents: 'none',
               }}
               id="skip-tutorial-visual"
             >
-              <i className="fas fa-check" style={{ fontSize: 10, opacity: 0, color: '#5bc0de', transition: 'opacity 0.15s ease' }} id="skip-tutorial-check-icon"></i>
+              <i className="fas fa-check" style={{ fontSize: 10, opacity: 0, color: '#0f0b07', transition: 'opacity 0.15s ease' }} id="skip-tutorial-check-icon"></i>
             </span>
             <input
               type="checkbox"
@@ -94,11 +94,12 @@ export default function TitleScreen({
                 const box = document.getElementById('skip-tutorial-visual');
                 if (icon && box) {
                   icon.style.opacity = e.target.checked ? '1' : '0';
-                  box.style.borderColor = e.target.checked ? '#5bc0de' : 'var(--rr-br)';
+                  box.style.borderColor = e.target.checked ? '#7fdcf5' : 'var(--rr-m)';
+                  box.style.background = e.target.checked ? '#7fdcf5' : 'rgba(0,0,0,0.3)';
                   box.style.boxShadow = e.target.checked ? '0 0 8px rgba(91,192,222,0.5)' : 'none';
                 }
                 const label = e.target.parentElement;
-                if (label) label.style.color = e.target.checked ? '#5bc0de' : 'var(--rr-br)';
+                if (label) label.style.color = e.target.checked ? '#7fdcf5' : 'var(--rr-t)';
               }}
             />
             Pular Tutorial

@@ -303,7 +303,7 @@ interface TutorialStep {
 const TUTORIAL_STEPS: TutorialStep[] = [
   { npc: 'Ei, novato. Bem-vindo ao Runa Rancher, eu sou o seu Veterano. Eu sinto muito pelo que aconteceu... Sua família guardava um monstro ancestral no CRYO. Vamos desperta-lo do congelamento.', advanceButton: 'Vamos lá!' },
   { spotlightSelectors: (gs) => { if (gs.screen === 'fusion') { if (gs.freezerSel && gs.freezerSel.length === 1) return ['[data-tutorial="thaw"]']; return ['[data-tutorial="freezer-monster"]']; } return ['[data-tutorial="cryo"]']; },
-    instruction: (gs) => { if (gs.screen === 'fusion') { if (gs.freezerSel && gs.freezerSel.length === 1) return 'Clique em "Descongelar"'; return 'Clique no monstro "Ancião"'; } return 'Clique em "Ver CRYO"'; },
+    instruction: (gs) => { if (gs.screen === 'fusion') { if (gs.freezerSel && gs.freezerSel.length === 1) return 'Clique em "Descongelar"'; return 'Clique no monstro "Ancião"'; } return 'Clique em "Laboratório"'; },
     check: (gs) => !!gs.monster },
   { npc: 'Ele está com fome. A inanição causa dano e pode matar! Então vamos cuidar dele!',
     spotlightSelectors: (gs, ctx) => ctx?.miniPanel === 'feeding' ? ['[data-tutorial="food-fav"]'] : ['[data-tutorial="hunger-bar"]', '[data-tutorial="feed"]'],

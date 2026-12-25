@@ -1,12 +1,11 @@
 import type { Monster } from '../types';
 import { drawMonster, gBE, gE, gET, gFN } from '../monsterDraw';
-import { monsterAge } from '../gameLogic';
 import { RARITIES } from '../rarity';
 import { SKILLS } from '../skills';
 import { drawBattleScenery, drawContactShadow } from './battleScenery';
 
 const W = 1080;
-const H = 1760;
+const H = 1590;
 const PAD = 56; // margem interna da carta
 const ART_Y = 176;
 const ART_H = 680;
@@ -127,40 +126,22 @@ function paintCard(m: Monster, day: number): HTMLCanvasElement {
   // Linha de tipo
   let y = ART_Y + ART_H + 22;
   box(ctx, PAD, y, INNER, 70, 14, 'rgba(0,0,0,.45)', el.color);
-  text(ctx, `${el.name} — ${gFN(m)} — Idade: ${monsterAge(m, day)}d`, PAD + 24, y + 36, `700 32px ${SANS}`, '#e8dcc8', 'left', INNER - 280);
+  text(ctx, `${el.name} — ${gFN(m)}`, PAD + 24, y + 36, `700 32px ${SANS}`, '#e8dcc8', 'left', INNER - 280);
   text(ctx, rarity.name, W - PAD - 24, y + 36, `800 32px ${SANS}`, '#f0c040', 'right');
 
-  // Barras, como no rancho
-  y += 100;
-  const bars = [
-    { label: 'HP', val: m.hp, max: m.maxHp, color: '#2ecc71' },
-    { label: 'Fome', val: m.hunger, max: 100, color: '#f39c12' },
-    { label: 'Felicidade', val: m.happiness, max: 100, color: '#ff6b6b' },
-    { label: 'Energia', val: m.energy, max: 100, color: '#5dade2' },
-    { label: 'EXP', val: m.exp, max: m.expNext, color: '#f0c040' },
-  ];
-  for (const b of bars) {
-    text(ctx, b.label, PAD, y, `600 30px ${SANS}`, '#a8977a');
-    const x = PAD + 190;
-    const width = INNER - 370;
-    box(ctx, x, y - 11, width, 22, 11, 'rgba(0,0,0,.6)');
-    const fill = Math.max(0, Math.min(1, b.val / b.max)) * width;
-    if (fill > 0) box(ctx, x, y - 11, fill, 22, 11, b.color);
-    text(ctx, `${Math.floor(b.val)}/${b.max}`, W - PAD, y, `700 30px ${SANS}`, '#e8dcc8', 'right');
-    y += 48;
-  }
-
-  // Atributos em duas colunas
-  y += 4;
+  // Só atributos fixos: o que muda no dia a dia fica no rancho.
+  y += 96;
   const half = (INNER - 16) / 2;
+  const stat = (label: string, value: number, x: number, top: number, width: number) => {
+    box(ctx, x, top, width, 64, 12, 'rgba(0,0,0,.45)');
+    text(ctx, label, x + 24, top + 33, `600 32px ${SANS}`, '#a8977a');
+    text(ctx, String(value), x + width - 24, top + 33, `800 38px ${SANS}`, el.color2, 'right');
+  };
+  stat('HP MÁX', m.maxHp, PAD, y, INNER);
   [['ATK', m.attack], ['DEF', m.defense], ['SPD', m.speed], ['MAG', m.magic]].forEach(([label, value], i) => {
-    const x = PAD + (i % 2) * (half + 16);
-    const top = y + Math.floor(i / 2) * 76;
-    box(ctx, x, top, half, 64, 12, 'rgba(0,0,0,.45)');
-    text(ctx, String(label), x + 24, top + 33, `600 32px ${SANS}`, '#a8977a');
-    text(ctx, String(value), x + half - 24, top + 33, `800 38px ${SANS}`, el.color2, 'right');
+    stat(String(label), Number(value), PAD + (i % 2) * (half + 16), y + 76 + Math.floor(i / 2) * 76, half);
   });
-  y += 176;
+  y += 260;
 
   // Magias
   text(ctx, 'MAGIAS', PAD, y, `700 32px ${SERIF}`, '#f0c040');

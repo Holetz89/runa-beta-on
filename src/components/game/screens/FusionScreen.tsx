@@ -3,6 +3,7 @@
    no parent (RunaRancher.tsx); leitura de refs durante o render é intencional
    (freezerCanvasRefs.current[i] = el para registrar/descongelar canvases dos slots CRYO). */
 
+import { useEffect, useRef, useState } from 'react';
 import { formatGold } from '../data';
 import { gE, gFN } from '../monsterDraw';
 import { estimateFusionCost, computeParentProgress, effectiveAge } from '../gameLogic';
@@ -34,6 +35,17 @@ export default function FusionScreen({
 }: FusionScreenProps) {
   const gs = gsRef.current;
 
+  // O monstro só vai para o CRYO depois da animação de gelo.
+  const [freezing, setFreezing] = useState(false);
+  const storeRef = useRef(cryoStore);
+  useEffect(() => { storeRef.current = cryoStore; }, [cryoStore]);
+  useEffect(() => { if (screen !== 'fusion') setFreezing(false); }, [screen]);
+  useEffect(() => {
+    if (!freezing) return;
+    const timer = setTimeout(() => { setFreezing(false); storeRef.current(); }, 1300);
+    return () => clearTimeout(timer);
+  }, [freezing]);
+
   return (
     <div id="screen-fusion" className={`rr-screen ${screen === 'fusion' ? 'active' : ''}`} style={{ justifyContent: 'flex-start', paddingTop: 16 }}>
       <div className="flex items-center gap-2 mb-1">
@@ -46,7 +58,14 @@ export default function FusionScreen({
       </p>
 
       {gs.monster && (
-        <div className="rr-card flex items-center gap-3 mb-3 w-full" style={{ maxWidth: 540 }}>
+        <div className="rr-card rr-freeze-card flex items-center gap-3 mb-3 w-full" style={{ maxWidth: 540 }}>
+          {freezing && (
+            <div className="rr-freeze" aria-hidden="true">
+              {[[8, 18, 22], [24, 62, 16], [43, 14, 14], [58, 56, 24], [74, 20, 18], [89, 60, 15]].map(([left, top, size], i) => (
+                <i key={i} className="fas fa-snowflake" style={{ left: `${left}%`, top: `${top}%`, fontSize: size, animationDelay: `${i * 0.12}s` }}></i>
+              ))}
+            </div>
+          )}
           <canvas ref={freezerActiveCanvasRef} width={80} height={80} style={{ borderRadius: 8, background: 'rgba(0,0,0,.3)' }}></canvas>
           <div className="flex-1">
             <p className="rr-font-cinzel text-sm font-bold" style={{ color: 'var(--rr-al)' }}>
@@ -56,7 +75,7 @@ export default function FusionScreen({
               {gE(gs.monster).name} — {gFN(gs.monster)} Nv.{gs.monster.level}
             </p>
           </div>
-          <button className="rr-btn rr-btn-sm rr-btn-cryo" onClick={cryoStore} disabled={gs.freezer.length >= 6}>
+          <button className="rr-btn rr-btn-sm rr-btn-cryo" onClick={() => setFreezing(true)} disabled={freezing || gs.freezer.length >= 6}>
             <i className="fas fa-snowflake mr-1"></i>CRYO
           </button>
         </div>
