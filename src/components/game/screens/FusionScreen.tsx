@@ -61,8 +61,8 @@ export default function FusionScreen({
         <div className="rr-card rr-freeze-card flex items-center gap-3 mb-3 w-full" style={{ maxWidth: 540 }}>
           {freezing && (
             <div className="rr-freeze" aria-hidden="true">
-              {[[8, 18, 22], [24, 62, 16], [43, 14, 14], [58, 56, 24], [74, 20, 18], [89, 60, 15]].map(([left, top, size], i) => (
-                <i key={i} className="fas fa-snowflake" style={{ left: `${left}%`, top: `${top}%`, fontSize: size, animationDelay: `${i * 0.12}s` }}></i>
+              {[[3, 8, 20], [92, 62, 18], [88, 6, 16], [5, 64, 22], [22, 30, 16], [74, 48, 18], [40, 14, 14], [58, 56, 20], [49, 34, 26]].map(([left, top, size], i) => (
+                <i key={i} className="fas fa-snowflake" style={{ left: `${left}%`, top: `${top}%`, fontSize: size, animationDelay: `${i * 0.11}s` }}></i>
               ))}
             </div>
           )}
