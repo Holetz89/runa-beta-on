@@ -686,16 +686,8 @@ export default function BattleScreen({
         <>
           <div className="rr-mini-backdrop" onClick={() => setSkillPanelOpen(false)} />
           <div
-            className="rr-mini-panel"
-            style={{
-              display: 'block',
-              top: '50%',
-              left: '50%',
-              transform: 'translate(-50%, -50%)',
-              width: 'min(360px, 92vw)',
-              maxHeight: '70vh',
-              zIndex: 200,
-            }}
+            className="rr-mini-panel rr-mini-center"
+            style={{ display: 'block' }}
           >
             <div className="flex justify-between items-center mb-3">
               <h3 className="rr-font-cinzel text-lg font-bold" style={{ color: 'var(--rr-al)' }}>
@@ -1004,16 +996,8 @@ export default function BattleScreen({
         <>
           <div className="rr-mini-backdrop" onClick={() => setItemPanelOpen(false)} />
           <div
-            className="rr-mini-panel"
-            style={{
-              display: 'block',
-              top: '50%',
-              left: '50%',
-              transform: 'translate(-50%, -50%)',
-              width: 'min(360px, 92vw)',
-              maxHeight: '70vh',
-              zIndex: 200,
-            }}
+            className="rr-mini-panel rr-mini-center"
+            style={{ display: 'block' }}
           >
             <div className="flex justify-between items-center mb-3">
               <h3 className="rr-font-cinzel text-lg font-bold" style={{ color: 'var(--rr-al)' }}>

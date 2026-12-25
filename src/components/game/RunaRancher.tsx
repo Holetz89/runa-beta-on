@@ -3907,7 +3907,7 @@ EXPORT CSV (sempre disponivel — não modifica estado):
                 onClick={() => {
                   const generated = generateRandomName(gBE(fusionReveal));
                   const input = document.getElementById('fusion-name-input') as HTMLInputElement | null;
-                  if (input) { input.value = generated; input.focus(); }
+                  if (input) input.value = generated;
                 }}
               >
                 <i className="fas fa-dice"></i>
@@ -5614,7 +5614,7 @@ EXPORT CSV (sempre disponivel — não modifica estado):
                 const m = gsRef.current.monster;
                 const generated = m ? generateRandomName(gBE(m)) : 'Sem Nome';
                 const input = document.getElementById('monster-name-input') as HTMLInputElement | null;
-                if (input) { input.value = generated; input.focus(); }
+                if (input) input.value = generated;
               }}
             >
               <i className="fas fa-dice"></i>

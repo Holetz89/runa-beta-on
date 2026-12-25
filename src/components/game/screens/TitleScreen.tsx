@@ -1,12 +1,21 @@
 'use client';
 
 import { SFX } from '../sound';
+import { RUNE_GLYPHS, glyphPath } from '../runas/runeGlyphs';
+import type { ElementKey } from '../types';
 import { INITIAL_GS } from '../ui';
 import { readSlot, writeSlot, getSlotKey, AUTO_SLOT, ONLINE_AUTO_SLOT } from '../saveManager';
 import { authFetch } from '@/lib/auth-context';
 import { GAME_VERSION } from '../data';
 import type { SaveSlotData, ToastType } from '../types';
 import type { GS } from '../ui';
+
+// As seis runas num ladrilho que se repete; o CSS desliza o ladrilho na diagonal.
+const RUNE_TILE = `url("data:image/svg+xml,${encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" width="480" height="480">${(Object.keys(RUNE_GLYPHS) as ElementKey[])
+    .map((el, i) => `<path transform="translate(${(i % 3) * 160 + (i < 3 ? 35 : 75)} ${i < 3 ? 60 + (i % 2) * 40 : 290 + (i % 2) * 40}) scale(.9)" d="${glyphPath(el)}" fill="none" stroke="${RUNE_GLYPHS[el].ink}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>`)
+    .join('')}</svg>`,
+)}")`;
 
 export interface TitleScreenProps {
   screen: string;
@@ -36,6 +45,7 @@ export default function TitleScreen({
 }: TitleScreenProps) {
   return (
     <div id="screen-title" className={`rr-screen ${screen === 'title' ? 'active' : ''}`} style={{ justifyContent: 'center', position: 'relative' }}>
+      <div className="rr-title-bg" aria-hidden="true"><div style={{ backgroundImage: RUNE_TILE }} /></div>
       <button
         className={`rr-sound-btn rr-title-sound-btn ${soundOn ? '' : 'muted'}`}
         onClick={toggleSoundState}

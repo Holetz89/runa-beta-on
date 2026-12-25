@@ -816,7 +816,7 @@ export function forfeitTournament(gs: any): ColiseumOpResult {
 // do rank atual na lista GUILD_RANKS (0=Recreta ... 5=Lenda).
 // v0.46.1: também alimenta os TORNEIOS DE FESTIVAL — a categoria escala
 //   com o rank ATUAL (derivado da reputação, mesma fonte da UI da guilda),
-//   com teto máximo de 500 pts (Diamante).
+//   com teto máximo de 700 pts (Diamante).
 function getRanchSeed(gs: any): number {
   return gs.ranchSeed ?? 1;
 }

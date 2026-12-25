@@ -235,10 +235,6 @@ export function useRuneSystem(params: UseRuneSystemParams) {
         }
         showScreen('reveal');
         SFX.reveal();
-        setTimeout(() => {
-          const input = document.getElementById('monster-name-input') as HTMLInputElement | null;
-          if (input) input.focus();
-        }, 100);
       }, duration);
       if (added) addToast('Nova forma descoberta!', 'gold');
       // ===== Conquista secreta: encontrou um monstro Cromático (shiny) =====

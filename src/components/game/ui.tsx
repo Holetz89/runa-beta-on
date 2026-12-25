@@ -1264,10 +1264,10 @@ function QuestsModal({
                 {q.description}
               </p>
             )}
-            {/* Label de progresso */}
-            <p className="text-xs mt-0.5" style={{ color: 'var(--rr-br)' }}>
-              {q.label}
-            </p>
+            {/* Saves antigos sem descrição caem no label */}
+            {!q.description && (
+              <p className="text-xs mt-0.5" style={{ color: 'var(--rr-br)' }}>{q.label}</p>
+            )}
             <div className="rr-stat-bar mt-1" style={{ height: 6 }}>
               <div
                 className="rr-stat-fill"

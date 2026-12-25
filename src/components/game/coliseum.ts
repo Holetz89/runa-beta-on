@@ -22,6 +22,7 @@
 //   - 1 monstro ativo por rancheiro (o monstro ativo do jogador)
 // =============================================================================
 
+import { getItemDef } from './itemsData';
 import type { ElementKey, Monster, ItemDef } from './types';
 import type { RankId } from './guild';
 
@@ -141,7 +142,7 @@ export const TOURNAMENT_DEFS: Record<TournamentType, TournamentDef> = {
   // Cada festival tem um torneio especial que ocorre durante sua semana.
   // v0.46.1: a categoria do festival escala com o rank ATUAL do jogador
   //   (derivado do PR acumulado — ver generateTournamentOpponents), com
-  //   teto máximo de 500 pts (Diamante). Todos os níveis podem participar.
+  //   teto máximo de 700 pts (Diamante). Todos os níveis podem participar.
   festival_flores: {
     type: 'festival_flores',
     name: 'Torneio das Flores',
@@ -229,21 +230,18 @@ export interface TierDef {
   maxPoints: number;
 }
 
-// v0.46.1 — RECALIBRAGEM DAS CATEGORIAS (faixas comprimidas). O teto de
-//   categoria de cada torneio (cap = maxPoints do tier do cap) passa a ser:
-//     Regional (cap Prata)    ≤ 200 pts
-//     Grande   (cap Ouro)     ≤ 300 pts
-//     Ascensão (cap Platina)  ≤ 400 pts
-//     Campeões (cap Diamante) ≤ 500 pts
-//     Festivais               escala com o rank ATUAL (teto 500)
-//   Acima de 500 o monstro CONTINUA Diamante — o teto vale para o
-//   MATCHMAKING, não para o rótulo (ver getMonsterTier).
+// Faixas de rank: Bronze até 200 · Prata até 300 · Ouro até 400 ·
+//   Platina até 599 · Diamante 600 pra cima. O maxPoints também é o teto dos
+//   oponentes de cada categoria; no Diamante, nenhum inimigo passa de 700
+//   (o rótulo do jogador continua Diamante acima disso).
+export const COLISEUM_MAX_POINTS = 700;
+
 export const MONSTER_TIERS: TierDef[] = [
-  { id: 'bronze',   name: 'Bronze',   color: '#cd7f32', emoji: '🥉', minPoints: 0,    maxPoints: 150 },
-  { id: 'silver',   name: 'Prata',    color: '#c0c0c0', emoji: '🥈', minPoints: 151,  maxPoints: 200 },
-  { id: 'gold',     name: 'Ouro',     color: '#ffd700', emoji: '🥇', minPoints: 201,  maxPoints: 300 },
-  { id: 'platinum', name: 'Platina',  color: '#e5e4e2', emoji: '💎', minPoints: 301,  maxPoints: 400 },
-  { id: 'diamond',  name: 'Diamante', color: '#5dade2', emoji: '🔷', minPoints: 401,  maxPoints: 500 },
+  { id: 'bronze',   name: 'Bronze',   color: '#cd7f32', emoji: '🥉', minPoints: 0,   maxPoints: 200 },
+  { id: 'silver',   name: 'Prata',    color: '#c0c0c0', emoji: '🥈', minPoints: 201, maxPoints: 300 },
+  { id: 'gold',     name: 'Ouro',     color: '#ffd700', emoji: '🥇', minPoints: 301, maxPoints: 400 },
+  { id: 'platinum', name: 'Platina',  color: '#e5e4e2', emoji: '💎', minPoints: 401, maxPoints: 599 },
+  { id: 'diamond',  name: 'Diamante', color: '#5dade2', emoji: '🔷', minPoints: 600, maxPoints: COLISEUM_MAX_POINTS },
 ];
 
 export function getMonsterTier(monster: Monster): TierDef {
@@ -260,8 +258,12 @@ export function getMonsterTier(monster: Monster): TierDef {
   return points >= last.minPoints ? last : MONSTER_TIERS[0];
 }
 
+// Só atributos próprios: buffs ficam fora (tempBuffs) e o HP de equipamento,
+// que é somado em maxHp ao equipar, é descontado aqui.
 export function getMonsterStatPoints(m: Monster): number {
-  return m.attack + m.defense + m.speed + m.magic + Math.floor(m.maxHp / 10);
+  const itemId = (m as { equippedItemDefId?: string }).equippedItemDefId;
+  const equipHp = (itemId && getItemDef(itemId)?.statBonus?.hpBonus) || 0;
+  return m.attack + m.defense + m.speed + m.magic + Math.floor((m.maxHp - equipHp) / 10);
 }
 
 export function getTierById(id: MonsterTier): TierDef {
@@ -856,7 +858,7 @@ export function generateTournamentOpponents(
   count: number,
   // v0.46.1: índice do rank ATUAL do jogador em GUILD_RANKS (0..5). Usado
   //   apenas pelos torneios de FESTIVAL para escalar a categoria junto com
-  //   o rank vigente (derivado do PR) — o teto nunca passa de 500 pts.
+  //   o rank vigente (derivado do PR) — o teto nunca passa de 700 pts.
   playerRankIdx?: number,
 ): { name: string; element: ElementKey; form: 0 | 1 | 2; tier: MonsterTier; level: number; statPoints: number; archetype?: OpponentArchetype }[] {
   const def = TOURNAMENT_DEFS[type];
@@ -889,8 +891,7 @@ export function generateTournamentOpponents(
   //   diamante encara um diamante real.
   // v0.46.1: FESTIVAIS escalam com o rank ATUAL do jogador (antes: fixo no
   //   Diamante): Recruta→Bronze · Aprendiz→Prata · Caçador→Ouro ·
-  //   Veterano→Platina · Elite/Lenda→Diamante. O teto NUNCA passa de 500
-  //   (novo maxPoints do Diamante).
+  //   Veterano→Platina · Elite/Lenda→Diamante. O teto NUNCA passa de 700.
   const effMaxTierIdx = type.startsWith('festival_')
     ? Math.max(0, Math.min(4, playerRankIdx ?? 4))
     : Math.max(0, Math.min(4, def.maxTierIdx));
@@ -912,8 +913,8 @@ export function generateTournamentOpponents(
   const band: [number, number] = type.startsWith('festival_')
     ? [0.85, 1.10]
     : (diffBands[type] || [0.85, 1.15]);
-  // Teto de categoria (v0.46.1): Regional ≤ Prata (200), Grand ≤ Ouro (300),
-  //   Ascensão ≤ Platina (400), Campeões/Festival top ≤ Diamante (500).
+  // Teto de categoria: Regional ≤ Prata (300), Grand ≤ Ouro (400),
+  //   Ascensão ≤ Platina (599), Campeões/Festival top ≤ Diamante (700).
   const capPoints = MONSTER_TIERS[effMaxTierIdx].maxPoints;
   // Piso relativo: nem toda a chave pode virar pushover (mínimo 55% do jogador, ou 40 pts).
   const floorPoints = Math.max(40, Math.round(playerPoints * 0.55));
@@ -989,12 +990,19 @@ export function buildColiseumEnemy(opp: {
   const v = () => 1 + (Math.random() - 0.5) * 2 * variance;
   // Distribui o orçamento: HP contribui com maxHp/10 para o total de statPoints,
   // então maxHp = hpBudget * 10. Stats de combate (atk/def/spd/mag) são diretos.
-  const atk = Math.max(1, Math.round(budget * (arch.atk / totalWeight) * v()));
-  const def = Math.max(1, Math.round(budget * (arch.def / totalWeight) * v()));
-  const spd = Math.max(1, Math.round(budget * (arch.spd / totalWeight) * v()));
-  const mag = Math.max(1, Math.round(budget * (arch.mag / totalWeight) * v()));
+  let atk = Math.max(1, Math.round(budget * (arch.atk / totalWeight) * v()));
+  let def = Math.max(1, Math.round(budget * (arch.def / totalWeight) * v()));
+  let spd = Math.max(1, Math.round(budget * (arch.spd / totalWeight) * v()));
+  let mag = Math.max(1, Math.round(budget * (arch.mag / totalWeight) * v()));
   const hpBudget = budget * (arch.hp / totalWeight);
-  const maxHp = Math.max(20, Math.round(hpBudget * 10 * v()));
+  let maxHp = Math.max(20, Math.round(hpBudget * 10 * v()));
+  // Teto absoluto: forma e variância nunca levam o inimigo acima de 700 pts.
+  const total = atk + def + spd + mag + Math.floor(maxHp / 10);
+  if (total > COLISEUM_MAX_POINTS) {
+    const k = COLISEUM_MAX_POINTS / total;
+    [atk, def, spd, mag] = [atk, def, spd, mag].map((n) => Math.max(1, Math.floor(n * k)));
+    maxHp = Math.max(20, Math.floor(maxHp * k));
+  }
   // v0.44.7: disputa de bronze — oponente entra com o HP remanescente (hpPct),
   //   não com HP cheio. Fora da bronze (hpPct undefined) entra cheio como antes.
   const startHp = Math.max(1, Math.round(maxHp * (opp.hpPct != null ? Math.max(0.15, Math.min(1, opp.hpPct)) : 1)));

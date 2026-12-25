@@ -820,10 +820,13 @@ export default function RanchScreen({
 
               {/* AREA DE ACOES */}
               <div className="rr-ranch-actions-panel">
-                <button className="rr-btn rr-ranch-wide" onClick={openJournal} title="Diário" aria-label="Diário">
-                  <i className="fas fa-feather"></i>
-                  <span className="rr-ranch-mission">{openChapters(gs) < CHAPTERS.length ? CHAPTERS[openChapters(gs)].goal : 'Todas as páginas foram abertas.'}</span>
-                  {openChapters(gs) > (gs.chaptersRead ?? 0) && <span className="rr-new-dot" aria-label="página nova"></span>}
+                <button className={`rr-diary ${openChapters(gs) > (gs.chaptersRead ?? 0) ? 'is-new' : ''}`} onClick={openJournal} title="Diário">
+                  <span className="rr-diary-text">
+                    {openChapters(gs) > (gs.chaptersRead ?? 0)
+                      ? `Página nova no diário: ${CHAPTERS[gs.chaptersRead ?? 0].title}.`
+                      : openChapters(gs) < CHAPTERS.length ? CHAPTERS[openChapters(gs)].goal : 'Todas as páginas foram abertas.'}
+                  </span>
+                  <span className="rr-diary-quill" aria-hidden="true"><i className="fas fa-feather"></i></span>
                 </button>
                   <button id="btn-map" data-tutorial="map" className="rr-btn rr-btn-map rr-ranch-wide rr-ranch-map"
                     onClick={() => showScreen('map')}

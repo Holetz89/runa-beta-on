@@ -60,10 +60,23 @@ function text(ctx: Ctx, value: string, x: number, y: number, font: string, color
   ctx.fillText(value, x, y, max);
 }
 
-/** Desenha o selo de raridade com as mesmas cores, ícone e letras do rancho (lidas do CSS). */
+/** Selo de raridade: é o do rancho ampliado, com todas as medidas lidas do CSS. */
 function drawRarityBadge(ctx: Ctx, id: Rarity, right: number, cy: number): void {
+  const { name, icon } = RARITIES[id];
   const probe = document.body.appendChild(Object.assign(document.createElement('span'), { className: `rr-rarity-badge rr-rarity-${id}` }));
+  probe.innerHTML = `<i class="fas ${icon}"></i>${name}`;
+  probe.style.animation = 'none';
   const css = getComputedStyle(probe);
+  const k = 3.2; // px da tela → px da carta
+  const px = (v: string) => (parseFloat(v) || 0) * k;
+  const size = px(css.fontSize);
+  const spacing = px(css.letterSpacing);
+  const pad = px(css.paddingLeft);
+  const gap = px(css.columnGap);
+  const line = px(css.borderTopWidth);
+  const height = probe.getBoundingClientRect().height * k;
+  const iconW = (probe.firstElementChild as HTMLElement).getBoundingClientRect().width * k;
+  const font = `${css.fontWeight} ${size}px ${css.fontFamily}`;
   const color = css.color;
   const border = css.borderTopColor;
   // O lendário usa degradê (background-image); os demais, cor sólida.
@@ -71,23 +84,26 @@ function drawRarityBadge(ctx: Ctx, id: Rarity, right: number, cy: number): void 
   const glow = css.boxShadow.match(/rgba?\([^)]+\)/)?.[0];
   probe.remove();
 
-  const { name, icon } = RARITIES[id];
   const label = name.toUpperCase();
-  ctx.font = `700 28px ${SERIF}`;
-  const width = ctx.measureText(label).width + 92;
+  ctx.save();
+  ctx.font = font;
+  ctx.letterSpacing = `${spacing}px`;
+  const width = line * 2 + pad * 2 + iconW + gap + ctx.measureText(label).width;
   const x = right - width;
-  const fill = ctx.createLinearGradient(x, cy - 25, right, cy + 25);
+  const top = cy - height / 2;
+  const fill = ctx.createLinearGradient(x, top, right, top + height);
   fill.addColorStop(0, fills[0]);
   fill.addColorStop(1, fills[fills.length - 1]);
   ctx.save();
   if (glow) {
     ctx.shadowColor = glow;
-    ctx.shadowBlur = 24;
+    ctx.shadowBlur = 10 * k;
   }
-  box(ctx, x, cy - 25, width, 50, 25, fill, border, 3);
+  box(ctx, x + line / 2, top + line / 2, width - line, height - line, height / 2, fill, border, line);
   ctx.restore();
-  drawIcon(ctx, icon, x + 38, cy + 1, 26, color);
-  text(ctx, label, x + 64, cy + 2, `700 28px ${SERIF}`, color);
+  drawIcon(ctx, icon, x + line + pad + iconW / 2, cy, size, color);
+  text(ctx, label, x + line + pad + iconW + gap, cy + 1, font, color);
+  ctx.restore();
 }
 
 function paintCard(m: Monster, day: number): HTMLCanvasElement {
@@ -116,16 +132,16 @@ function paintCard(m: Monster, day: number): HTMLCanvasElement {
   ctx.fillStyle = el.color;
   ctx.fill();
   drawIcon(ctx, el.icon, PAD + 46, 104, 48, '#fff');
-  text(ctx, m.name, PAD + 116, 106, `700 62px ${SERIF}`, '#f0c040', 'left', INNER - 370);
+  text(ctx, m.name, PAD + 116, 106, `700 40px ${SERIF}`, '#f0c040', 'left', INNER - 370);
   if (m.shiny) {
     const nameW = Math.min(ctx.measureText(m.name).width, INNER - 370);
     ctx.save();
     ctx.shadowColor = '#FFD700';
     ctx.shadowBlur = 24;
-    text(ctx, '✨', PAD + 132 + nameW, 100, `52px ${SANS}`, '#FFD700');
+    text(ctx, '✨', PAD + 132 + nameW, 100, `36px ${SANS}`, '#FFD700');
     ctx.restore();
   }
-  text(ctx, `Nv.${m.level}/${m.maxLevel}`, W - PAD, 106, `700 46px ${SERIF}`, '#e8dcc8', 'right');
+  text(ctx, `Nv.${m.level}/${m.maxLevel}`, W - PAD, 106, `700 34px ${SERIF}`, '#e8dcc8', 'right');
 
   // Janela da arte, com o cenário do elemento
   const art = document.createElement('canvas');
@@ -201,7 +217,7 @@ export async function shareMonsterCard(m: Monster, day: number): Promise<void> {
   probe.remove();
   // As fontes precisam estar carregadas antes de desenhar no canvas.
   await Promise.all(
-    [`900 48px ${ICON_FONT}`, `700 62px ${SERIF}`, `700 32px ${SANS}`].map((f) => document.fonts.load(f, f.startsWith('900') ? '\uf06d' : 'A').catch(() => [])),
+    [`900 48px ${ICON_FONT}`, `700 40px ${SERIF}`, `700 32px ${SANS}`].map((f) => document.fonts.load(f, f.startsWith('900') ? '\uf06d' : 'A').catch(() => [])),
   );
   const blob = await new Promise<Blob | null>((done) => paintCard(m, day).toBlob(done, 'image/png'));
   if (!blob) throw new Error('Não foi possível gerar o retrato');
