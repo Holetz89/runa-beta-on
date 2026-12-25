@@ -99,3 +99,40 @@
 .rr-freeze i { position: absolute; color: #fff; text-shadow: 0 0 8px #48d1cc; animation: rr-flake .8s ease-out both; }
 @keyframes rr-freeze { from { opacity: 0; clip-path: circle(0% at 10% 50%); } 75% { opacity: 1; clip-path: circle(150% at 10% 50%); } to { opacity: 1; clip-path: circle(150% at 10% 50%); } }
 @keyframes rr-flake { from { opacity: 0; transform: scale(.2) rotate(-90deg); } }
+
+/* Revelação de lendário e cromático */
+.rr-fx { position: fixed; inset: 0; z-index: 9000; overflow: hidden; pointer-events: none; animation: rr-fx-out 3.6s forwards; }
+.rr-fx > * { position: absolute; }
+.rr-fx-flash { inset: 0; opacity: 0; animation: rr-fx-flash 1.4s ease-out; }
+.rr-fx-flash.gold { background: radial-gradient(circle, #fff3b0, rgba(245,158,11,.55) 40%, transparent 75%); }
+.rr-fx-flash.prism { background: conic-gradient(#ff5e5e, #ffd75e, #5effa1, #5ec8ff, #b45eff, #ff5e5e); }
+.rr-fx-flash.gold.prism { background: radial-gradient(circle, #fff3b0 10%, rgba(245,158,11,.6) 30%, transparent 55%), conic-gradient(#ff5e5e, #ffd75e, #5effa1, #5ec8ff, #b45eff, #ff5e5e); }
+.rr-fx-rays {
+  left: 50%; top: 40%; width: 220vmax; height: 220vmax; margin: -110vmax 0 0 -110vmax;
+  background: repeating-conic-gradient(rgba(255,208,80,.28) 0 7deg, transparent 7deg 20deg);
+  -webkit-mask-image: radial-gradient(circle, #000 5%, transparent 45%);
+  mask-image: radial-gradient(circle, #000 5%, transparent 45%);
+  animation: rr-fx-spin 3.6s linear;
+}
+.rr-fx-crown { left: 50%; top: 12%; transform: translateX(-50%); font-size: 64px; color: #fbbf24; filter: drop-shadow(0 0 18px #f59e0b); animation: rr-fx-crown .9s cubic-bezier(.2,1.6,.4,1) both; }
+.rr-fx-ring {
+  left: 50%; top: 40%; width: 180px; height: 180px; margin: -90px 0 0 -90px; border-radius: 50%; opacity: 0;
+  background: conic-gradient(#ff5e5e, #ffd75e, #5effa1, #5ec8ff, #b45eff, #ff5e5e);
+  -webkit-mask-image: radial-gradient(circle, transparent 62%, #000 64%, #000 70%, transparent 72%);
+  mask-image: radial-gradient(circle, transparent 62%, #000 64%, #000 70%, transparent 72%);
+  animation: rr-fx-ring 1.5s ease-out;
+}
+.rr-fx-spark { opacity: 0; text-shadow: 0 0 10px currentColor; animation: rr-fx-spark 1.3s ease-in-out 2; }
+.rr-fx-ember { opacity: 0; color: #ffd257; text-shadow: 0 0 10px #f59e0b; animation: rr-fx-ember 2.2s ease-out; }
+@keyframes rr-fx-out { 85% { opacity: 1; } to { opacity: 0; } }
+@keyframes rr-fx-flash { 15% { opacity: .75; } to { opacity: 0; } }
+@keyframes rr-fx-spin { to { transform: rotate(90deg); } }
+@keyframes rr-fx-crown { from { opacity: 0; transform: translate(-50%, -40px) scale(2.4); } }
+@keyframes rr-fx-ring { 10% { opacity: 1; } to { opacity: 0; transform: scale(4) rotate(200deg); } }
+@keyframes rr-fx-spark { 0%, 100% { opacity: 0; transform: scale(.2) rotate(0deg); } 50% { opacity: 1; transform: scale(1.3) rotate(120deg); } }
+@keyframes rr-fx-ember { 0% { opacity: 0; transform: translateY(80px); } 30% { opacity: 1; } to { opacity: 0; transform: translateY(-140px); } }
+.rr-no-animations .rr-fx { display: none; }
+@media (prefers-reduced-motion: reduce) { .rr-fx { display: none; } }
+
+/* Bônus de equipamento no rancho */
+.rr-equip-tag { display: inline-flex; align-items: center; gap: 2px; padding: 0 3px; border: 1px solid rgba(93,173,226,.5); border-radius: 3px; background: rgba(93,173,226,.15); color: #7cc4f0; font-size: 9px; font-weight: 700; }

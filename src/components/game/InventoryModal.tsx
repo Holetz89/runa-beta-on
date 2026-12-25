@@ -613,7 +613,7 @@ function CraftingPanel({
 
         <div className="flex gap-3 flex-1 overflow-hidden" style={{ minHeight: 0 }}>
           {/* Recipe list */}
-          <div className="flex-1 overflow-y-auto" style={{ maxHeight: '60vh', minHeight: 180 }}>
+          <div className="overflow-y-auto flex-shrink-0" style={{ width: '42%', maxHeight: '60vh', minHeight: 180 }}>
             {visibleRecipes.length === 0 ? (
               <p className="text-center text-xs py-6" style={{ color: 'var(--rr-m)' }}>
                 Nenhuma receita disponivel ainda.
@@ -624,7 +624,6 @@ function CraftingPanel({
                   const resultDef = getItemDef(recipe.resultItemId);
                   if (!resultDef) return null;
                   const hasMats = hasMaterialsForRecipe(inventory, recipe);
-                  const maxN = maxCraftable(inventory, recipe);
                   const canAffordGold = gold >= recipe.goldCost;
                   return (
                     <button
@@ -640,23 +639,9 @@ function CraftingPanel({
                       }}
                     >
                       <i className={`fas ${resultDef.icon}`} style={{ fontSize: 16, color: resultDef.color, width: 20, textAlign: 'center' }}></i>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-xs font-bold" style={{ color: 'var(--rr-t)' }}>
-                          {resultDef.name}
-                          {recipe.resultQuantity > 1 && <span style={{ color: 'var(--rr-m)' }}> ×{recipe.resultQuantity}</span>}
-                        </p>
-                        <p className="text-[10px]" style={{ color: hasMats ? 'var(--rr-m)' : '#e74c3c' }}>
-                          {Object.entries(recipe.materials).map(([matId, n]) => {
-                            const matDef = getItemDef(matId);
-                            const have = countStackable(inventory, matId);
-                            return `${matDef?.name || matId} ${have}/${n}`;
-                          }).join(', ')}
-                        </p>
-                      </div>
-                      <span className="text-[10px]" style={{ color: canAffordGold ? '#f0c040' : '#e74c3c' }}>
-                        {recipe.goldCost}g
-                      </span>
-                      {maxN > 0 && <span className="text-[10px] font-bold" style={{ color: '#2ecc71' }}>max {maxN}</span>}
+                      <p className="flex-1 min-w-0 text-xs font-bold" style={{ color: 'var(--rr-t)' }}>
+                        {resultDef.name}
+                      </p>
                     </button>
                   );
                 })}
@@ -665,14 +650,14 @@ function CraftingPanel({
           </div>
 
           {/* Detail / craft panel — sempre visível (mesmo sem receita selecionada) */}
-          <div className="w-44 flex-shrink-0 overflow-y-auto" style={{ maxHeight: '60vh' }}>
+          <div className="flex-1 min-w-0 overflow-y-auto" style={{ maxHeight: '60vh' }}>
             {selectedRec && selectedResultDef ? (
               <div className="rr-card p-3" style={{ borderColor: `${RARITY_COLORS[selectedResultDef.rarity]}66` }}>
                 <div className="text-center mb-2">
                   <div style={{ fontSize: 24, color: selectedResultDef.color, filter: 'drop-shadow(0 0 4px currentColor)' }}>
                     <i className={`fas ${selectedResultDef.icon}`}></i>
                   </div>
-                  <p className="text-xs font-bold" style={{ color: 'var(--rr-t)' }}>{selectedResultDef.name}</p>
+                  <p className="text-xs font-bold" style={{ color: 'var(--rr-t)' }}>{selectedResultDef.name}{selectedRec.resultQuantity > 1 && ` ×${selectedRec.resultQuantity}`}</p>
                   <p className="text-[10px]" style={{ color: RARITY_COLORS[selectedResultDef.rarity] }}>
                     {RARITY_LABELS[selectedResultDef.rarity]}
                   </p>
@@ -693,7 +678,7 @@ function CraftingPanel({
                 })}
 
                 <p className="text-[10px] mt-1 mb-2" style={{ color: gold >= selectedRec.goldCost * craftQty ? '#f0c040' : '#e74c3c' }}>
-                  <i className="fas fa-coins mr-1"></i>Custo: {selectedRec.goldCost * craftQty}g
+                  <i className="fas fa-coins mr-1"></i>Custo: {selectedRec.goldCost * craftQty}g · Dá para fazer: {maxCraft}
                 </p>
 
                 {/* Quantity selector */}

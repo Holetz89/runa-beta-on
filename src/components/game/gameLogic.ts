@@ -1018,7 +1018,7 @@ export const MAX_TONICS_PER_WEEK = 3;
 // v0.34.2: Agora incluem bônus de equipamento (amuleto equipado).
 // FIX CRÍTICO: antes estes bônus existiam nos itens mas NUNCA eram aplicados.
 // O equippedItemDefId é persistido (antes era runtime-only _equippedItemDefId).
-function getEquipBonus(m: Monster, stat: 'attack' | 'defense' | 'speed' | 'magic'): number {
+export function getEquipBonus(m: Monster, stat: 'attack' | 'defense' | 'speed' | 'magic'): number {
   const itemId = (m as any).equippedItemDefId as string | undefined;
   if (!itemId) return 0;
   const def = getItemDef(itemId);

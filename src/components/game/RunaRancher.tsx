@@ -74,6 +74,7 @@ import { pixelEffects, PixelEffectLayer } from './pixelEffects';
 import { getAvailableNormalRoutes, getAvailableElementalRoutes, getLegendaryRoutes, getRaidRoutes, FORGOTTEN_REALM_ALPHA_REQUIREMENT, BATTLE_ROUTES } from './battleRoutes';
 import { getBiomeForRoute } from './combatBiomes';
 import StoryJournal from './runas/StoryJournal';
+import RevealFx from './runas/RevealFx';
 import { openChapters } from './runas/story';
 import { drawBattleScenery, drawContactShadow } from './runas/battleScenery';
 import { strikeOffset, type Strike } from './runas/battleMotion';
@@ -3841,6 +3842,14 @@ EXPORT CSV (sempre disponivel — não modifica estado):
             showScreen('ranch');
           }}
         />
+      )}
+
+      {/* Efeitos de lendário e cromático na revelação (invocação e fusão) */}
+      {screen === 'reveal' && gs.monster && (
+        <RevealFx key={`inv-${gs.totalSummons}`} legendary={gs.monster.rarity === 'legendary'} shiny={gs.monster.shiny === true} />
+      )}
+      {fusionReveal && (
+        <RevealFx key={`fus-${gs.totalFusions}`} legendary={fusionReveal.rarity === 'legendary'} shiny={fusionReveal.shiny === true} />
       )}
 
       {/* Fusion reveal modal */}

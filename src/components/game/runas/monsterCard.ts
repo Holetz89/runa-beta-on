@@ -1,6 +1,6 @@
 import type { Monster } from '../types';
 import { drawMonster, gBE, gE, gET, gFN } from '../monsterDraw';
-import { RARITIES } from '../rarity';
+import { RARITIES, type Rarity } from '../rarity';
 import { SKILLS } from '../skills';
 import { drawBattleScenery, drawContactShadow } from './battleScenery';
 
@@ -60,13 +60,42 @@ function text(ctx: Ctx, value: string, x: number, y: number, font: string, color
   ctx.fillText(value, x, y, max);
 }
 
+/** Desenha o selo de raridade com as mesmas cores, ícone e letras do rancho (lidas do CSS). */
+function drawRarityBadge(ctx: Ctx, id: Rarity, right: number, cy: number): void {
+  const probe = document.body.appendChild(Object.assign(document.createElement('span'), { className: `rr-rarity-badge rr-rarity-${id}` }));
+  const css = getComputedStyle(probe);
+  const color = css.color;
+  const border = css.borderTopColor;
+  // O lendário usa degradê (background-image); os demais, cor sólida.
+  const fills = css.backgroundImage.match(/rgba?\([^)]+\)/g) ?? [css.backgroundColor];
+  const glow = css.boxShadow.match(/rgba?\([^)]+\)/)?.[0];
+  probe.remove();
+
+  const { name, icon } = RARITIES[id];
+  const label = name.toUpperCase();
+  ctx.font = `700 28px ${SERIF}`;
+  const width = ctx.measureText(label).width + 92;
+  const x = right - width;
+  const fill = ctx.createLinearGradient(x, cy - 25, right, cy + 25);
+  fill.addColorStop(0, fills[0]);
+  fill.addColorStop(1, fills[fills.length - 1]);
+  ctx.save();
+  if (glow) {
+    ctx.shadowColor = glow;
+    ctx.shadowBlur = 24;
+  }
+  box(ctx, x, cy - 25, width, 50, 25, fill, border, 3);
+  ctx.restore();
+  drawIcon(ctx, icon, x + 38, cy + 1, 26, color);
+  text(ctx, label, x + 64, cy + 2, `700 28px ${SERIF}`, color);
+}
+
 function paintCard(m: Monster, day: number): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
   canvas.width = W;
   canvas.height = H;
   const ctx = canvas.getContext('2d')!;
   const el = gE(m);
-  const rarity = RARITIES[m.rarity ?? 'common'];
 
   // Moldura na cor do elemento
   const frame = ctx.createLinearGradient(0, 0, W, H);
@@ -74,11 +103,11 @@ function paintCard(m: Monster, day: number): HTMLCanvasElement {
   frame.addColorStop(0.5, el.color);
   frame.addColorStop(1, el.color3);
   box(ctx, 0, 0, W, H, 48, frame);
-  box(ctx, 24, 24, W - 48, H - 48, 34, '#17110b', m.shiny ? '#FFD700' : 'rgba(255,255,255,.25)', m.shiny ? 6 : 3);
+  box(ctx, 24, 24, W - 48, H - 48, 34, '#0b0806', m.shiny ? '#FFD700' : 'rgba(255,255,255,.25)', m.shiny ? 6 : 3);
   const tint = ctx.createLinearGradient(0, 24, 0, H - 24);
-  tint.addColorStop(0, el.color + '55');
-  tint.addColorStop(0.55, el.color + '18');
-  tint.addColorStop(1, el.color + '40');
+  tint.addColorStop(0, el.color + '30');
+  tint.addColorStop(0.55, el.color + '0a');
+  tint.addColorStop(1, el.color + '1c');
   box(ctx, 24, 24, W - 48, H - 48, 34, tint);
 
   // Cabeçalho: ícone do elemento, nome, cromático e nível
@@ -104,8 +133,10 @@ function paintCard(m: Monster, day: number): HTMLCanvasElement {
   art.height = ART_H;
   const a = art.getContext('2d')!;
   drawBattleScenery(a, INNER, ART_H, gET(m), 0);
+  a.fillStyle = 'rgba(0,0,0,.45)';
+  a.fillRect(0, 0, INNER, ART_H);
   const glow = a.createRadialGradient(INNER / 2, ART_H * 0.5, 40, INNER / 2, ART_H * 0.5, INNER * 0.6);
-  glow.addColorStop(0, el.color + '66');
+  glow.addColorStop(0, el.color + '44');
   glow.addColorStop(1, el.color + '00');
   a.fillStyle = glow;
   a.fillRect(0, 0, INNER, ART_H);
@@ -126,8 +157,8 @@ function paintCard(m: Monster, day: number): HTMLCanvasElement {
   // Linha de tipo
   let y = ART_Y + ART_H + 22;
   box(ctx, PAD, y, INNER, 70, 14, 'rgba(0,0,0,.45)', el.color);
-  text(ctx, `${el.name} — ${gFN(m)}`, PAD + 24, y + 36, `700 32px ${SANS}`, '#e8dcc8', 'left', INNER - 280);
-  text(ctx, rarity.name, W - PAD - 24, y + 36, `800 32px ${SANS}`, '#f0c040', 'right');
+  text(ctx, `${el.name} — ${gFN(m)}${(m.generation ?? 1) >= 2 ? ` · G${m.generation}` : ''}`, PAD + 24, y + 36, `700 32px ${SANS}`, '#e8dcc8', 'left', INNER - 340);
+  drawRarityBadge(ctx, m.rarity ?? 'common', W - PAD - 16, y + 35);
 
   // Só atributos fixos: o que muda no dia a dia fica no rancho.
   y += 96;

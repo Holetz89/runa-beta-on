@@ -15,7 +15,9 @@ import {
   monsterHalfLife,
   isInApex,
   getCurableHpRatio,
+  getEquipBonus,
 } from '../gameLogic';
+import { getItemDef } from '../itemsData';
 import { RARITIES } from '../rarity';
 import { getYear, getDayInYear, getMonthInYear, getMonthName } from '../calendar';
 import { getStrengths, getWeaknesses } from '../elementTypes';
@@ -625,6 +627,10 @@ export default function RanchScreen({
                           <div key={b.id} className="flex items-center gap-2 mb-1" data-tutorial={b.id === 'ranch-hunger' ? 'hunger-bar' : b.id === 'ranch-hp' ? 'hp-bar' : b.id === 'ranch-energy' ? 'energy-bar' : undefined}>
                             <span className="text-xs w-16 flex items-center gap-1" style={{ color: 'var(--rr-m)' }} title={b.tip}>
                               {b.label}
+                              {b.id === 'ranch-hp' && (() => {
+                                const hp = m.equippedItemDefId ? getItemDef(m.equippedItemDefId)?.statBonus?.hpBonus : 0;
+                                return hp ? <span className="rr-equip-tag" title={`Equipamento: +${hp} no HP máximo`}>+{hp}</span> : null;
+                              })()}
                             </span>
                             <div className="rr-stat-bar flex-1" style={isHpBar ? { position: 'relative', overflow: 'hidden' } : undefined} title={b.tip}>
                               <div id={b.id} className={`rr-stat-fill ${isHpLow ? 'rr-hp-low' : ''}`} style={{ background: `linear-gradient(90deg,${b.color},${b.color2})`, width: `${pct}%` }}></div>
@@ -712,6 +718,7 @@ export default function RanchScreen({
                           ] as const).map((s) => {
                             const isCapped = s.cap != null && s.v >= s.cap;
                             const hasBuff = s.buff > 0;
+                            const equip = getEquipBonus(m, ({ ATK: 'attack', DEF: 'defense', SPD: 'speed', MAG: 'magic' } as const)[s.l]);
                             return (
                               <div key={s.l} className="flex items-center justify-between px-2 py-1 rounded" style={{ background: 'rgba(0,0,0,.2)' }} title={s.tip}>
                                 <span style={{ color: 'var(--rr-m)' }} title={s.tip}>{s.l}</span>
@@ -720,6 +727,11 @@ export default function RanchScreen({
                                   {hasBuff && (
                                     <span style={{ fontSize: 9, color: '#f0c040', fontWeight: 700, background: 'rgba(240,192,64,.15)', border: '1px solid rgba(240,192,64,.4)', borderRadius: 3, padding: '0 3px' }} title={`Buff temporario +${s.buff}`}>
                                       +{s.buff}
+                                    </span>
+                                  )}
+                                  {equip > 0 && (
+                                    <span className="rr-equip-tag" title={`Bônus de equipamento +${equip}`}>
+                                      <i className="fas fa-shield-halved"></i>+{equip}
                                     </span>
                                   )}
                                   {/* valor base */}

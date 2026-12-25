@@ -845,7 +845,7 @@ export function useMonsterActions(params: UseMonsterActionsParams) {
   }, [addToast, rerender, checkAndUnlockAchievements, trackQuest]);
 
   // ===== Treat monster (tratar — medicamento) =====
-  // +40 HP (até o cap curável), passa o dia, -15 fome, -5 energia, custo 20g, sem felicidade
+  // +40 HP (até o cap curável), passa o dia, -15 fome, -5 energia, sem custo de ouro, sem felicidade
   const treatMonster = useCallback(() => {
     safe(() => {
       const gs = gsRef.current;
@@ -864,12 +864,6 @@ export function useMonsterActions(params: UseMonsterActionsParams) {
         addToast(`${m.name} esta sem energia para ser tratado!`, 'danger');
         return;
       }
-      // ===== Task 1B: Tratar agora custa 20 ouros (era grátis) =====
-      if (gs.gold < 20) {
-        addToast('Sem ouro! (20)', 'danger');
-        SFX.error();
-        return;
-      }
       // aplica cura e custos (limita ao cap curável)
       // Cura = 40% do HP máximo (não flat 40) — conforme balanceamento revisado
       const healAmt = Math.floor(m.maxHp * 0.40);
@@ -879,8 +873,6 @@ export function useMonsterActions(params: UseMonsterActionsParams) {
       m.hunger = Math.max(0, m.hunger - 15);
       // ===== Task 1C: energia de Tratar reduzida de 10 para 5 =====
       m.energy = Math.max(0, m.energy - 5);
-      gs.gold -= 20;
-      trackQuest('spend_gold', 20);
       // passa o dia
       const prevWeek = getWeekNumber(gs.day);
       recordMonthlyStatDay(gs, m);
@@ -914,7 +906,7 @@ export function useMonsterActions(params: UseMonsterActionsParams) {
   }, [addToast, floatStat, rerender, updateVignettes, spawnParticles, checkAndUnlockAchievements, trackQuest, recordMonthlyStatDay, applyDailyEffects, autoSave, showWeekStartMessage, refreshRanchMusic, unlockAchievement, tryRandomEvent]);
 
   // ===== Play monster (brincar) =====
-  // +25 felicidade, passa o dia, -15 fome, -15 energia, custo 5g
+  // +25 felicidade, passa o dia, -15 fome, -15 energia, sem custo de ouro
   const playMonster = useCallback(() => {
     safe(() => {
       const gs = gsRef.current;
@@ -928,18 +920,10 @@ export function useMonsterActions(params: UseMonsterActionsParams) {
         addToast(`${m.name} esta sem energia para brincar!`, 'danger');
         return;
       }
-      // ===== Task 1B: Brincar agora custa 5 ouros (era grátis) =====
-      if (gs.gold < 5) {
-        addToast('Sem ouro! (5)', 'danger');
-        SFX.error();
-        return;
-      }
       // aplica ganho e custos — Brincar dá +25 felicidade (vs +10 do carinho que é grátis)
       m.happiness = Math.min(100, m.happiness + 25);
       m.hunger = Math.max(0, m.hunger - 15);
       m.energy = Math.max(0, m.energy - 15);
-      gs.gold -= 5;
-      trackQuest('spend_gold', 5);
       // animação de pulinhos
       gs.happyHopUntil = performance.now() + 1800;
       // corações
