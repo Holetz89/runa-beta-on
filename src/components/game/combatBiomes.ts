@@ -83,7 +83,7 @@ export interface CombatBiome {
 export const COMBAT_BIOMES: CombatBiome[] = [
   {
     id: 'volcano',
-    name: 'Vulcao Primordial',
+    name: 'Vulcão Primordial',
     icon: 'fa-fire',
     color: '#e74c3c',
     color2: '#ff6b35',
@@ -113,7 +113,7 @@ export const COMBAT_BIOMES: CombatBiome[] = [
   },
   {
     id: 'sunken_marsh',
-    name: 'Pantano Submerso',
+    name: 'Pântano Submerso',
     icon: 'fa-water',
     color: '#20b2aa',
     color2: '#6b8e23',
@@ -143,7 +143,7 @@ export const COMBAT_BIOMES: CombatBiome[] = [
   },
   {
     id: 'golden_plains',
-    name: 'Planicies Douradas',
+    name: 'Planícies Douradas',
     icon: 'fa-wheat-awn',
     color: '#d4a017',
     color2: '#8b6914',

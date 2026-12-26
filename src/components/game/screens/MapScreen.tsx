@@ -1863,10 +1863,7 @@ function biomeCell(id: string, w: number, h: number, ranchSeed: number): [number
   return poly;
 }
 
-/** Bioma sob o toque; null no mar. */
-function biomeAt(x: number, y: number, w: number, h: number, ranchSeed: number): string | null {
-  const baseR = Math.min(w, h) * ISLAND_BASE_R_FRAC;
-  if (Math.hypot(x - w / 2, (y - h / 2) / 0.82) > baseR * 1.05) return null;
+function nearestBiome(x: number, y: number, w: number, h: number, ranchSeed: number): string | null {
   let best: string | null = null;
   let dist = Infinity;
   for (const e of getMapBiomes(w, h, ranchSeed)) {
@@ -1874,6 +1871,36 @@ function biomeAt(x: number, y: number, w: number, h: number, ranchSeed: number):
     if (d < dist) { dist = d; best = e.b.id; }
   }
   return best;
+}
+
+/** Cobre o território com a cor e a textura do bioma, repetida em grade. */
+function fillTerritory(ctx: CanvasRenderingContext2D, b: CombatBiome, cell: [number, number][], w: number, h: number, baseR: number, t: number): void {
+  if (!cell.length) return;
+  ctx.save();
+  ctx.beginPath();
+  cell.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+  ctx.closePath();
+  ctx.clip();
+  ctx.fillStyle = hexToRgba(b.color, 0.5);
+  ctx.fill();
+  const xs = cell.map((p) => p[0]), ys = cell.map((p) => p[1]);
+  // Só a parte do território que cai sobre a ilha.
+  const minX = Math.max(Math.min(...xs), w / 2 - baseR * 1.4), maxX = Math.min(Math.max(...xs), w / 2 + baseR * 1.4);
+  const minY = Math.max(Math.min(...ys), h / 2 - baseR * 1.2), maxY = Math.min(Math.max(...ys), h / 2 + baseR * 1.2);
+  const step = 40;
+  for (let row = 0, y = minY + step / 3; y < maxY + step / 2; row++, y += step * 0.8) {
+    for (let col = 0, x = minX + (row % 2 ? step / 2 : 0); x < maxX + step / 2; col++, x += step) {
+      drawBiomeFeatures(ctx, b.id, b.envType, x, y, 24, mulberry32(row * 97 + col * 13 + b.id.length), t);
+    }
+  }
+  ctx.restore();
+}
+
+/** Bioma sob o toque; null no mar. */
+function biomeAt(x: number, y: number, w: number, h: number, ranchSeed: number): string | null {
+  const baseR = Math.min(w, h) * ISLAND_BASE_R_FRAC;
+  if (Math.hypot(x - w / 2, (y - h / 2) / 0.82) > baseR * 1.05) return null;
+  return nearestBiome(x, y, w, h, ranchSeed);
 }
 
 export function drawWorldMap(
@@ -2037,7 +2064,10 @@ export function drawWorldMap(
     ctx.fillStyle = hexToRgba(b.color, 0.9);
     ctx.fillText(b.emoji, bx, by);
   }
+  const focus = highlightedBiome ? getMapBiomes(w, h, ranchSeed).find((e) => e.b.id === highlightedBiome) : undefined;
+  if (focus) fillTerritory(ctx, focus.b, biomeCell(focus.b.id, w, h, ranchSeed), w, h, baseR, t);
   ctx.restore();
+  const inFocus = (x: number, y: number) => !!focus && nearestBiome(x, y, w, h, ranchSeed) === focus.b.id;
 
   // ===== 3.5. Montanhas + Florestas (terrain features) — Z-ORDER por Y =====
   // Task: montanhas e florestas empilhadas de cima pra baixo (de trás pra frente).
@@ -2151,6 +2181,8 @@ export function drawWorldMap(
     // Tamanho varia levemente (3-6px) para não ser 100% uniforme.
     const treeSize = (3 + treeRng() * 3) * 1.5; // v0.38.1: Árvores 1.5x maiores
     const palette = getTreePalette(pos.x, pos.y);
+    // No território em destaque sobra pouca árvore, para a textura aparecer.
+    if (inFocus(pos.x, pos.y) && Math.round(pos.x + pos.y) % 6 !== 0) continue;
     terrainItems.push({ y: pos.y, draw: () => drawMiniTree(ctx, pos.x, pos.y, treeSize, palette) });
   }
   // Task: palmeiras na praia — mais visíveis, mais densas.
@@ -2281,7 +2313,7 @@ export function drawWorldMap(
     ctx.clip(coast);
     ctx.fill(rest, 'evenodd');
     ctx.strokeStyle = getMapBiomes(w, h, ranchSeed).find((e) => e.b.id === highlightedBiome)!.b.color;
-    ctx.lineWidth = 4;
+    ctx.lineWidth = 4 / Math.max(1, ctx.getTransform().a);
     ctx.stroke(land);
     ctx.restore();
     routes.filter((e) => e.biome?.id === highlightedBiome).forEach(drawRoute);
@@ -2465,20 +2497,23 @@ export function drawWorldMap(
     ctx.font = 'bold 22px Cinzel, serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    const tw = ctx.measureText(text).width + 24;
+    const k = 1 / Math.max(1, ctx.getTransform().a); // desfaz o zoom do mapa
+    const tw = (ctx.measureText(text).width + 24) * k;
     const x = Math.max(tw / 2 + 4, Math.min(w - tw / 2 - 4, tag.x));
     // Primeira altura que não cobre Rancho, Cidade nem Coliseu.
     const free = (cy: number) => [locs.rancho, locs.cidade, locs.coliseu].every((l) => Math.abs(l.x * w - x) > tw / 2 + 24 || Math.abs(l.y * h + 8 - cy) > 48);
     const y = [-34, 38, -72, 76].map((d) => Math.max(22, Math.min(h - 22, tag.y + d))).find(free) ?? Math.max(22, tag.y - 34);
+    ctx.translate(x, y);
+    ctx.scale(k, k);
     ctx.fillStyle = 'rgba(14,10,8,0.9)';
     ctx.strokeStyle = tag.b.color;
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.roundRect(x - tw / 2, y - 18, tw, 36, 10);
+    ctx.roundRect(-tw / k / 2, -18, tw / k, 36, 10);
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = '#f4e8d0';
-    ctx.fillText(text, x, y + 1);
+    ctx.fillText(text, 0, 1);
     ctx.restore();
   }
 }
