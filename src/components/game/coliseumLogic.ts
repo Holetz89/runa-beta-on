@@ -250,8 +250,8 @@ export function startTournament(gs: any, tournament: ScheduledTournament): Colis
   //   andamento são purgados na migração do save (saveManager).
   // Gera o bracket (eliminação direta)
   const bracket = buildBracket(def.participants, participants, playerIdx);
-  // Simula matches da rodada 0 que NÃO envolvem o jogador
-  simulateRound(bracket, 0, participants, tournament.eventDay);
+  // Só as chaves que lutam antes da do jogador já começam resolvidas.
+  simulateBeforePlayer(bracket, 0, participants, tournament.eventDay);
   col.activeTournament = {
     type: tournament.type,
     eventDay: tournament.eventDay,
@@ -331,8 +331,9 @@ function buildBracket(numParticipants: number, participants: any[], playerIdx: n
 // ===== Simulação de matches AI vs AI =====
 // Resolve TODOS os matches de um round que NÃO envolvem o jogador.
 // Usa RNG determinístico por (eventDay, round, matchIdx) para resultado consistente.
-function simulateRound(bracket: TournamentBracket, round: number, participants: any[], eventDay: number) {
-  const matches = bracket.matches.filter((m) => m.round === round);
+// `before`: só resolve as chaves anteriores a essa posição (as que lutam antes do jogador).
+function simulateRound(bracket: TournamentBracket, round: number, participants: any[], eventDay: number, before = Infinity) {
+  const matches = bracket.matches.filter((m) => m.round === round && m.matchIdx < before);
   for (const match of matches) {
     if (match.played) continue;
     if (match.participantA == null || match.participantB == null) continue; // TBD ainda
@@ -358,18 +359,23 @@ function simulateRound(bracket: TournamentBracket, round: number, participants: 
     const aWins = rng() < aWinChance;
     match.winner = aWins ? aIdx : bIdx;
     match.played = true;
-    // v0.44.7: HP remanescente do vencedor AI — usado na DISPUTA DE 3º LUGAR
-    //   (o perdedor da semi entra na bronze com o HP que tinha ANTES dela,
-    //   ou seja, o valor pós-quartas). Quanto mais equilibrada a luta, mais HP
-    //   sobra. Determinístico pelo seed da partida.
+    // Vida do vencedor: perde na luta (mais quanto mais equilibrada) e depois
+    //   cura metade do que falta, como o jogador. O perdedor da semi não muda,
+    //   então entra na disputa de 3º com a vida que tinha antes dela.
     const winnerP = participants[match.winner];
     if (winnerP && !winnerP.isPlayer) {
       const ratio = totalPoints > 0 ? Math.min(aPoints, bPoints) / Math.max(aPoints, bPoints) : 0.5;
-      winnerP.hpPct = Math.max(0.25, Math.min(0.85, 0.55 + ratio * 0.3 - rng() * 0.1));
+      const afterFight = Math.max(0.15, (winnerP.hpPct ?? 1) - (0.15 + ratio * 0.35 + rng() * 0.15));
+      winnerP.hpPct = afterFight + (1 - afterFight) * 0.5;
     }
   }
   // Avança vencedores para o próximo round
   advanceWinners(bracket, round, participants);
+}
+
+function simulateBeforePlayer(bracket: TournamentBracket, round: number, participants: any[], eventDay: number) {
+  const mine = bracket.matches.find((m) => m.round === round && m.isPlayerMatch);
+  simulateRound(bracket, round, participants, eventDay, mine ? mine.matchIdx : Infinity);
 }
 
 // ===== Avança vencedores de um round para o próximo =====
@@ -596,6 +602,9 @@ export function resolvePlayerMatch(gs: any, playerWon: boolean, opts?: { wo?: bo
     };
   }
   bracket.currentRound = nextMatch.round;
+  if (participants && nextMatch.round < titleRounds) {
+    simulateBeforePlayer(bracket, nextMatch.round, participants, col.activeTournament.eventDay);
+  }
   return {
     ok: true,
     message: `Vitória! Próximo adversário: ${nextMatch.nameA === gs.monster?.name ? nextMatch.nameB : nextMatch.nameA}`,

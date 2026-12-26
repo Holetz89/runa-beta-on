@@ -828,12 +828,12 @@ export const ARCHETYPE_DEFS: Record<OpponentArchetype, {
   //   arquétipos extremos (berserker, glasscannon) são raros — são perigosos/desbalanceados.
   weight: number;
 }> = {
-  balanced:    { title: '',               atk: 1.0, def: 1.0, spd: 1.0, mag: 1.0, hp: 1.0, weight: 50 },
-  tank:        { title: ', o Tanque',     atk: 0.6, def: 1.8, spd: 0.5, mag: 0.6, hp: 1.6, weight: 12 },
-  berserker:   { title: ', o Berserker',  atk: 1.8, def: 0.5, spd: 1.0, mag: 0.5, hp: 0.8, weight: 7  },
-  mage:        { title: ', o Arcano',     atk: 0.5, def: 0.7, spd: 0.8, mag: 1.8, hp: 0.9, weight: 12 },
-  speedster:   { title: ', o Veloz',      atk: 0.9, def: 0.6, spd: 1.8, mag: 0.7, hp: 0.7, weight: 12 },
-  glasscannon: { title: ', o Devastador', atk: 1.7, def: 0.3, spd: 1.2, mag: 1.0, hp: 0.5, weight: 7  },
+  balanced:    { title: '',               atk: 1.0, def: 1.0, spd: 1.0, mag: 1.0, hp: 1.0, weight: 80 },
+  tank:        { title: ', o Tanque',     atk: 0.6, def: 1.8, spd: 0.5, mag: 0.6, hp: 1.6, weight: 5 },
+  berserker:   { title: ', o Berserker',  atk: 1.8, def: 0.5, spd: 1.0, mag: 0.5, hp: 0.8, weight: 3 },
+  mage:        { title: ', o Arcano',     atk: 0.5, def: 0.7, spd: 0.8, mag: 1.8, hp: 0.9, weight: 4 },
+  speedster:   { title: ', o Veloz',      atk: 0.9, def: 0.6, spd: 1.8, mag: 0.7, hp: 0.7, weight: 5 },
+  glasscannon: { title: ', o Devastador', atk: 1.7, def: 0.3, spd: 1.2, mag: 1.0, hp: 0.5, weight: 3 },
 };
 
 // Soma dos pesos (pré-calculada para a seleção ponderada)
@@ -876,6 +876,9 @@ export function generateTournamentOpponents(
   const result: { name: string; element: ElementKey; form: 0 | 1 | 2; tier: MonsterTier; level: number; statPoints: number; archetype?: OpponentArchetype }[] = [];
   const elements: ElementKey[] = ['ignis', 'terra', 'aqua', 'ventus', 'umbra', 'lux'];
   const usedNames = new Set<string>();
+  // Especialistas (com adjetivo) nunca passam de 1/4 da chave.
+  const maxSpecialists = Math.floor(count / 4);
+  let specialists = 0;
   // v0.38: Torneios especiais (Ascensão/Champion) podem ter oponentes com forma exclusiva (form 2)
   const allowExclusiveForm = type === 'ascension' || type === 'champion';
   // ===== v0.44.7: MATCHMAKING JUSTO — oponentes escalam pelo MONSTRO DO JOGADOR =====
@@ -903,27 +906,22 @@ export function generateTournamentOpponents(
   const baseLevel = Number.isFinite((playerMonster as any).level) && (playerMonster as any).level > 0
     ? (playerMonster as any).level as number
     : 10;
-  // Banda de dificuldade [mín, máx] × pontos do jogador, por tipo de torneio.
-  const diffBands: Record<string, [number, number]> = {
-    regional: [0.75, 1.00],   // iniciante: oponentes ≤ jogador
-    grand: [0.90, 1.20],
-    ascension: [0.95, 1.25],
-    champion: [1.00, 1.30],   // só veteranos — desafio acima da média
-  };
-  const band: [number, number] = type.startsWith('festival_')
-    ? [0.85, 1.10]
-    : (diffBands[type] || [0.85, 1.15]);
-  // Teto de categoria: Regional ≤ Prata (300), Grand ≤ Ouro (400),
-  //   Ascensão ≤ Platina (599), Campeões/Festival top ≤ Diamante (700).
-  const capPoints = MONSTER_TIERS[effMaxTierIdx].maxPoints;
-  // Piso relativo: nem toda a chave pode virar pushover (mínimo 55% do jogador, ou 40 pts).
-  const floorPoints = Math.max(40, Math.round(playerPoints * 0.55));
+  // Categoria do confronto: a do jogador, limitada pela do torneio. Os oponentes
+  // ficam perto da BASE dela; torneios maiores sobem um pouco mais na faixa.
+  let playerTierIdx = MONSTER_TIERS.findIndex((t) => playerPoints <= t.maxPoints);
+  if (playerTierIdx < 0) playerTierIdx = 4;
+  const category = Math.min(playerTierIdx, effMaxTierIdx);
+  const low = MONSTER_TIERS[category].minPoints;
+  const high = Math.min(MONSTER_TIERS[category].maxPoints, COLISEUM_MAX_POINTS);
+  const spreadByType: Record<string, number> = { regional: 0.25, grand: 0.35, ascension: 0.4, champion: 0.5 };
+  const spread = spreadByType[type] ?? 0.3;
   for (let i = 0; i < count; i++) {
     let name: string;
     do { name = rancherNames[Math.floor(rng() * rancherNames.length)]; } while (usedNames.has(name));
     usedNames.add(name);
     // v0.38.3: Arquétipo ponderado — balanced (sem título) é o mais comum; extremos são raros
-    const archetype = pickWeightedArchetype(rng);
+    let archetype = pickWeightedArchetype(rng);
+    if (archetype !== 'balanced' && ++specialists > maxSpecialists) archetype = 'balanced';
     const archDef = ARCHETYPE_DEFS[archetype];
     name = name + archDef.title;
     const element = elements[Math.floor(rng() * elements.length)];
@@ -935,15 +933,11 @@ export function generateTournamentOpponents(
       : (formRoll > 0.98 ? 2 : formRoll > 0.70 ? 1 : 0); // 2% form 2, 28% form 1, 70% form 0
     // ===== v0.44.7: orçamento-alvo relativo ao jogador =====
     const formScale = form === 2 ? 1.4 : form === 1 ? 1.1 : 1.0; // mesmo fator de buildColiseumEnemy
-    const factor = band[0] + rng() * (band[1] - band[0]);
-    // E2E fix: o CAP DA CATEGORIA é aplicado POR ÚLTIMO (fora de tudo) — um
-    //   jogador muito acima da categoria (ex.: Diamante num Regional) NÃO puxa
-    //   os oponentes para cima do cap; ele DOMINA o torneio, como no design
-    //   v0.39. O piso relativo (55% do jogador) só protege o jogador FRACO.
-    const targetBudget = Math.min(
-      capPoints,
-      Math.max(floorPoints, Math.round(playerPoints * factor)),
-    );
+    const roll = rng();
+    // Bronze começa em 0 pontos, então ali a base é relativa ao monstro inscrito.
+    const targetBudget = category === 0
+      ? Math.max(45, Math.round(Math.min(playerPoints, high) * (0.65 + 0.25 * roll)))
+      : Math.round(low + (high - low) * spread * roll * roll);
     // buildColiseumEnemy multiplica statPoints pelo formScale — dividimos aqui
     // para o orçamento EFETIVO (statPoints × formScale) voltar ao alvo.
     const statPoints = Math.max(1, Math.round(targetBudget / formScale));
@@ -969,6 +963,9 @@ export function generateTournamentOpponents(
 //   Agora o orçamento é distribuído diretamente, sem scale extra, mantendo o total fiel.
 // v0.44.7: hpPct opcional — fração do HP máximo com que o oponente entra na disputa
 //   de 3º lugar (HP remanescente das quartas; bronze segue a mesma regra do jogador).
+// Vida por ponto de HP do orçamento (10 deixava as lutas longas demais).
+const HP_PER_POINT = 6;
+
 export function buildColiseumEnemy(opp: {
   name: string;
   element: ElementKey;
@@ -995,7 +992,7 @@ export function buildColiseumEnemy(opp: {
   let spd = Math.max(1, Math.round(budget * (arch.spd / totalWeight) * v()));
   let mag = Math.max(1, Math.round(budget * (arch.mag / totalWeight) * v()));
   const hpBudget = budget * (arch.hp / totalWeight);
-  let maxHp = Math.max(20, Math.round(hpBudget * 10 * v()));
+  let maxHp = Math.max(20, Math.round(hpBudget * HP_PER_POINT * v()));
   // Teto absoluto: forma e variância nunca levam o inimigo acima de 700 pts.
   const total = atk + def + spd + mag + Math.floor(maxHp / 10);
   if (total > COLISEUM_MAX_POINTS) {
@@ -1003,8 +1000,7 @@ export function buildColiseumEnemy(opp: {
     [atk, def, spd, mag] = [atk, def, spd, mag].map((n) => Math.max(1, Math.floor(n * k)));
     maxHp = Math.max(20, Math.floor(maxHp * k));
   }
-  // v0.44.7: disputa de bronze — oponente entra com o HP remanescente (hpPct),
-  //   não com HP cheio. Fora da bronze (hpPct undefined) entra cheio como antes.
+  // O oponente entra com a vida que sobrou das lutas anteriores (hpPct).
   const startHp = Math.max(1, Math.round(maxHp * (opp.hpPct != null ? Math.max(0.15, Math.min(1, opp.hpPct)) : 1)));
   return {
     name: opp.name,

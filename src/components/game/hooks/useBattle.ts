@@ -787,11 +787,8 @@ export function useBattle(params: UseBattleParams) {
       const oppTier = nextMatch.participantA === playerIdx ? nextMatch.tierB : nextMatch.tierA;
       // Busca o oponente pelo nome no array opponents (fallback: gera stats aproximados)
       const oppData = opponents.find((o: any) => o.name === oppName);
-      // v0.44.7: na disputa de 3º lugar, o oponente entra com o HP remanescente
-      //   da rodada anterior (hpPct do participante) — mesma regra do jogador.
-      const oppHpPct = nextMatch.round === _bronzeRound
-        ? (col.activeTournament.participants || []).find((p: any) => p.name === oppName)?.hpPct
-        : undefined;
+      // O oponente entra com a vida que sobrou das lutas anteriores.
+      const oppHpPct = (col.activeTournament.participants || []).find((p: any) => p.name === oppName)?.hpPct;
       const enemy = buildColiseumEnemy({
         name: oppName || 'Oponente',
         element: oppElement || 'ignis',
@@ -1687,12 +1684,11 @@ export function useBattle(params: UseBattleParams) {
           // 1. Não há RAID deste elemento em andamento (ou está expirado)
           // 2. Não há NENHUM RAID ativo (não-expirado) de qualquer elemento (1 por semana)
           // 3. Esta rota não foi completada antes (evita refazer)
-          const hasActiveRaid = Object.values(raidProgress).some((rp: any) =>
-            rp != null && (gs.day - rp.openedDay) <= 14
-          );
+          const openedThisWeek = (gs.raidOpenedDay ?? -1) > 0 && getWeekNumber(gs.raidOpenedDay as number) === currentWeek;
+          const stillOpen = !!existingRaid && currentWeek <= existingRaid.expiresWeek;
           const wasAlreadyCompleted = completedList.length > 1
             && completedList.slice(0, -1).includes(b.currentRouteId);
-          if (!existingRaid && !hasActiveRaid && !wasAlreadyCompleted) {
+          if (!stillOpen && !openedThisWeek && !wasAlreadyCompleted) {
             raidProgress[raidRouteId] = {
               defeatedEnemies: 0,
               weekOpened: currentWeek,
@@ -1702,6 +1698,10 @@ export function useBattle(params: UseBattleParams) {
             gs.raidProgress = raidProgress;
             gs.raidOpenedDay = gs.day;
             addToast(`⚡ RAID Tier 2 (${routeElem?.toUpperCase()}) desbloqueada!`, 'gold');
+          } else if (stillOpen) {
+            addToast('A RAID deste elemento já está aberta no mapa.', 'info');
+          } else if (openedThisWeek) {
+            addToast('Só abre uma RAID por semana.', 'info');
           }
         }
         addToast(`Rota ${routeName} conquistada! +${formatGold(routeReward)} ouro!`, 'gold');
@@ -3518,6 +3518,11 @@ export function useBattle(params: UseBattleParams) {
       // (TournamentLiveModal) — não o modal de resultado. O placar permite continuar
       // lutando, ver o bracket, ou usar itens. NÃO volta ao rancho.
       if (b.isColiseum) {
+        // Vencer uma luta do torneio devolve metade da vida perdida.
+        if (b.won) {
+          const cap = getCurableHpMax(m, gs.day);
+          m.hp = Math.min(cap, m.hp + Math.floor(Math.max(0, cap - m.hp) * 0.5));
+        }
         showScreen('coliseum');
         if (setTournamentResultModal) setTournamentResultModal(true);
         rerender();
