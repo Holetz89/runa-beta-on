@@ -2,6 +2,7 @@
 // Arquitetura do jogo: estado mutável em useRef + forceUpdate() para re-renders.
 // É um padrão deliberado para jogos canvas com muitas mutações diretas.
 
+import { maxEnergy, applyOverload, expireOverload } from './loot';
 import { useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import type { Monster, BattleState, SaveSlotData, ToastMsg, ToastType, Enemy, ElementKey } from './types';
 import { SAVE_VERSION, GAME_VERSION, STAT_LABELS, formatGold, FOODS, EL } from './data';
@@ -2146,7 +2147,7 @@ export default function RunaRancher() {
         const m = gs.monster;
         const eff = item.effect;
         if (eff.hp) { m.hp = Math.min(m.maxHp, m.hp + eff.hp); }
-        if (eff.energy) { m.energy = Math.min(100, m.energy + eff.energy); }
+        if (eff.energy) { m.energy = Math.min(maxEnergy(m), m.energy + eff.energy); }
         if (eff.happiness) { m.happiness = Math.min(100, m.happiness + eff.happiness); }
         if (eff.hunger) { m.hunger = Math.min(100, m.hunger + eff.hunger); }
         if (eff.statBonus) {
@@ -2263,9 +2264,13 @@ export default function RunaRancher() {
         case 'heal_energy':
           if (eff.amount) {
             const before = m.energy;
-            m.energy = Math.min(100, m.energy + eff.amount);
+            m.energy = Math.min(maxEnergy(m), m.energy + eff.amount);
             msg += ` +${m.energy - before} energia`;
           }
+          break;
+        case 'boost_max_energy':
+          applyOverload(m, gs.day);
+          msg += ` energia máxima ${maxEnergy(m)} por 7 dias`;
           break;
         case 'heal_happiness':
           if (eff.amount) { m.happiness = Math.min(100, m.happiness + eff.amount); msg += ` +${eff.amount} felicidade`; }
@@ -3706,6 +3711,7 @@ EXPORT CSV (sempre disponivel — não modifica estado):
   }, [screen, gs.day]);
 
   // ===== Derivados de UI =====
+  if (m && expireOverload(m, gs.day)) setTimeout(() => addToast('O efeito do Biofruto de Sobrecarga acabou.', 'info'), 0);
   const isLevelMaxed = m ? m.level >= m.maxLevel : false;
 
   return (

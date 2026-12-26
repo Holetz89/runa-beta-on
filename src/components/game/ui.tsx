@@ -1,6 +1,8 @@
 'use client';
 
-import { useEffect, useRef, useState, useCallback } from 'react';
+import { createPortal } from 'react-dom';
+import { SFX } from './sound';
+import { useEffect, useRef, useState, useCallback, type CSSProperties, type ReactNode } from 'react';
 import type { Monster, BattleState, SaveSlotData, ToastMsg, BattleHistoryEntry, ElementKey } from './types';
 import { EL, STAT_LABELS, formatGold } from './data';
 import { drawMonster, getAllFormKeys, mFD } from './monsterDraw';
@@ -1405,6 +1407,32 @@ function ConfirmModal({
 }
 
 // ===== Componente: Shop Modal =====
+// Card da loja: tocar fora do botão traz o item para a frente com a descrição inteira.
+function ShopCard({ className, style, children }: { className: string; style: CSSProperties; children: ReactNode }) {
+  const [root, setRoot] = useState<Element | null>(null);
+  return (
+    <div
+      className={className}
+      style={style}
+      onClick={(e) => {
+        if ((e.target as HTMLElement).closest('button')) return;
+        SFX.click();
+        setRoot(e.currentTarget.closest('.rr-root') || document.body);
+      }}
+    >
+      {children}
+      {root && createPortal(
+        <div className="rr-shop-focus-backdrop" onClick={(e) => { e.stopPropagation(); setRoot(null); }}>
+          <div className="rr-card anim-slide rr-shop-focus" style={{ borderColor: style.borderColor }} onClick={(e) => e.stopPropagation()}>
+            {children}
+          </div>
+        </div>,
+        root,
+      )}
+    </div>
+  );
+}
+
 function ShopModal({
   gold,
   onBuy,
@@ -1551,7 +1579,7 @@ function ShopModal({
                 else if (!canAfford) reason = 'Ouro insuficiente';
                 else if (reachedDailyLimit) reason = `Limite ${maxPerDay}/dia`;
                 return (
-                  <div
+                  <ShopCard
                     key={item.id}
                     className={`rr-shop-card ${!canBuy ? 'rr-shop-card-disabled' : ''}`}
                     style={{
@@ -1627,7 +1655,7 @@ function ShopModal({
                         )}
                       </button>
                     </div>
-                  </div>
+                  </ShopCard>
                 );
               })}
             </div>
@@ -1718,7 +1746,7 @@ function ShopModal({
             // Custo dinâmico do Cristal de EXP já incluído em dynCost acima.
             const displayCost = effectiveCost;
             return (
-              <div key={item.id} className={`rr-shop-card ${!canBuy ? 'rr-shop-card-disabled' : ''}`} style={{ opacity: canBuy ? 1 : 0.6, filter: canBuy ? 'none' : 'grayscale(0.7)', position: 'relative', display: 'flex', flexDirection: 'column' }}>
+              <ShopCard key={item.id} className={`rr-shop-card ${!canBuy ? 'rr-shop-card-disabled' : ''}`} style={{ opacity: canBuy ? 1 : 0.6, filter: canBuy ? 'none' : 'grayscale(0.7)', position: 'relative', display: 'flex', flexDirection: 'column' }}>
                 {/* Badge "S" semanal no canto superior esquerdo */}
                 {isWeekly && (
                   <span
@@ -1843,7 +1871,7 @@ function ShopModal({
                     )}
                   </button>
                 </div>
-              </div>
+              </ShopCard>
             );
           })}
         </div>

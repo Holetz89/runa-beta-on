@@ -3,6 +3,7 @@
    no parent (RunaRancher.tsx); leitura de refs durante o render é intencional
    (ranchCanvasRef + gsRef.current para canvas/monster + miniPanel state). */
 
+import { maxEnergy } from '../loot';
 import { useState } from 'react';
 import { shareMonsterCard } from '../runas/monsterCard';
 import type { GS } from '../ui';
@@ -643,7 +644,7 @@ export default function RanchScreen({
                         { label: 'HP', val: m.hp, max: m.maxHp, color: '#27ae60', color2: '#2ecc71', id: 'ranch-hp', tip: 'HP — Pontos de vida. Chega a 0 = morte em combate.' },
                         { label: 'Fome', val: m.hunger, max: 100, color: '#e67e22', color2: '#f39c12', id: 'ranch-hunger', tip: 'Fome — se chegar a 0, o monstro perde HP a cada dia.' },
                         { label: 'Felicidade', val: m.happiness, max: 100, color: '#e74c3c', color2: '#ff6b6b', id: 'ranch-happy', tip: 'Felicidade — monstros infelizes se recusam a treinar.' },
-                        { label: 'Energia', val: m.energy, max: 100, color: '#3498db', color2: '#5dade2', id: 'ranch-energy', tip: 'Energia — necessária para ações no rancho e batalha.' },
+                        { label: 'Energia', val: m.energy, max: maxEnergy(m), color: '#3498db', color2: '#5dade2', id: 'ranch-energy', tip: 'Energia — necessária para ações no rancho e batalha.' },
                       ];
                       return barData.map((b) => {
                         const pct = Math.max(0, Math.min(100, (b.val / b.max) * 100));

@@ -115,6 +115,9 @@ export interface Monster extends MonsterStats {
   // Tônicos duram 1 semana (7 dias): tempBuffExpires = dia em que expiram.
   tempBuffs?: TempBuffs;
   tempBuffExpires?: number;
+  // Biofruto de Sobrecarga: teto de energia ampliado até o dia overloadExpires.
+  maxEnergy?: number;
+  overloadExpires?: number;
   // FIX 0809-63: elixirPerMonster agora vive DENTRO do monstro (não em GS).
   // Persiste ao congelar/descongelar — o contador acompanha o monstro.
   // Anti-abuso: não pode resetar congelando e descongelando.
@@ -604,7 +607,7 @@ export interface ItemEffect {
   kind: 'heal_hp' | 'heal_hp_pct' | 'heal_energy' | 'heal_happiness' | 'heal_hunger'
     | 'cure_debuff' | 'cure_all_debuffs' | 'damage_enemy' | 'damage_enemy_pct'
     | 'buff_atk' | 'buff_def' | 'buff_spd' | 'buff_mag' | 'buff_shield'
-    | 'grant_exp' | 'grant_gold';
+    | 'grant_exp' | 'grant_gold' | 'boost_max_energy';
   amount?: number;          // valor base (HP, energia, dano, etc.)
   debuffType?: string;      // para cure_debuff: 'burn' | 'stun' | 'petrify' | 'blind' | 'defReduced' | 'atkReduced' | 'slow' | 'skipNextTurn'
   buffTurns?: number;       // turnos de duração do buff (batalha)

@@ -15,6 +15,7 @@
 // armadilhas ocultas (tipo NUNCA revelado), pedestal, repovoamento, colapso
 // pós-boss e saída pela entrada.
 
+import { maxEnergy, applyOverload, rollSearchLoot } from '../loot';
 import { useRef, useEffect, useState, useCallback } from 'react';
 import type { DungeonState, DungeonRoom } from '../types';
 import {
@@ -382,6 +383,11 @@ export default function DungeonScreen({
         gs.gold += result.gold;
         msg += `Encontrou ${formatGold(result.gold)} ouro. `;
       }
+      if (rng() < 0.35) {
+        const extraId = rollSearchLoot(rng);
+        addItemToInventory(gs.inventory, extraId);
+        msg += `Encontrou: ${getItemDef(extraId)?.name}. `;
+      }
       if (result.itemId) {
         for (let i = 0; i < (result.itemCount || 1); i++) {
           addItemToInventory(gs.inventory, result.itemId);
@@ -615,7 +621,9 @@ export default function DungeonScreen({
             if (!def || !def.effect) return;
             // Uso simplificado de consumível na masmorra
             if (def.effect.kind === 'heal_hp') gs.monster.hp = Math.min(gs.monster.maxHp, gs.monster.hp + (def.effect.amount || 0));
-            if (def.effect.kind === 'heal_energy') gs.monster.energy = Math.min(100, gs.monster.energy + (def.effect.amount || 0));
+            if (def.effect.kind === 'heal_energy') gs.monster.energy = Math.min(maxEnergy(gs.monster), gs.monster.energy + (def.effect.amount || 0));
+            if (def.effect.kind === 'boost_max_energy') applyOverload(gs.monster, gs.day);
+            if (def.effect.kind === 'grant_exp') { addToast('Use a essência no rancho.', 'info'); return; }
             gs.inventory.stackable[itemId] = Math.max(0, (gs.inventory.stackable[itemId] || 0) - 1);
             addToast(`Usou: ${def.name}`, 'success');
             onMutate();

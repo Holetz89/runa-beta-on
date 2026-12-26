@@ -279,6 +279,8 @@ const FUSION_CATALYST_IDS = [
 ];
 
 function rollTreasure(rng: () => number, dungeonLevel: number): { gold?: number; itemId?: string; itemCount?: number } {
+  // Tesouro raro: Biofruto de Sobrecarga (4%).
+  if (rng() < 0.04) return { itemId: 'biofruit_overload', itemCount: 1 };
   const roll = rng();
   if (roll < 0.40) {
     // Ouro puro — escala com nível da masmorra.

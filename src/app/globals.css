@@ -1329,3 +1329,9 @@ body.rr-vignette-red::after { animation: rr-heartbeat 1.8s ease-in-out infinite;
     box-shadow: 0 0 25px rgba(72, 209, 199, 0.5), inset 0 0 15px rgba(72, 209, 199, 0.2);
   }
 }
+
+/* Loja: item em foco */
+.rr-shop-focus-backdrop { position:fixed; inset:0; z-index:200; background:rgba(0,0,0,.75); display:flex; align-items:center; justify-content:center; padding:16px; }
+.rr-shop-focus { position:relative; width:100%; max-width:340px; max-height:85vh; overflow-y:auto; display:flex; flex-direction:column; text-align:center; padding:20px; border-width:2px; }
+.rr-shop-focus p { height:auto !important; min-height:0 !important; overflow:visible !important; display:block !important; -webkit-line-clamp:unset !important; white-space:normal !important; font-size:14px !important; line-height:1.5 !important; margin-top:8px; }
+.rr-shop-focus button { min-height:40px; }

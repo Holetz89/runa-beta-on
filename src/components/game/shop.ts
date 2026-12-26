@@ -1,6 +1,7 @@
 // Sistema de Loja do Runa Rancher
 // Itens consumíveis e permanentes que dão bônus
 
+import { maxEnergy } from './loot';
 import type { TempBuffs } from './types';
 
 export type ItemType = 'consumable' | 'permanent';
@@ -239,6 +240,7 @@ export function applyItemEffect(m: {
   maxDefense?: number;
   maxSpeed?: number;
   maxMagic?: number;
+  maxEnergy?: number;
 }, item: ShopItem): { hp?: number; energy?: number; happiness?: number; leveledUp?: boolean } {
   const result: { hp?: number; energy?: number; happiness?: number; leveledUp?: boolean } = {};
   if (item.effect.hp) {
@@ -248,7 +250,7 @@ export function applyItemEffect(m: {
   }
   if (item.effect.energy) {
     const before = m.energy;
-    m.energy = Math.min(100, m.energy + item.effect.energy);
+    m.energy = Math.min(maxEnergy(m), m.energy + item.effect.energy);
     result.energy = m.energy - before;
   }
   if (item.effect.happiness) {

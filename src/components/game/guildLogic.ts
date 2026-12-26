@@ -121,7 +121,8 @@ export function trackGuildKill(gs: any, type: GuildMissionType, count: number = 
   const g = getGuild(gs);
   if (!g.activeMission) return false;
   cleanupActiveMission(g, currentDay);
-  if (g.activeMission.claimed) return false;
+  // a limpeza pode encerrar a missão (expirada ou já resgatada)
+  if (!g.activeMission || g.activeMission.claimed) return false;
   if (g.activeMission.type !== type) return false;
   if (g.activeMission.completed) return false;
 

@@ -9,6 +9,7 @@
 // Mantém o padrão vanilla do jogo: lê/muta gsRef.current diretamente e
 // chama `rerender()` para disparar re-renders.
 
+import { maxEnergy, rollAncientEssence, rollExtractRecipe } from '../loot';
 import { useCallback } from 'react';
 import type { Enemy, Monster, ToastType, BattleState } from '../types';
 import type { LevelUpResult } from '../gameLogic';
@@ -1145,7 +1146,7 @@ export function useBattle(params: UseBattleParams) {
       if (!m || !b || !battleEventState) return;
       if (accepted) {
         const eff = battleEventState.acceptEffect as any;
-        if (eff.energy) { m.energy = Math.min(100, m.energy + eff.energy); }
+        if (eff.energy) { m.energy = Math.min(maxEnergy(m), m.energy + eff.energy); }
         if (eff.gold) { gs.gold = Math.max(0, gs.gold + eff.gold); }
         if (eff.hp) {
           // respeita cap curável (não cura acima do teto) — dano (hp<0) não é limitado
@@ -1177,8 +1178,11 @@ export function useBattle(params: UseBattleParams) {
             setCombatResultModal({ title: 'Armadilha!', message: `O baú explodiu! -${goldLoss} ouro, -${hpLoss} HP`, icon: 'fa-bomb', color: '#e74c3c' });
           } else {
             gs.gold += 100;
+            const extraId = Math.random() < 0.5 ? rollAncientEssence() : 'biofruit_charge';
+            if (!gs.inventory) gs.inventory = { stackable: {}, equipments: [], learnedRecipes: [] };
+            gs.inventory.stackable[extraId] = (gs.inventory.stackable[extraId] || 0) + 1;
             SFX.achievement();
-            setCombatResultModal({ title: 'Tesouro!', message: 'O baú continha 100 ouros!', icon: 'fa-coins', color: '#ffd700' });
+            setCombatResultModal({ title: 'Tesouro!', message: `O baú continha 100 ouros e 1x ${getItemDef(extraId)?.name}!`, icon: 'fa-coins', color: '#ffd700' });
           }
         }
         if (eff.randomOutcome === 'trap') {
@@ -1375,6 +1379,17 @@ export function useBattle(params: UseBattleParams) {
             addToast(`Boss dropou: ${def?.name ?? 'Catalisador'}!`, 'gold');
           }
         }
+        if (gs.inventory) {
+          if (Math.random() < 0.5) {
+            const essId = rollAncientEssence();
+            gs.inventory.stackable[essId] = (gs.inventory.stackable[essId] || 0) + 1;
+            addBattleLog(`+1 ${getItemDef(essId)?.name}!`, '#c77dff');
+          }
+          if (rollExtractRecipe(gs.inventory.learnedRecipes, 0.2)) {
+            addBattleLog('Receita aprendida: Extrato de Biofruto da Carga!', '#38d9a9');
+            addToast('Receita aprendida: Extrato de Biofruto!', 'gold');
+          }
+        }
         addToast('Boss da masmorra derrotado!', 'gold');
         SFX.victory();
       }
@@ -1471,6 +1486,18 @@ export function useBattle(params: UseBattleParams) {
       if (matDef) {
         addBattleLog(`+${matQty}x ${matDef.name}!`, matDef.color);
         addToast(`+${matQty}x ${matDef.name}`, 'gold');
+      }
+    }
+    if (isBossWin) {
+      if (Math.random() < 0.35) {
+        const essId = rollAncientEssence();
+        gs.inventory.stackable[essId] = (gs.inventory.stackable[essId] || 0) + 1;
+        addBattleLog(`+1 ${getItemDef(essId)?.name}!`, '#c77dff');
+        addToast(`Item encontrado: ${getItemDef(essId)?.name}!`, 'gold');
+      }
+      if (rollExtractRecipe(gs.inventory.learnedRecipes, 0.15)) {
+        addBattleLog('Receita aprendida: Extrato de Biofruto da Carga!', '#38d9a9');
+        addToast('Receita aprendida: Extrato de Biofruto!', 'gold');
       }
     }
     // --- Item drop ---
@@ -3638,7 +3665,7 @@ export function useBattle(params: UseBattleParams) {
         case 'heal_energy':
           if (eff.amount) {
             const before = b.player.energy;
-            b.player.energy = Math.min(100, b.player.energy + eff.amount);
+            b.player.energy = Math.min(maxEnergy(m), b.player.energy + eff.amount);
             m.energy = b.player.energy;
             logMsg += ` +${b.player.energy - before} energia`;
           }

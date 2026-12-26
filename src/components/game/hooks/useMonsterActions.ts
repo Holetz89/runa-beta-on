@@ -13,6 +13,7 @@
 // indentação, mesmos comentários, mesmos quirks) para garantir que o
 // comportamento não mude. Os deps arrays de cada useCallback também são preservados.
 
+import { maxEnergy } from '../loot';
 import { useCallback } from 'react';
 import type { Monster, ToastType } from '../types';
 import type { GS } from '../ui';
@@ -307,7 +308,7 @@ export function useMonsterActions(params: UseMonsterActionsParams) {
     }
     m.hunger = Math.max(0, m.hunger - 10);
     m.happiness = Math.max(0, m.happiness - 3);
-    m.energy = Math.min(100, m.energy + 15);
+    m.energy = Math.min(maxEnergy(m), m.energy + 15);
     // descansar recupera felicidade extra
     if (isResting) {
       m.happiness = Math.min(100, m.happiness + 8);
@@ -359,7 +360,7 @@ export function useMonsterActions(params: UseMonsterActionsParams) {
     if (event.type !== 'wild_visit') {
       gs.gold = Math.max(0, gs.gold + effects.goldDelta);
       m.hp = Math.max(0, Math.min(getCurableHpMax(m, gs.day), m.hp + (effects.hpDelta > 100 ? m.maxHp - m.hp : effects.hpDelta)));
-      m.energy = Math.max(0, Math.min(100, m.energy + effects.energyDelta));
+      m.energy = Math.max(0, Math.min(maxEnergy(m), m.energy + effects.energyDelta));
       m.happiness = Math.max(0, Math.min(100, m.happiness + effects.happinessDelta));
       m.hunger = Math.max(0, Math.min(100, m.hunger + effects.hungerDelta));
       m.exp += Math.max(0, effects.expDelta);
@@ -479,7 +480,7 @@ export function useMonsterActions(params: UseMonsterActionsParams) {
         // ===== Suplemento: restaura +10 energia (item especial sem stat) =====
         if (f.name === 'Suplemento') {
           const before = m.energy;
-          m.energy = Math.min(100, m.energy + SUPPLEMENT_ENERGY);
+          m.energy = Math.min(maxEnergy(m), m.energy + SUPPLEMENT_ENERGY);
           const gained = m.energy - before;
           if (gained > 0) floatStat('ranch-energy', gained, '#5dade2');
         }
@@ -673,7 +674,7 @@ export function useMonsterActions(params: UseMonsterActionsParams) {
         return;
       }
       // descanso restaura mais energia e HP (+10 extra se chuva)
-      m.energy = Math.min(100, m.energy + 20 + rainEnergyBonus);
+      m.energy = Math.min(maxEnergy(m), m.energy + 20 + rainEnergyBonus);
       if (m.hunger > 0) m.hp = Math.min(getCurableHpMax(m, gs.day), m.hp + Math.floor(m.maxHp * 0.10));
       SFX.defend();
       // checa mudança de semana
