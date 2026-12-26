@@ -20,6 +20,7 @@ import { SFX, stopHeartbeatLoop } from '../sound';
 // v0.44.8: quadro da masmorra ativa na área de rotas do mapa — leitura (read-only)
 // das defs da masmorra (nome/ícone/cor/desc e status do boss).
 import { getDungeonTypeDef, isBossDefeated } from '../dungeonLogic';
+import { getStrengths, getWeaknesses } from '../elementTypes';
 
 // ===== Tipos locais =====
 
@@ -1824,6 +1825,57 @@ function insetCoastlineByNormal(
   return inset;
 }
 
+// ===== Destaque de bioma (nada fixo no mapa: só quando o jogador pede) =====
+let highlightedBiome: string | null = null;
+export function setHighlightedBiome(id: string | null): void { highlightedBiome = id; }
+
+/** Biomas visíveis na ilha, nas coordenadas do canvas. */
+function getMapBiomes(w: number, h: number, ranchSeed: number): { b: CombatBiome; x: number; y: number }[] {
+  const baseR = Math.min(w, h) * ISLAND_BASE_R_FRAC;
+  return COMBAT_BIOMES.map((b) => {
+    const pos = getBiomePosition(b.id, ranchSeed);
+    return { b, x: w / 2 + (pos.mapX - 0.5) * 2 * baseR, y: h / 2 + (pos.mapY - 0.5) * 2 * baseR };
+  }).filter((e) => Math.hypot(e.x - w / 2, e.y - h / 2) <= baseR * 0.92);
+}
+
+/** Território = tudo o que está mais perto deste bioma do que dos outros. */
+function biomeCell(id: string, w: number, h: number, ranchSeed: number): [number, number][] {
+  const all = getMapBiomes(w, h, ranchSeed);
+  const me = all.find((e) => e.b.id === id);
+  if (!me) return [];
+  let poly: [number, number][] = [[-w, -h], [2 * w, -h], [2 * w, 2 * h], [-w, 2 * h]];
+  for (const o of all) {
+    if (o === me) continue;
+    // lado > 0: mais perto do outro bioma que do escolhido
+    const side = ([x, y]: [number, number]) => (x - (me.x + o.x) / 2) * (o.x - me.x) + (y - (me.y + o.y) / 2) * (o.y - me.y);
+    const next: [number, number][] = [];
+    poly.forEach((a, i) => {
+      const b = poly[(i + 1) % poly.length];
+      const sa = side(a), sb = side(b);
+      if (sa <= 0) next.push(a);
+      if ((sa < 0 && sb > 0) || (sa > 0 && sb < 0)) {
+        const k = sa / (sa - sb);
+        next.push([a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]);
+      }
+    });
+    poly = next;
+  }
+  return poly;
+}
+
+/** Bioma sob o toque; null no mar. */
+function biomeAt(x: number, y: number, w: number, h: number, ranchSeed: number): string | null {
+  const baseR = Math.min(w, h) * ISLAND_BASE_R_FRAC;
+  if (Math.hypot(x - w / 2, (y - h / 2) / 0.82) > baseR * 1.05) return null;
+  let best: string | null = null;
+  let dist = Infinity;
+  for (const e of getMapBiomes(w, h, ranchSeed)) {
+    const d = Math.hypot(x - e.x, y - e.y);
+    if (d < dist) { dist = d; best = e.b.id; }
+  }
+  return best;
+}
+
 export function drawWorldMap(
   ctx: CanvasRenderingContext2D,
   w: number,
@@ -2166,7 +2218,7 @@ export function drawWorldMap(
   drawCurvedRoad(ctx, ranchX, ranchY, coliseuX, coliseuY, 'perm_ranch_coliseu', terrainObs, t, '#c8a060', roadBase, true);
 
   // ===== 4b. Estradas de ROTA — cada rota conecta ao local seguro mais próximo =====
-  for (const e of routes) {
+  const drawRoute = (e: MapRouteEntry) => {
     const route = e.route;
     let dashColor = '#f0c040';
     if (route.type === 'elemental' && route.element) {
@@ -2201,6 +2253,38 @@ export function drawWorldMap(
       const safe = nearestSafeSpot(e.x, e.y);
       drawCurvedRoad(ctx, e.x, e.y, safe.x, safe.y, route.id, terrainObs, t, dashColor, roadBase);
     }
+  };
+  routes.forEach(drawRoute);
+
+  // Bioma em destaque: escurece o resto e redesenha só os caminhos que levam a ele.
+  const cell = highlightedBiome ? biomeCell(highlightedBiome, w, h, ranchSeed) : [];
+  if (cell.length) {
+    const coast = new Path2D();
+    points.forEach((p, i) => {
+      const prev = points[(i + points.length - 1) % points.length];
+      if (i === 0) coast.moveTo(p.x, p.y);
+      else coast.quadraticCurveTo(prev.x, prev.y, (prev.x + p.x) / 2, (prev.y + p.y) / 2);
+    });
+    coast.closePath();
+    const land = new Path2D();
+    cell.forEach(([x, y], i) => (i ? land.lineTo(x, y) : land.moveTo(x, y)));
+    land.closePath();
+    const sea = new Path2D(); // tudo menos a ilha
+    sea.rect(-w, -h, 3 * w, 3 * h);
+    sea.addPath(coast);
+    const rest = new Path2D(); // tudo menos o território
+    rest.rect(-w, -h, 3 * w, 3 * h);
+    rest.addPath(land);
+    ctx.save();
+    ctx.fillStyle = 'rgba(6,10,16,0.66)';
+    ctx.fill(sea, 'evenodd');
+    ctx.clip(coast);
+    ctx.fill(rest, 'evenodd');
+    ctx.strokeStyle = getMapBiomes(w, h, ranchSeed).find((e) => e.b.id === highlightedBiome)!.b.color;
+    ctx.lineWidth = 4;
+    ctx.stroke(land);
+    ctx.restore();
+    routes.filter((e) => e.biome?.id === highlightedBiome).forEach(drawRoute);
   }
 
   // ===== 5. Hotspots de localização (badges com emblemas) =====
@@ -2373,6 +2457,30 @@ export function drawWorldMap(
   // Task: a borda bege é um elemento UI (CSS), não parte do canvas. Fica fixa durante o drag.
 
   // ===== 9. (REMOVIDO Task 1, feedback #6) Bússola não é mais desenhada. =====
+
+  const tag = highlightedBiome ? getMapBiomes(w, h, ranchSeed).find((e) => e.b.id === highlightedBiome) : null;
+  if (tag) {
+    const text = `${tag.b.emoji} ${tag.b.name}`;
+    ctx.save();
+    ctx.font = 'bold 22px Cinzel, serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const tw = ctx.measureText(text).width + 24;
+    const x = Math.max(tw / 2 + 4, Math.min(w - tw / 2 - 4, tag.x));
+    // Primeira altura que não cobre Rancho, Cidade nem Coliseu.
+    const free = (cy: number) => [locs.rancho, locs.cidade, locs.coliseu].every((l) => Math.abs(l.x * w - x) > tw / 2 + 24 || Math.abs(l.y * h + 8 - cy) > 48);
+    const y = [-34, 38, -72, 76].map((d) => Math.max(22, Math.min(h - 22, tag.y + d))).find(free) ?? Math.max(22, tag.y - 34);
+    ctx.fillStyle = 'rgba(14,10,8,0.9)';
+    ctx.strokeStyle = tag.b.color;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(x - tw / 2, y - 18, tw, 36, 10);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#f4e8d0';
+    ctx.fillText(text, x, y + 1);
+    ctx.restore();
+  }
 }
 
 // ===== Nuvens decorativas nos 4 cantos (estilo mapa antigo) =====
@@ -2583,6 +2691,11 @@ export default function MapScreen({
   // ===== Task: tutorial do mapa (mostrado 1x na primeira vez) =====
   // Modal explica como funciona o mapa + ícones. Jogador espera 5s para validar.
   const [mapTutorialOpen, setMapTutorialOpen] = useState(false);
+  const [biomeId, setBiomeId] = useState<string | null>(null);
+  useEffect(() => {
+    setHighlightedBiome(screen === 'map' ? biomeId : null);
+    return () => setHighlightedBiome(null);
+  }, [screen, biomeId]);
   const [tutorialWait, setTutorialWait] = useState(5);  // contador regressivo de 5s
   useEffect(() => {
     // Abre o tutorial automaticamente quando entra no mapa E ainda não viu.
@@ -2740,6 +2853,17 @@ export default function MapScreen({
     }
   };
 
+  const seedForMap = () => {
+    const g = gsRef.current;
+    return g.monster && typeof g.monster.seed === 'number' ? g.monster.seed : (g.day || 1);
+  };
+  const pickBiome = (id: string | null) => {
+    const next = id === biomeId ? null : id;
+    if (next) SFX.click();
+    setBiomeId(next);
+  };
+  const pickBiomeAt = (x: number, y: number) => pickBiome(biomeAt(x, y, mapCanvasW, mapCanvasH, seedForMap()));
+
   const handleTouchEnd = (e: React.TouchEvent<HTMLCanvasElement>) => {
     // Task: se foi um tap (sem mover), tratar como click no marcador de rota.
     if (!dragMoved.current && e.changedTouches.length === 1) {
@@ -2773,6 +2897,8 @@ export default function MapScreen({
           else if (best.id === 'coliseu') showScreen('coliseum');
           else if (best.id === 'dungeon') showScreen('dungeon');
           else { setSelectedRouteId(best.id); setMapRouteModalOpen(true); }
+        } else {
+          pickBiomeAt(clickX, clickY);
         }
       }
     }
@@ -2821,7 +2947,7 @@ export default function MapScreen({
         bestDist = d;
       }
     }
-    if (!best) return;
+    if (!best) { pickBiomeAt(clickX, clickY); return; }
     SFX.click();
     if (best.id === 'rancho') {
       showScreen('ranch');
@@ -2957,6 +3083,40 @@ export default function MapScreen({
           </div>
         </div>
 
+        {/* Card do bioma em destaque */}
+        {(() => {
+          const b = COMBAT_BIOMES.find((x) => x.id === biomeId);
+          if (!b) return null;
+          const m = gsRef.current.monster;
+          const strong = m ? b.elements.filter((e) => getStrengths(m.element).includes(e)) : [];
+          const weak = m ? b.elements.filter((e) => getWeaknesses(m.element).includes(e)) : [];
+          const count = getAvailableMapRoutes(gsRef.current, mapCanvasW, mapCanvasH).filter((r) => r.biome?.id === b.id).length;
+          const names = (list: ElementKey[]) => list.map((e) => EL[e].name).join(', ');
+          return (
+            <div className="rr-card" style={{ padding: '8px 12px', borderColor: b.color }}>
+              <div className="flex items-center justify-between gap-2">
+                <span className="rr-font-cinzel text-sm font-bold truncate" style={{ color: 'var(--rr-al)' }}>{b.emoji} {b.name}</span>
+                <button className="rr-btn rr-btn-sm shrink-0" style={{ padding: '2px 10px' }} onClick={() => pickBiome(null)} aria-label="Fechar bioma">
+                  <i className="fas fa-xmark"></i>
+                </button>
+              </div>
+              <div className="flex gap-3 flex-wrap text-xs mt-1">
+                {b.elements.map((e) => (
+                  <span key={e} style={{ color: EL[e].color }}><i className={`fas ${EL[e].icon} mr-1`}></i>{EL[e].name}</span>
+                ))}
+                <span style={{ color: 'var(--rr-m)' }}>{count === 0 ? 'Sem rotas aqui agora' : `${count} rota(s) esta semana`}</span>
+              </div>
+              {m && (
+                <div className="text-xs mt-1">
+                  {strong.length > 0 && <div style={{ color: '#2ecc71' }}>▲ {m.name} é forte contra {names(strong)}</div>}
+                  {weak.length > 0 && <div style={{ color: '#ff6b6b' }}>▼ {m.name} é fraco contra {names(weak)}</div>}
+                  {strong.length === 0 && weak.length === 0 && <div style={{ color: 'var(--rr-m)' }}>Sem vantagem ou desvantagem aqui.</div>}
+                </div>
+              )}
+            </div>
+          );
+        })()}
+
         {/* ÁREA DE AÇÃO — botões CIDADE / RANCHO / COLISEU / ROTAS */}
         <div className="rr-map-actions">
           <button
@@ -3061,7 +3221,7 @@ export default function MapScreen({
               <i className="fas fa-compass mr-1"></i>Biomas
             </span>
             <span style={{ color: 'var(--rr-m)', fontSize: 10, whiteSpace: 'nowrap' }}>
-              <i className="fas fa-info-circle mr-1"></i>Clique num marcador brilhante
+              <i className="fas fa-hand-pointer mr-1"></i>Toque para destacar
             </span>
           </div>
           <div style={{
@@ -3070,17 +3230,25 @@ export default function MapScreen({
             gap: '4px 14px',
           }}>
             {COMBAT_BIOMES.map((b) => (
-              <span key={b.id} className="flex items-center gap-1" style={{ color: 'var(--rr-t)' }} title={b.description}>
-                <span style={{
-                  display: 'inline-block',
-                  width: 10, height: 10,
-                  borderRadius: 2,
-                  background: b.color,
-                  border: `1px solid ${b.color2}`,
-                  flexShrink: 0,
-                }}></span>
-                <span style={{ fontSize: 10, lineHeight: 1.2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{b.emoji} {b.name}</span>
-              </span>
+              <button
+                key={b.id}
+                type="button"
+                className="flex items-center gap-1"
+                aria-pressed={biomeId === b.id}
+                title={b.description}
+                style={{
+                  color: 'var(--rr-t)', minWidth: 0, padding: '6px 4px', borderRadius: 6, cursor: 'pointer', textAlign: 'left',
+                  border: `1px solid ${biomeId === b.id ? b.color : 'transparent'}`,
+                  background: biomeId === b.id ? `${b.color}30` : 'transparent',
+                }}
+                onClick={() => {
+                  pickBiome(b.id);
+                  if (biomeId !== b.id) mapCanvasRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }}
+              >
+                <span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 2, background: b.color, border: `1px solid ${b.color2}`, flexShrink: 0 }}></span>
+                <span style={{ fontSize: 11, lineHeight: 1.2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{b.emoji} {b.name}</span>
+              </button>
             ))}
           </div>
         </aside>
