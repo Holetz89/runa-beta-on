@@ -4039,7 +4039,7 @@ EXPORT CSV (sempre disponivel — não modifica estado):
       )}
 
       {/* Gallery modal */}
-      {galleryOpen && <GalleryModal gallery={gs.gallery} formCounts={gs.formCounts} onClose={() => setGalleryOpen(false)} monster={gs.monster} day={gs.day} onPortraitError={() => addToast('Não deu para gerar o retrato.', 'danger')} />}
+      {galleryOpen && <GalleryModal gallery={gs.gallery} formCounts={gs.formCounts} onClose={() => setGalleryOpen(false)} />}
 
       {/* Achievements modal */}
       {achievementsOpen && (

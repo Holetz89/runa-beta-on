@@ -6,6 +6,7 @@ import { drawBattleScenery, drawContactShadow } from './battleScenery';
 
 const W = 1080;
 const H = 1590;
+const SCALE = 0.75; // resolução do arquivo: menos pixels = geração mais rápida
 const PAD = 56; // margem interna da carta
 const ART_Y = 176;
 const ART_H = 680;
@@ -108,9 +109,12 @@ function drawRarityBadge(ctx: Ctx, id: Rarity, right: number, cy: number): void 
 
 function paintCard(m: Monster, day: number): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
-  canvas.width = W;
-  canvas.height = H;
+  canvas.width = W * SCALE;
+  canvas.height = H * SCALE;
   const ctx = canvas.getContext('2d')!;
+  ctx.fillStyle = '#0b0806'; // JPEG não tem transparência nos cantos
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.scale(SCALE, SCALE);
   const el = gE(m);
 
   // Moldura na cor do elemento
@@ -145,9 +149,10 @@ function paintCard(m: Monster, day: number): HTMLCanvasElement {
 
   // Janela da arte, com o cenário do elemento
   const art = document.createElement('canvas');
-  art.width = INNER;
-  art.height = ART_H;
+  art.width = INNER * SCALE;
+  art.height = ART_H * SCALE;
   const a = art.getContext('2d')!;
+  a.scale(SCALE, SCALE);
   drawBattleScenery(a, INNER, ART_H, gET(m), 0);
   a.fillStyle = 'rgba(0,0,0,.45)';
   a.fillRect(0, 0, INNER, ART_H);
@@ -162,7 +167,7 @@ function paintCard(m: Monster, day: number): HTMLCanvasElement {
   ctx.beginPath();
   ctx.roundRect(PAD, ART_Y, INNER, ART_H, 20);
   ctx.clip();
-  ctx.drawImage(art, PAD, ART_Y);
+  ctx.drawImage(art, PAD, ART_Y, INNER, ART_H);
   ctx.restore();
   ctx.beginPath();
   ctx.roundRect(PAD, ART_Y, INNER, ART_H, 20);
@@ -219,9 +224,9 @@ export async function shareMonsterCard(m: Monster, day: number): Promise<void> {
   await Promise.all(
     [`900 48px ${ICON_FONT}`, `700 40px ${SERIF}`, `700 32px ${SANS}`].map((f) => document.fonts.load(f, f.startsWith('900') ? '\uf06d' : 'A').catch(() => [])),
   );
-  const blob = await new Promise<Blob | null>((done) => paintCard(m, day).toBlob(done, 'image/png'));
+  const blob = await new Promise<Blob | null>((done) => paintCard(m, day).toBlob(done, 'image/jpeg', 0.9));
   if (!blob) throw new Error('Não foi possível gerar o retrato');
-  const file = new File([blob], `${m.name}.png`, { type: 'image/png' });
+  const file = new File([blob], `${m.name}.jpg`, { type: 'image/jpeg' });
 
   if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
     await navigator.share({ files: [file] }).catch(() => {}); // fechar a folha de compartilhar não é erro

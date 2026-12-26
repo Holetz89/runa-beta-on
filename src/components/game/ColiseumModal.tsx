@@ -44,6 +44,7 @@ import {
   applyTournamentEnergyDrink,
   generateSpectatorBracket,
 } from './coliseumLogic';
+import { TournamentBracket } from './TournamentBracket';
 import { getItemDef } from './itemsData';
 import { EL } from './data';
 import { SFX } from './sound';
@@ -1538,6 +1539,7 @@ export function TournamentLiveModal({ gsRef, onMutate, onStartNextBattle, onOpen
     .sort((a: any, b: any) => b.round - a.round)[0];
   const playerWon = lastMatch ? lastMatch.winner === bracket.playerParticipantIdx : !playerEliminated;
   const playerPlacement = bracket.playerPlacement;
+  const notStarted = !lastMatch && !playerEliminated;
   const nextMatch = getPlayerNextMatch(gs);
   const isTournamentFinished = bracket.finished;
   const isChampion = playerPlacement === 1;
@@ -1560,12 +1562,18 @@ export function TournamentLiveModal({ gsRef, onMutate, onStartNextBattle, onOpen
     // Se o jogador teve uma colocação (venceu ou foi eliminado com placement > 0),
     // suas recompensas serão adicionadas a pendingRewards em finalizeTournamentAfterSpectating.
     const placement = bracket?.playerPlacement ?? 0;
-    // Finaliza o torneio (distribui recompensas se já não foi feito)
+    const { type, eventDay } = activeTournament;
     finalizeTournamentAfterSpectating(gs);
     onMutate();
-    // v0.42: Avisa o jogador para resgatar os prêmios na administração.
-    // v0.44.7: apenas o PÓDIO tem prêmio — fora do top-3 não há nada para resgatar.
-    if (placement > 0 && placement <= 3) {
+    // Campeão resgata aqui mesmo; 2º e 3º retiram na administração.
+    if (placement === 1) {
+      const idx = (gs.coliseum?.pendingRewards || []).findIndex((r: any) => !r.claimed && r.type === type && r.eventDay === eventDay);
+      if (idx >= 0) {
+        const r = claimPendingReward(gs, idx);
+        addToast(r.message, r.toastType || 'gold');
+        onMutate();
+      }
+    } else if (placement > 0 && placement <= 3) {
       addToast('Passe na administração para receber seus prêmios.', 'gold');
     }
     onClose();
@@ -1581,47 +1589,42 @@ export function TournamentLiveModal({ gsRef, onMutate, onStartNextBattle, onOpen
           maxWidth: 680, width: '95%', maxHeight: '92vh',
           display: 'flex', flexDirection: 'column', overflow: 'hidden',
           background: 'linear-gradient(180deg, rgba(45, 30, 20, 0.96), rgba(30, 20, 14, 0.98))',
-          borderColor: isChampion ? '#daa520' : playerWon ? '#2ecc71' : '#e74c3c',
+          borderColor: isChampion || notStarted ? '#daa520' : playerWon ? '#2ecc71' : '#e74c3c',
           borderWidth: 2,
         }}
         onClick={(e) => e.stopPropagation()}
       >
         {/* ===== Header ===== */}
-        <div
-          className="flex items-center justify-between px-4 py-3"
-          style={{
-            background: isChampion
-              ? 'linear-gradient(90deg, rgba(218,165,32,0.3), rgba(218,165,32,0.05))'
-              : playerWon
-                ? 'linear-gradient(90deg, rgba(46,204,113,0.2), rgba(46,204,113,0.05))'
-                : 'linear-gradient(90deg, rgba(231,76,60,0.2), rgba(231,76,60,0.05))',
-            borderBottom: `2px solid ${isChampion ? '#daa520' : playerWon ? '#2ecc71' : '#e74c3c'}`,
-          }}
-        >
-          <div className="flex items-center gap-3">
-            <i className={`fas ${isChampion ? 'fa-trophy' : playerWon ? 'fa-check-circle' : 'fa-times-circle'} text-2xl`}
-              style={{ color: isChampion ? '#daa520' : playerWon ? '#2ecc71' : '#e74c3c' }}></i>
-            <div>
-              <h3 className="rr-font-cinzel text-lg font-bold" style={{ color: 'var(--rr-al)' }}>
-                {isChampion ? '🏆 CAMPEÃO!' : playerWon ? 'Vitória!' : 'Derrota'}
-              </h3>
-              <div className="text-xs" style={{ color: 'var(--rr-m)' }}>
-                {def.name} · {roundName}
+        {(() => {
+          const color = isChampion || notStarted ? '#daa520' : playerWon ? '#2ecc71' : '#e74c3c';
+          const icon = isChampion ? 'fa-trophy' : notStarted ? 'fa-sitemap' : playerWon ? 'fa-check-circle' : 'fa-times-circle';
+          return (
+            <div className="flex items-center justify-between gap-2 px-4 py-3" style={{ background: `linear-gradient(90deg, ${color}40, ${color}0d)`, borderBottom: `2px solid ${color}` }}>
+              <div className="flex items-center gap-3 min-w-0 flex-1">
+                <i className={`fas ${icon} text-2xl shrink-0`} style={{ color }}></i>
+                <div className="min-w-0">
+                  <h3 className="rr-font-cinzel text-lg font-bold truncate" style={{ color: 'var(--rr-al)' }}>
+                    {isChampion ? '🏆 CAMPEÃO!' : notStarted ? 'Chave sorteada' : playerWon ? 'Vitória!' : 'Derrota'}
+                  </h3>
+                  <div className="text-xs" style={{ color: 'var(--rr-m)' }}>
+                    {def.name}{notStarted ? '' : ` · ${roundName}`}
+                  </div>
+                </div>
               </div>
+              {!playerEliminated && !isTournamentFinished && (
+                <button className="rr-btn rr-btn-sm shrink-0 whitespace-nowrap" style={{ padding: '5px 10px' }} onClick={onClose}>
+                  <i className="fas fa-xmark mr-1"></i>Fechar
+                </button>
+              )}
             </div>
-          </div>
-          {!playerEliminated && !isTournamentFinished && (
-            <button className="rr-btn rr-btn-sm" style={{ padding: '5px 12px' }} onClick={onClose}>
-              <i className="fas fa-xmark mr-1"></i>Fechar
-            </button>
-          )}
-        </div>
+          );
+        })()}
 
         {/* ===== Content ===== */}
         <div style={{ overflowY: 'auto', overflowX: 'hidden', flex: 1, padding: '14px 16px' }} className="rr-scroll-styled">
 
           {/* Resultado da batalha */}
-          <div className="rr-card mb-3" style={{ padding: 12, textAlign: 'center', borderColor: playerWon ? '#2ecc71' : '#e74c3c' }}>
+          {!notStarted && <div className="rr-card mb-3" style={{ padding: 12, textAlign: 'center', borderColor: playerWon ? '#2ecc71' : '#e74c3c' }}>
             <div className="text-sm" style={{ color: playerWon ? '#2ecc71' : '#e74c3c', fontWeight: 700 }}>
               {playerWon ? '✓ Você venceu esta batalha!' : '✗ Você foi derrotado!'}
             </div>
@@ -1632,87 +1635,16 @@ export function TournamentLiveModal({ gsRef, onMutate, onStartNextBattle, onOpen
             )}
             {isChampion && (
               <div className="text-sm mt-1" style={{ color: 'var(--rr-al)' }}>
-                Você conquistou o {def.name}! Recompensas adicionadas ao seu inventário.
+                Você conquistou o {def.name}! Resgate seus prêmios aqui.
               </div>
             )}
-          </div>
+          </div>}
 
-          {/* Bracket visual — ÁRVORE DE CHAVES com linhas de conexão */}
-          <div className="text-xs font-semibold mb-2" style={{ color: 'var(--rr-al)' }}>
-            <i className="fas fa-sitemap mr-1"></i>Chave do Torneio
-          </div>
-          <div className="overflow-x-auto mb-3" style={{ paddingBottom: 8, display: 'flex', justifyContent: 'center' }}>
-            <div style={{ display: 'flex', gap: 28, minWidth: 520, padding: '4px 8px' }}>
-              {bracketRoundIds(bracket.participants).map((round) => {
-                const roundMatches = bracket.matches.filter((m: any) => m.round === round);
-                // v0.44.7: bronze só existe em brackets novos — sem match, sem coluna
-                if (roundMatches.length === 0) return null;
-                const rName = getRoundName(round, bracket.participants);
-                // v0.39: Gaps maiores em rounds avançados para visualização de árvore
-                const gapSize = bracketGapSize(round, getTitleRoundCount(bracket.participants));
-                return (
-                  <div key={round} style={{ display: 'flex', flexDirection: 'column', minWidth: 140 }}>
-                    <div className="text-xs font-bold text-center mb-2" style={{ color: '#daa520' }}>{rName}</div>
-                    <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', flex: 1, gap: gapSize }}>
-                      {roundMatches.map((match: any, i: number) => {
-                        const isPlayerA = match.nameA === gs.monster?.name;
-                        const isPlayerB = match.nameB === gs.monster?.name;
-                        const playerInMatch = isPlayerA || isPlayerB;
-                        const playerWonThis = match.played && match.winner === bracket.playerParticipantIdx && playerInMatch;
-                        const playerLostThis = match.played && playerInMatch && !playerWonThis;
-                        return (
-                          <div key={i} style={{ position: 'relative' }}>
-                            {/* Linha conectora horizontal da esquerda */}
-                            {round > 0 && (
-                              <div style={{ position: 'absolute', left: -28, top: '50%', width: 28, height: 2, background: 'rgba(218,165,32,0.4)' }} />
-                            )}
-                            <div className="rr-card" style={{
-                              padding: '5px 8px',
-                              borderColor: playerInMatch ? (playerWonThis ? '#2ecc71' : playerLostThis ? '#e74c3c' : '#daa520') : 'var(--rr-br)',
-                              background: playerInMatch ? 'rgba(218,165,32,0.08)' : 'transparent',
-                              opacity: (match.played || (match.nameA && match.nameB)) ? 1 : 0.35,
-                              fontSize: 10,
-                              minWidth: 130,
-                            }}>
-                              <div className="flex items-center justify-between gap-1">
-                                <span style={{ color: match.played && match.winner === match.participantA ? '#2ecc71' : 'var(--rr-m)', fontWeight: isPlayerA ? 700 : 400, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                  {match.nameA || 'TBD'} {isPlayerA && '👤'}
-                                </span>
-                                {match.played && match.winner === match.participantA && <i className="fas fa-check" style={{ color: '#2ecc71', fontSize: 8, flexShrink: 0 }}></i>}
-                              </div>
-                              <div style={{ height: 1, background: 'rgba(90,74,42,0.3)', margin: '3px 0' }} />
-                              <div className="flex items-center justify-between gap-1">
-                                <span style={{ color: match.played && match.winner === match.participantB ? '#2ecc71' : 'var(--rr-m)', fontWeight: isPlayerB ? 700 : 400, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                  {match.nameB || 'TBD'} {isPlayerB && '👤'}
-                                </span>
-                                {match.played && match.winner === match.participantB && <i className="fas fa-check" style={{ color: '#2ecc71', fontSize: 8, flexShrink: 0 }}></i>}
-                              </div>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                );
-              })}
-              {/* Coluna do Campeão */}
-              <div style={{ display: 'flex', flexDirection: 'column', minWidth: 100, justifyContent: 'center' }}>
-                <div className="text-xs font-bold text-center mb-2" style={{ color: '#daa520' }}>Camp.</div>
-                <div style={{ textAlign: 'center', position: 'relative' }}>
-                  <div style={{ position: 'absolute', left: -28, top: '50%', width: 28, height: 2, background: 'rgba(218,165,32,0.4)' }} />
-                  {(() => {
-                    const finalMatch = bracket.matches.find((m: any) => m.round === getTitleRoundCount(bracket.participants) - 1);
-                    if (!finalMatch?.played) {
-                      return <div className="rr-card" style={{ padding: 8, textAlign: 'center', opacity: 0.3 }}><i className="fas fa-trophy" style={{ color: '#daa520', fontSize: 16 }}></i><div style={{ fontSize: 9, color: 'var(--rr-m)' }}>TBD</div></div>;
-                    }
-                    const winnerName = finalMatch.winner === finalMatch.participantA ? finalMatch.nameA : finalMatch.nameB;
-                    const isPlayer = winnerName === gs.monster?.name;
-                    return <div className="rr-card" style={{ padding: 10, textAlign: 'center', borderColor: '#daa520', background: 'rgba(218,165,32,0.12)' }}><i className="fas fa-trophy" style={{ color: '#daa520', fontSize: 18 }}></i><div style={{ fontSize: 10, fontWeight: 700, color: isPlayer ? '#2ecc71' : '#daa520', marginTop: 3 }}>{winnerName} {isPlayer && '👤'}</div></div>;
-                  })()}
-                </div>
-              </div>
-            </div>
-          </div>
+          <TournamentBracket
+            bracket={bracket}
+            playerIdx={bracket.playerParticipantIdx}
+            currentRound={nextMatch ? nextMatch.round : isTournamentFinished ? getTitleRoundCount(bracket.participants) - 1 : lastRound}
+          />
 
           {/* v0.40.8: Tabela de classificação por pontos (V/X por rodada) */}
           {(() => {
@@ -1830,28 +1762,70 @@ export function TournamentLiveModal({ gsRef, onMutate, onStartNextBattle, onOpen
               </div>
               {/* HP bar */}
               <div className="flex-1 flex items-center gap-1">
-                <i className="fas fa-heart" style={{ color: '#e74c3c', fontSize: 10 }}></i>
+                <i className="fas fa-heart" style={{ color: '#2ecc71', fontSize: 10 }}></i>
                 <div style={{ flex: 1, height: 8, background: 'rgba(0,0,0,0.4)', borderRadius: 4, overflow: 'hidden' }}>
-                  <div style={{ width: `${(gs.monster.hp / gs.monster.maxHp) * 100}%`, height: '100%', background: 'linear-gradient(90deg, #e74c3c, #ff6b6b)', transition: 'width 0.3s' }} />
+                  <div style={{ width: `${(gs.monster.hp / gs.monster.maxHp) * 100}%`, height: '100%', background: 'linear-gradient(90deg, #27ae60, #2ecc71)', transition: 'width 0.3s' }} />
                 </div>
                 <span style={{ color: '#fff', minWidth: 50 }}>{gs.monster.hp}/{gs.monster.maxHp}</span>
               </div>
               {/* Energy */}
               <div className="flex items-center gap-1">
-                <i className="fas fa-bolt" style={{ color: '#f1c40f', fontSize: 10 }}></i>
-                <span style={{ color: '#f1c40f' }}>{gs.monster.energy}</span>
+                <i className="fas fa-bolt" style={{ color: '#5dade2', fontSize: 10 }}></i>
+                <span style={{ color: '#5dade2' }}>{gs.monster.energy}</span>
               </div>
               {/* Happiness */}
               <div className="flex items-center gap-1">
-                <i className="fas fa-face-smile" style={{ color: '#2ecc71', fontSize: 10 }}></i>
-                <span style={{ color: '#2ecc71' }}>{gs.monster.happiness}</span>
+                <i className="fas fa-face-smile" style={{ color: '#ff6b6b', fontSize: 10 }}></i>
+                <span style={{ color: '#ff6b6b' }}>{gs.monster.happiness}</span>
               </div>
             </div>
           </div>
         )}
 
-        {/* ===== Footer: ações ===== */}
-        <div className="flex gap-2 px-4 pb-4 pt-2 flex-wrap">
+        {/* ===== Footer: ação principal em cima, utilitários em 3 colunas ===== */}
+        <div className="flex flex-col gap-2 px-4 pb-4 pt-2">
+          {/* Se há próxima batalha (título OU disputa de 3º) */}
+          {nextMatch && !isTournamentFinished && (
+            <button
+              className="rr-btn w-full"
+              onClick={onStartNextBattle}
+              style={{ background: 'linear-gradient(135deg, #daa520, #b8860b)', borderColor: '#daa520', color: '#1a120b', fontWeight: 800 }}
+            >
+              <i className="fas fa-swords mr-2"></i>{nextMatch.round === getTitleRoundCount(bracket.participants) ? 'Disputa de 3º Lugar' : notStarted ? 'Começar 1ª Luta' : 'Próxima Batalha'}
+            </button>
+          )}
+          {/* Se venceu o torneio (campeão) */}
+          {isChampion && isTournamentFinished && (
+            <button
+              className="rr-btn w-full"
+              onClick={handleContinue}
+              style={{ background: 'linear-gradient(135deg, #daa520, #b8860b)', borderColor: '#daa520' }}
+            >
+              <i className="fas fa-check mr-2"></i>Receber Recompensas
+            </button>
+          )}
+          {/* Se foi eliminado e ainda não assistiu */}
+          {playerEliminated && !spectated && !isTournamentFinished && (
+            <button
+              className="rr-btn w-full"
+              onClick={handleSpectate}
+              style={{ background: 'linear-gradient(135deg, #5dade2, #3498db)', borderColor: '#5dade2' }}
+            >
+              <i className="fas fa-eye mr-2"></i>Assistir Torneio
+            </button>
+          )}
+          {/* Se foi eliminado e já assistiu (ou torneio acabou) */}
+          {playerEliminated && (spectated || isTournamentFinished) && (
+            <button
+              className="rr-btn w-full"
+              onClick={handleContinue}
+              style={{ background: 'linear-gradient(135deg, #e74c3c, #c0392b)', borderColor: '#e74c3c' }}
+            >
+              <i className="fas fa-arrow-right mr-2"></i>Continuar
+            </button>
+          )}
+          {!isTournamentFinished && !playerEliminated && (
+            <div className="grid grid-cols-3 gap-2">
           {/* v0.39: Bebida energética — uma vez por torneio, +40 energia */}
           {gs.monster && !isTournamentFinished && !playerEliminated && !col?.energyDrinkUsed && (
             <button
@@ -1864,14 +1838,14 @@ export function TournamentLiveModal({ gsRef, onMutate, onStartNextBattle, onOpen
                 onMutate();
                 setTick((t) => t + 1);
               }}
-              style={{ borderColor: '#f1c40f', color: '#f1c40f', padding: '6px 12px', background: 'rgba(241,196,15,0.08)' }}
+              style={{ borderColor: '#f1c40f', color: '#f1c40f', padding: '8px 4px', background: 'rgba(241,196,15,0.08)' }}
               title="Bebida Energética: recupera 40 de energia (uma vez por torneio)"
             >
               <i className="fas fa-bottle-water mr-1"></i>Energético
             </button>
           )}
           {gs.monster && !isTournamentFinished && !playerEliminated && col?.energyDrinkUsed && (
-            <span className="text-xs flex items-center gap-1 px-2" style={{ color: 'var(--rr-m)', opacity: 0.6 }}>
+            <span className="text-xs flex items-center justify-center gap-1" style={{ color: 'var(--rr-m)', opacity: 0.6 }}>
               <i className="fas fa-bottle-water"></i>Energético usado
             </span>
           )}
@@ -1880,7 +1854,7 @@ export function TournamentLiveModal({ gsRef, onMutate, onStartNextBattle, onOpen
             <button
               className="rr-btn rr-btn-sm"
               onClick={onOpenInventory}
-              style={{ borderColor: '#5dade2', color: '#5dade2', padding: '6px 12px' }}
+              style={{ borderColor: '#5dade2', color: '#5dade2', padding: '8px 4px' }}
               title="Abrir Inventário (curar/use itens)"
             >
               <i className="fas fa-bag-shopping mr-1"></i>Itens
@@ -1891,57 +1865,13 @@ export function TournamentLiveModal({ gsRef, onMutate, onStartNextBattle, onOpen
             <button
               className="rr-btn rr-btn-sm"
               onClick={onGoRanch}
-              style={{ borderColor: 'var(--rr-br)', color: 'var(--rr-m)', padding: '6px 12px' }}
+              style={{ borderColor: 'var(--rr-br)', color: 'var(--rr-m)', padding: '8px 4px' }}
               title="Ir ao rancho/cidade (sem avançar o dia). Volte pelo Coliseu para continuar."
             >
               <i className="fas fa-house-chimney mr-1"></i>Rancho
             </button>
           )}
-          {/* Se há próxima batalha (título OU disputa de 3º) */}
-          {nextMatch && !isTournamentFinished && (
-            <button
-              className="rr-btn flex-1"
-              onClick={onStartNextBattle}
-              style={{ background: 'linear-gradient(135deg, #daa520, #b8860b)', borderColor: '#daa520' }}
-            >
-              <i className="fas fa-swords mr-2"></i>{nextMatch.round === getTitleRoundCount(bracket.participants) ? 'Disputa de 3º Lugar' : 'Próxima Batalha'}
-            </button>
-          )}
-          {/* Se venceu o torneio (campeão) */}
-          {isChampion && isTournamentFinished && (
-            <button
-              className="rr-btn flex-1"
-              onClick={handleContinue}
-              style={{ background: 'linear-gradient(135deg, #daa520, #b8860b)', borderColor: '#daa520' }}
-            >
-              <i className="fas fa-check mr-2"></i>Receber Recompensas
-            </button>
-          )}
-          {/* Se foi eliminado e ainda não assistiu */}
-          {playerEliminated && !spectated && !isTournamentFinished && (
-            <button
-              className="rr-btn flex-1"
-              onClick={handleSpectate}
-              style={{ background: 'linear-gradient(135deg, #5dade2, #3498db)', borderColor: '#5dade2' }}
-            >
-              <i className="fas fa-eye mr-2"></i>Assistir Torneio
-            </button>
-          )}
-          {/* Se foi eliminado e já assistiu (ou torneio acabou) */}
-          {playerEliminated && (spectated || isTournamentFinished) && (
-            <button
-              className="rr-btn flex-1"
-              onClick={handleContinue}
-              style={{ background: 'linear-gradient(135deg, #e74c3c, #c0392b)', borderColor: '#e74c3c' }}
-            >
-              <i className="fas fa-arrow-right mr-2"></i>Continuar
-            </button>
-          )}
-          {/* Fechar (quer sair sem lutar a próxima agora) */}
-          {nextMatch && !isTournamentFinished && (
-            <button className="rr-btn rr-btn-sm" onClick={onClose} style={{ borderColor: 'var(--rr-br)' }}>
-              <i className="fas fa-xmark mr-1"></i>Depois
-            </button>
+            </div>
           )}
         </div>
       </div>
@@ -2054,9 +1984,19 @@ export function SpectateTournamentModal({ gsRef, onClose }: {
   //   pois este modal é justamente o MODO ESPECTADOR do não-inscrito.
   const today = getTodayScheduledTournament(gs);
   // Gera UMA vez por montagem — determinístico por eventDay (reabrir = mesma chave).
-  const [view] = useState(() => (today ? generateSpectatorBracket(gs, today) : null));
+  const [view] = useState(() => {
+    if (!today) return null;
+    const last = gs.coliseum?.lastResult;
+    if (last && last.type === today.type && last.eventDay === today.eventDay) {
+      return {
+        bracket: last.bracket, participants: last.participants, playerIdx: last.bracket.playerParticipantIdx as number,
+        defName: today.def.name, defIcon: today.def.icon, defColor: today.def.color,
+      };
+    }
+    return { ...generateSpectatorBracket(gs, today), playerIdx: -1 };
+  });
   if (!view) return null;
-  const { bracket, participants, defName, defIcon, defColor } = view;
+  const { bracket, participants, playerIdx, defName, defIcon, defColor } = view;
 
   // Campeão: vencedor da final (rodada dinâmica — 16 participantes = round 3)
   const finalMatch = bracket.matches.find((m: any) => m.round === getTitleRoundCount(bracket.participants) - 1);
@@ -2085,7 +2025,7 @@ export function SpectateTournamentModal({ gsRef, onClose }: {
             <i className={`fas ${defIcon} text-2xl shrink-0`} style={{ color: defColor }}></i>
             <div className="min-w-0">
               <h3 className="rr-font-cinzel text-lg font-bold truncate" style={{ color: 'var(--rr-al)' }}>{defName}</h3>
-              <div className="text-xs truncate" style={{ color: 'var(--rr-m)' }}>Você não está inscrito — arquibancada</div>
+              <div className="text-xs truncate" style={{ color: 'var(--rr-m)' }}>{playerIdx >= 0 ? 'Resultado do seu torneio' : 'Você não está inscrito — arquibancada'}</div>
             </div>
           </div>
           <button className="rr-btn rr-btn-sm shrink-0" style={{ padding: '5px 12px' }} onClick={onClose}>
@@ -2096,75 +2036,7 @@ export function SpectateTournamentModal({ gsRef, onClose }: {
         {/* Content */}
         <div style={{ overflowY: 'auto', overflowX: 'hidden', flex: 1, padding: '14px 16px' }} className="rr-scroll-styled">
 
-          {/* Chave do torneio — mesmo visual do placar (árvore com 3 rodadas + campeão) */}
-          <div className="text-xs font-semibold mb-2" style={{ color: 'var(--rr-al)' }}>
-            <i className="fas fa-sitemap mr-1"></i>Chave do Torneio
-          </div>
-          <div className="overflow-x-auto mb-3" style={{ paddingBottom: 8, display: 'flex', justifyContent: 'center' }}>
-            <div style={{ display: 'flex', gap: 28, minWidth: 520, padding: '4px 8px' }}>
-              {bracketRoundIds(bracket.participants).map((round) => {
-                const roundMatches = bracket.matches.filter((m: any) => m.round === round);
-                // v0.44.7: bronze (última rodada) só existe em brackets novos
-                if (roundMatches.length === 0) return null;
-                const rName = getRoundName(round, bracket.participants);
-                const gapSize = bracketGapSize(round, getTitleRoundCount(bracket.participants));
-                return (
-                  <div key={round} style={{ display: 'flex', flexDirection: 'column', minWidth: 140 }}>
-                    <div className="text-xs font-bold text-center mb-2" style={{ color: '#daa520' }}>{rName}</div>
-                    <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', flex: 1, gap: gapSize }}>
-                      {roundMatches.map((match: any, i: number) => (
-                        <div key={i} style={{ position: 'relative' }}>
-                          {round > 0 && (
-                            <div style={{ position: 'absolute', left: -28, top: '50%', width: 28, height: 2, background: 'rgba(218,165,32,0.4)' }} />
-                          )}
-                          <div className="rr-card" style={{
-                            padding: '5px 8px',
-                            borderColor: 'var(--rr-br)',
-                            background: 'transparent',
-                            opacity: (match.played || (match.nameA && match.nameB)) ? 1 : 0.35,
-                            fontSize: 10,
-                            minWidth: 130,
-                          }}>
-                            <div className="flex items-center justify-between gap-1">
-                              <span style={{ color: match.played && match.winner === match.participantA ? '#2ecc71' : 'var(--rr-m)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                {match.nameA || 'TBD'}
-                              </span>
-                              {match.played && match.winner === match.participantA && <i className="fas fa-check" style={{ color: '#2ecc71', fontSize: 8, flexShrink: 0 }}></i>}
-                            </div>
-                            <div style={{ height: 1, background: 'rgba(90,74,42,0.3)', margin: '3px 0' }} />
-                            <div className="flex items-center justify-between gap-1">
-                              <span style={{ color: match.played && match.winner === match.participantB ? '#2ecc71' : 'var(--rr-m)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                {match.nameB || 'TBD'}
-                              </span>
-                              {match.played && match.winner === match.participantB && <i className="fas fa-check" style={{ color: '#2ecc71', fontSize: 8, flexShrink: 0 }}></i>}
-                            </div>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                );
-              })}
-              {/* Coluna do Campeão */}
-              <div style={{ display: 'flex', flexDirection: 'column', minWidth: 100, justifyContent: 'center' }}>
-                <div className="text-xs font-bold text-center mb-2" style={{ color: '#daa520' }}>Camp.</div>
-                <div style={{ textAlign: 'center', position: 'relative' }}>
-                  <div style={{ position: 'absolute', left: -28, top: '50%', width: 28, height: 2, background: 'rgba(218,165,32,0.4)' }} />
-                  {championName ? (
-                    <div className="rr-card" style={{ padding: 10, textAlign: 'center', borderColor: '#daa520', background: 'rgba(218,165,32,0.12)' }}>
-                      <i className="fas fa-trophy" style={{ color: '#daa520', fontSize: 18 }}></i>
-                      <div style={{ fontSize: 10, fontWeight: 700, color: '#daa520', marginTop: 3 }}>{championName}</div>
-                    </div>
-                  ) : (
-                    <div className="rr-card" style={{ padding: 8, textAlign: 'center', opacity: 0.3 }}>
-                      <i className="fas fa-trophy" style={{ color: '#daa520', fontSize: 16 }}></i>
-                      <div style={{ fontSize: 9, color: 'var(--rr-m)' }}>TBD</div>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
+          <TournamentBracket bracket={bracket} playerIdx={playerIdx} currentRound={getTitleRoundCount(bracket.participants) - 1} />
 
           {/* Classificação por pontos (V/X) — mesmo visual do placar */}
           {(() => {
@@ -2207,7 +2079,7 @@ export function SpectateTournamentModal({ gsRef, onClose }: {
                   <tbody>
                     {standings.map((s: any, i: number) => (
                       <tr key={i} style={{ borderTop: '1px solid rgba(90,74,42,0.3)', opacity: s.eliminated ? 0.55 : 1 }}>
-                        <td style={{ padding: '3px 4px', color: 'var(--rr-al)' }}>{s.name}</td>
+                        <td style={{ padding: '3px 4px', color: s.name === participants[playerIdx]?.name ? '#2ecc71' : 'var(--rr-al)', fontWeight: s.name === participants[playerIdx]?.name ? 700 : 400 }}>{s.name}</td>
                         {s.perRound.map((r: any, ri: number) => (
                           <td key={ri} style={{ padding: '2px 3px', textAlign: 'center' }}>
                             {r === 'V' && <span style={{ color: '#2ecc71', fontWeight: 700 }}>V</span>}

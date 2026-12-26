@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import type { CSSProperties } from 'react';
 import { SFX } from './sound';
-import { shareMonsterCard } from './runas/monsterCard';
 import type { Monster, Enemy, BattleState, SaveSlotData, ToastMsg, ToastType, BattleHistoryEntry, ElementKey } from './types';
 import { SAVE_VERSION, EL, FN, FOODS, TRAINS, STAT_LABELS, EXCL_PAIRS, EXCL_NAMES, ELEMENT_LIST, FOOD_PREFS, formatGold } from './data';
 import {
@@ -403,16 +402,10 @@ function GalleryModal({
   gallery,
   formCounts,
   onClose,
-  monster,
-  day,
-  onPortraitError,
 }: {
   gallery: Set<string>;
   formCounts?: Record<string, number>;
   onClose: () => void;
-  monster?: Monster | null;
-  day: number;
-  onPortraitError: () => void;
 }) {
   const allForms = getAllFormKeys();
   const canvasRefs = useRef<Record<string, HTMLCanvasElement | null>>({});
@@ -579,12 +572,6 @@ function GalleryModal({
             </button>
           </div>
         </div>
-
-        {monster && (
-          <button className="rr-btn rr-btn-sm w-full mb-3" onClick={() => { SFX.click(); shareMonsterCard(monster, day).catch(onPortraitError); }}>
-            <i className="fas fa-image mr-1"></i>Retrato de {monster.name}
-          </button>
-        )}
 
         {/* v0.16.5 Fase 8: Filtro por elemento + busca por nome */}
         <div className="flex gap-2 mb-3 flex-wrap">

@@ -351,7 +351,6 @@ export function GuildModal(props: GuildModalProps) {
             mission={activeMission}
             currentDay={currentDay}
             onClaim={handleClaim}
-            onAbandon={handleAbandon}
             onStartPrey={handleStartPrey}
           />
         )}
@@ -1217,11 +1216,10 @@ function CounterPanel({ guild, rank, gold, inventory, counterInfo, onRefresh, on
 // ActiveMissionBar — footer persistente
 // =============================================================================
 
-function ActiveMissionBar({ mission, currentDay, onClaim, onAbandon, onStartPrey }: {
+function ActiveMissionBar({ mission, currentDay, onClaim, onStartPrey }: {
   mission: any;
   currentDay: number;
   onClaim: () => void;
-  onAbandon: () => void;
   onStartPrey: () => void;
 }) {
   const cat = MISSION_CATALOG.find((m) => m.type === mission.type);
@@ -1255,9 +1253,6 @@ function ActiveMissionBar({ mission, currentDay, onClaim, onAbandon, onStartPrey
             <i className="fas fa-crosshairs mr-1"></i>Caçar
           </button>
         ) : null}
-        <button className="rr-btn rr-btn-sm rr-btn-danger" onClick={onAbandon}>
-          <i className="fas fa-xmark"></i>
-        </button>
       </div>
     </div>
   );

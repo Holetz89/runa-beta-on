@@ -3,8 +3,10 @@
    no parent (RunaRancher.tsx); leitura de refs durante o render é intencional
    (ranchCanvasRef + gsRef.current para canvas/monster + miniPanel state). */
 
+import { useState } from 'react';
+import { shareMonsterCard } from '../runas/monsterCard';
 import type { GS } from '../ui';
-import type { ToastType } from '../types';
+import type { Monster, ToastType } from '../types';
 import { EL, FOODS, TRAINS, formatGold } from '../data';
 import { gE, gBE, gFN } from '../monsterDraw';
 import {
@@ -32,6 +34,29 @@ interface MiniPanelPos {
   left: number;
   width: number;
   maxHeight: number;
+}
+
+/** Botão de câmera no canto do rancho: gera o card do monstro. */
+function PortraitButton({ monster, day, addToast }: { monster: Monster; day: number; addToast: (msg: string, type?: ToastType) => void }) {
+  const [busy, setBusy] = useState(false);
+  return (
+    <button
+      className="rr-btn rr-btn-sm"
+      style={{ position: 'absolute', top: 8, left: 8, zIndex: 11, width: 38, height: 34, padding: 0, background: 'rgba(20,14,10,0.75)' }}
+      disabled={busy}
+      aria-label={`Retrato de ${monster.name}`}
+      title={`Retrato de ${monster.name}`}
+      onClick={() => {
+        SFX.click();
+        setBusy(true);
+        shareMonsterCard(monster, day)
+          .catch(() => addToast('Não deu para gerar o retrato.', 'danger'))
+          .finally(() => setBusy(false));
+      }}
+    >
+      <i className={`fas ${busy ? 'fa-spinner fa-spin' : 'fa-camera'}`}></i>
+    </button>
+  );
 }
 
 export interface RanchScreenProps {
@@ -475,6 +500,7 @@ export default function RanchScreen({
           }}
           style={{ cursor: m ? 'pointer' : 'default' }}
         ></canvas>
+        {m && <PortraitButton monster={m} day={gs.day} addToast={addToast} />}
         {/* v0.39: Tag pulsante de torneio HOJE — centralizada no topo do canvas (acima do monstro) */}
         {(() => {
           const today = getActiveTournamentForToday(gs);

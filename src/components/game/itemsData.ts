@@ -746,7 +746,7 @@ export const SPECIAL_ITEMS: ItemDef[] = [
   {
     id: 'guild_relic_longa',
     name: 'Relíquia Longa',
-    description: 'Uma relíquia alongada coberta de runas antigas. A guilda a quer de volta.',
+    description: 'Uma relíquia alongada coberta de runas antigas. A Guilda se interessa por ela.',
     icon: 'fa-scroll',
     category: 'special',
     rarity: 'rare',
@@ -758,7 +758,7 @@ export const SPECIAL_ITEMS: ItemDef[] = [
   {
     id: 'guild_relic_pequena',
     name: 'Relíquia Pequena',
-    description: 'Uma pequena relíquia intacta. Compacta mas valiosa para a guilda.',
+    description: 'Uma pequena relíquia intacta. A Guilda se interessa por ela.',
     icon: 'fa-gem',
     category: 'special',
     rarity: 'rare',
@@ -770,7 +770,7 @@ export const SPECIAL_ITEMS: ItemDef[] = [
   {
     id: 'guild_relic_fraturada',
     name: 'Relíquia Fraturada',
-    description: 'Uma relíquia quebrada em pedaços. Mesmo assim, a guilda recompensa sua devolução.',
+    description: 'Uma relíquia quebrada em pedaços. A Guilda se interessa por ela.',
     icon: 'fa-puzzle-piece',
     category: 'special',
     rarity: 'uncommon',
@@ -782,7 +782,7 @@ export const SPECIAL_ITEMS: ItemDef[] = [
   {
     id: 'guild_relic_delicada',
     name: 'Relíquia Delicada',
-    description: 'Uma relíquia frágil e rara. A mais valiosa de todas — entrega generosa na guilda.',
+    description: 'Uma relíquia frágil e rara. A Guilda se interessa por ela.',
     icon: 'fa-feather',
     category: 'special',
     rarity: 'epic',

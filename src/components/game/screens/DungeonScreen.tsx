@@ -261,12 +261,12 @@ export default function DungeonScreen({
       room.cleared = true;
       setDiscoveryModal({
         type: 'relic',
-        title: 'Relíquia da Guilda!',
+        title: 'Relíquia encontrada!',
         icon: relicDef.icon,
         color: relicDef.color,
         body: <div className="text-center">
           <p style={{ color: 'var(--rr-m)', fontSize: 13, marginBottom: 8 }}>{relicDef.desc}</p>
-          <p style={{ color: '#fff', fontSize: 14 }}>Entregue na <strong>Guilda</strong> para receber +{relicDef.pr} PR e +{relicDef.tokens} tickets.</p>
+          <p style={{ color: '#fff', fontSize: 14 }}>A <strong>Guilda</strong> tem interesse nela e oferece uma recompensa.</p>
         </div>,
       });
       SFX.achievement();
@@ -469,12 +469,6 @@ export default function DungeonScreen({
                 <span>Nível: {d.levelRevealed ? d.level : '??'}</span>
                 <span style={{ opacity: .5 }}>·</span>
                 <span>Expira em {daysLeft}d</span>
-                {d.hasGuildRelic && !d.relicDelivered && (
-                  <>
-                    <span style={{ opacity: .5 }}>·</span>
-                    <span style={{ color: '#b388ff' }}><i className="fas fa-gem mr-1" style={{ fontSize: 9 }}></i>Relíquia</span>
-                  </>
-                )}
                 {bossDefeated && (
                   <span
                     className="rr-pix"
@@ -841,7 +835,7 @@ function getRoomLabel(r: DungeonRoom): string {
     case 'monster': return r.cleared ? 'Sala (limpa)' : 'Sala com monstro';
     case 'treasure': return r.cleared ? 'Sala (saqueada)' : 'Sala de tesouro';
     case 'boss': return r.cleared ? 'Sala do boss (derrotado)' : 'Sala do boss';
-    case 'guild_relic': return r.cleared ? 'Relíquia (coletada)' : 'Relíquia da guilda';
+    case 'guild_relic': return r.cleared ? 'Relíquia (coletada)' : 'Relíquia';
     case 'hidden': return r.revealed ? 'Sala secreta' : 'Sala oculta';
     case 'trap':
       // v0.42: armadilha OCULTA — sala parece vazia. Só revela o que é depois de
@@ -862,7 +856,7 @@ function getRoomDesc(r: DungeonRoom): string {
     case 'monster': return r.cleared ? 'Monstro derrotado.' : 'Há um monstro aqui!';
     case 'treasure': return r.cleared ? 'Tesouro coletado.' : 'Há um tesouro aqui!';
     case 'boss': return r.cleared ? 'Boss derrotado!' : 'O boss da masmorra aguarda.';
-    case 'guild_relic': return r.cleared ? 'Relíquia coletada.' : 'Uma relíquia da guilda!';
+    case 'guild_relic': return r.cleared ? 'Relíquia coletada.' : 'Uma relíquia!';
     case 'hidden': return 'Uma sala secreta recém-revelada.';
     case 'trap':
       if (r.trapResolved) return 'Os restos quebrados de uma armadilha. Segura agora.';

@@ -711,6 +711,8 @@ function finishTournament(gs: any) {
   if (col.bestPlacement === 0 || placement < col.bestPlacement) {
     col.bestPlacement = placement;
   }
+  // Guarda o resultado: no dia do torneio a arquibancada mostra esta mesma chave.
+  (col as any).lastResult = JSON.parse(JSON.stringify({ type, eventDay, bracket, participants: col.activeTournament.participants || [] }));
   // Limpa torneio ativo
   col.activeTournament = null;
   // v0.35.4: Remove a inscrição do torneio finalizado (evita re-entrada).

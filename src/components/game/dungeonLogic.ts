@@ -138,16 +138,16 @@ export const RELIC_DEFS: Array<{
 }> = [
   { type: 'longa', name: 'Relíquia Longa', itemId: 'guild_relic_longa',
     pr: 8, tokens: 3, icon: 'fa-scroll', color: '#daa520',
-    desc: 'Uma relíquia alongada, coberta de runas antigas. Vale PR considerável.' },
+    desc: 'Uma relíquia alongada, coberta de runas antigas.' },
   { type: 'pequena', name: 'Relíquia Pequena', itemId: 'guild_relic_pequena',
     pr: 5, tokens: 2, icon: 'fa-gem', color: '#b388ff',
-    desc: 'Uma pequena relíquia intacta. Compacta mas valiosa.' },
+    desc: 'Uma pequena relíquia intacta.' },
   { type: 'fraturada', name: 'Relíquia Fraturada', itemId: 'guild_relic_fraturada',
     pr: 3, tokens: 1, icon: 'fa-puzzle-piece', color: '#e74c3c',
-    desc: 'Uma relíquia quebrada em pedaços. Ainda assim, a guilda a quer de volta.' },
+    desc: 'Uma relíquia quebrada em pedaços.' },
   { type: 'delicada', name: 'Relíquia Delicada', itemId: 'guild_relic_delicada',
     pr: 12, tokens: 5, icon: 'fa-feather', color: '#2ecc71',
-    desc: 'Uma relíquia frágil e rara. A mais valiosa de todas — entrega generosa.' },
+    desc: 'Uma relíquia frágil e rara.' },
 ];
 
 export function getRelicDef(type: RelicType) {

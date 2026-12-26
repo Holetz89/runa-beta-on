@@ -97,9 +97,6 @@ export default function ColiseumScreen({
           if (col?.activeTournament) {
             // Torneio em andamento — vai direto para a arena (placar ao vivo)
             setTournamentLiveModal(true);
-          } else if (col?.pendingRewards?.some((r: any) => !r.claimed && gs.day - r.eventDay <= 7)) {
-            // Há recompensas pendentes — mostra o resultado (TournamentLiveModal em modo resultado)
-            setTournamentLiveModal(true);
           } else {
             const today = getTodayScheduledTournament(gs);
             if (today) {
@@ -109,6 +106,8 @@ export default function ColiseumScreen({
               } else {
                 setSpectateTournamentModal(true);
               }
+            } else if (col?.pendingRewards?.some((r: any) => !r.claimed && gs.day - r.eventDay <= 7)) {
+              setColiseumModal(true); // resultados e prêmios a resgatar
             } else {
               addToast('Não há torneio acontecendo hoje. Consulte o calendário.', 'info');
             }

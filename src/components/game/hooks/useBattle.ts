@@ -737,6 +737,14 @@ export function useBattle(params: UseBattleParams) {
           return;
         }
         addToast(startResult.message, startResult.toastType || 'info');
+        // Primeiro mostra a chave sorteada; a luta começa pelo botão dela.
+        if (setTournamentResultModal) {
+          autoSave();
+          showScreen('coliseum');
+          setTournamentResultModal(true);
+          rerender();
+          return;
+        }
       }
       // Encontra o próximo match do jogador
       const nextMatch = getPlayerNextMatch(gs);
