@@ -268,6 +268,23 @@ export function getAvailableMapRoutes(gs: GS, w: number, h: number): MapRouteEnt
     const levelLocked = monsterLevel > 0 && monsterLevel < route.minLevel;
     entries.push({ route, biome, x, y, isElemental: false, levelLocked });
   }
+  // Dois marcadores no mesmo ponto: só o de cima recebe o toque. Afasta o de baixo.
+  const spots = getLocPositions(ranchSeed);
+  const places = [spots.rancho, spots.cidade, spots.coliseu].map((l) => ({ x: l.x * w, y: l.y * h }));
+  entries.forEach((e, i) => {
+    if (e.isElemental) return;
+    const free = (x: number, y: number) =>
+      [...entries.slice(0, i), ...places].every((o) => Math.hypot(o.x - x, o.y - y) >= 40) &&
+      Math.hypot(x - w / 2, y - h / 2) <= Math.min(w, h) * ISLAND_BASE_R_FRAC * 0.85;
+    if (free(e.x, e.y)) return;
+    for (let d = 40; d <= 80; d += 20) {
+      for (let k = 0; k < 8; k++) {
+        const x = e.x + Math.cos((k * Math.PI) / 4) * d;
+        const y = e.y + Math.sin((k * Math.PI) / 4) * d;
+        if (free(x, y)) { e.x = x; e.y = y; return; }
+      }
+    }
+  });
   return entries;
 }
 
@@ -2900,6 +2917,9 @@ export default function MapScreen({
   const pickBiomeAt = (x: number, y: number) => pickBiome(biomeAt(x, y, mapCanvasW, mapCanvasH, seedForMap()));
 
   const handleTouchEnd = (e: React.TouchEvent<HTMLCanvasElement>) => {
+    // Sem isto o navegador gera um clique depois do toque, que cai no fundo do card
+    // recém-aberto e o fecha na hora.
+    if (e.cancelable) e.preventDefault();
     // Task: se foi um tap (sem mover), tratar como click no marcador de rota.
     if (!dragMoved.current && e.changedTouches.length === 1) {
       const t = e.changedTouches[0];
