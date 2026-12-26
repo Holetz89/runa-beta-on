@@ -1,17 +1,20 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ElementKey } from '../types';
 import type { RunePoint } from '../gameLogic';
 import { EL } from '../data';
 import { SFX } from '../sound';
-import { PLAIN_CAST, RUNE_GLYPHS, glyphPath, gradeRune, isGlyphComplete, type CastResult } from './runeGlyphs';
+import { PLAIN_CAST, glyphPath, gradeRune, isGlyphComplete, spellGlyph, type CastResult } from './runeGlyphs';
+import type { Skill } from '../skills';
 
-const CAST_TIME = 7000;
+// mais tempo para as runas mais complexas
+const CAST_TIME = { 1: 7000, 2: 9000, 3: 11000 } as const;
 const RESULT_TIME = 650;
 
 interface RuneCastProps {
   element: ElementKey;
+  skill?: Skill;
   spellName: string;
   onCast: (result: CastResult) => void;
   onCancel: () => void;
@@ -19,13 +22,17 @@ interface RuneCastProps {
 
 const toPath = (s: RunePoint[]) => 'M' + s.map((p) => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join('L');
 
-export default function RuneCast({ element, spellName, onCast, onCancel }: RuneCastProps) {
+export default function RuneCast({ element, skill, spellName, onCast, onCancel }: RuneCastProps) {
   const [strokes, setStrokes] = useState<RunePoint[][]>([]);
   const [result, setResult] = useState<CastResult | null>(null);
   const strokesRef = useRef<RunePoint[][]>([]);
   const drawing = useRef(false);
   const finished = useRef(false);
-  const ink = RUNE_GLYPHS[element].ink;
+  const target = useMemo(() => spellGlyph(element, skill), [element, skill]);
+  const ink = target.ink;
+  const time = CAST_TIME[target.tier];
+  const neutral = skill?.element === 'general';
+  const runeName = neutral ? spellName : EL[(skill?.element as ElementKey) ?? element].name;
 
   const finish = useCallback((cast: CastResult) => {
     if (finished.current) return;
@@ -35,9 +42,9 @@ export default function RuneCast({ element, spellName, onCast, onCancel }: RuneC
   }, []);
 
   useEffect(() => {
-    const timer = setTimeout(() => finish(gradeRune(strokesRef.current, element)), CAST_TIME);
+    const timer = setTimeout(() => finish(gradeRune(strokesRef.current, target)), time);
     return () => clearTimeout(timer);
-  }, [element, finish]);
+  }, [target, time, finish]);
 
   useEffect(() => {
     if (!result) return;
@@ -79,14 +86,14 @@ export default function RuneCast({ element, spellName, onCast, onCancel }: RuneC
     if (!drawing.current) return;
     drawing.current = false;
     strokesRef.current = strokesRef.current.filter((s) => s.length > 1);
-    if (isGlyphComplete(strokesRef.current, element)) finish(gradeRune(strokesRef.current, element));
+    if (isGlyphComplete(strokesRef.current, target)) finish(gradeRune(strokesRef.current, target));
   };
 
   return (
-    <div className="rr-cast" role="dialog" aria-modal="true" aria-label={`Desenhar a runa de ${EL[element].name}`} style={{ '--ink': ink } as React.CSSProperties}>
+    <div className="rr-cast" role="dialog" aria-modal="true" aria-label={`Desenhar a runa de ${runeName}`} style={{ '--ink': ink } as React.CSSProperties}>
       <div className="rr-cast-box">
         <h3 className="rr-font-cinzel">{spellName}</h3>
-        <p>Trace a runa de {EL[element].name}. Quanto mais fiel, mais dano.</p>
+        <p>Trace a runa de {runeName}. Quanto mais fiel, mais forte.</p>
         <svg
           className="rr-cast-pad"
           viewBox="-4 -4 108 108"
@@ -95,12 +102,12 @@ export default function RuneCast({ element, spellName, onCast, onCancel }: RuneC
           onPointerUp={up}
           onPointerCancel={up}
         >
-          <path className="rr-cast-guide" d={glyphPath(element)} />
+          <path className="rr-cast-guide" d={glyphPath(target.strokes)} />
           {strokes.map((s, i) => (
             <path key={i} className="rr-cast-ink" d={toPath(s)} />
           ))}
         </svg>
-        <div className="rr-cast-time"><span style={{ animationDuration: `${CAST_TIME}ms`, animationPlayState: result ? 'paused' : 'running' }} /></div>
+        <div className="rr-cast-time"><span style={{ animationDuration: `${time}ms`, animationPlayState: result ? 'paused' : 'running' }} /></div>
         {result?.label ? (
           <p className="rr-cast-result rr-font-cinzel" role="status">{result.label} ×{result.mult.toLocaleString('pt-BR')}</p>
         ) : (

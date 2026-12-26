@@ -13,7 +13,7 @@ import type { GS } from '../ui';
 // As seis runas num ladrilho que se repete; o CSS desliza o ladrilho na diagonal.
 const RUNE_TILE = `url("data:image/svg+xml,${encodeURIComponent(
   `<svg xmlns="http://www.w3.org/2000/svg" width="480" height="480">${(Object.keys(RUNE_GLYPHS) as ElementKey[])
-    .map((el, i) => `<path transform="translate(${(i % 3) * 160 + (i < 3 ? 35 : 75)} ${i < 3 ? 60 + (i % 2) * 40 : 290 + (i % 2) * 40}) scale(.9)" d="${glyphPath(el)}" fill="none" stroke="${RUNE_GLYPHS[el].ink}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>`)
+    .map((el, i) => `<path transform="translate(${(i % 3) * 160 + (i < 3 ? 35 : 75)} ${i < 3 ? 60 + (i % 2) * 40 : 290 + (i % 2) * 40}) scale(.9)" d="${glyphPath(RUNE_GLYPHS[el].strokes)}" fill="none" stroke="${RUNE_GLYPHS[el].ink}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>`)
     .join('')}</svg>`,
 )}")`;
 

@@ -39,6 +39,10 @@ interface DungeonScreenProps {
   addToast: (msg: string, type?: 'info' | 'success' | 'danger' | 'gold') => void;
   startDungeonBattle: () => void;
   onMutate: () => void;
+  onEquipItem: (uid: string) => void;
+  onUnequipItem: () => void;
+  onEquipFusionCatalyst: (uid: string) => void;
+  onUnequipFusionCatalyst: () => void;
 }
 
 function mulberry32(seed: number): () => number {
@@ -113,6 +117,7 @@ interface LogEntry { id: number; text: string; gold: boolean; }
 
 export default function DungeonScreen({
   screen, gsRef, showScreen, addToast, startDungeonBattle, onMutate,
+  onEquipItem, onUnequipItem, onEquipFusionCatalyst, onUnequipFusionCatalyst,
 }: DungeonScreenProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const portraitRef = useRef<HTMLCanvasElement | null>(null);
@@ -309,6 +314,7 @@ export default function DungeonScreen({
     const hasMonster = (room.content === 'monster' || room.content === 'boss') && !room.cleared && room.monster;
     const isBlocked = !!room.repopulated && !room.cleared;
     if (hasMonster || isBlocked) {
+      if (room.content === 'monster' && hasMonster) { room.monsterSpotted = true; onMutate(); }
       setPendingMonsterRoom(room);
       SFX.click();
       return;
@@ -316,7 +322,7 @@ export default function DungeonScreen({
     // Sem monstro: entra direto.
     const moved = moveToRoom(d, room.id);
     if (moved) { SFX.click(); onEnterRoom(moved); }
-  }, [d, addToast, onEnterRoom]);
+  }, [d, addToast, onEnterRoom, onMutate]);
 
   // ===== Click em sala (mover se adjacente) =====
   const handleCanvasClick = useCallback((e: React.MouseEvent<HTMLCanvasElement>) => {
@@ -480,7 +486,7 @@ export default function DungeonScreen({
               </div>
             </div>
           </div>
-          <button className="rr-btn rr-btn-sm rr-btn-pix flex-none" onClick={() => showScreen('map')}>
+          <button className="rr-btn rr-btn-sm rr-btn-pix flex-none" onClick={handleExit}>
             <i className="fas fa-map mr-1"></i>Mapa
           </button>
         </div>
@@ -620,8 +626,8 @@ export default function DungeonScreen({
             addToast(`Usou: ${def.name}`, 'success');
             onMutate();
           }}
-          onEquipItem={() => {}} onUnequipItem={() => {}}
-          onEquipFusionCatalyst={() => {}} onUnequipFusionCatalyst={() => {}}
+          onEquipItem={onEquipItem} onUnequipItem={onUnequipItem}
+          onEquipFusionCatalyst={onEquipFusionCatalyst} onUnequipFusionCatalyst={onUnequipFusionCatalyst}
           onSellItem={() => {}} onSellEquipment={() => {}}
           onDestroyItem={() => {}} onDestroyEquipment={() => {}}
           onCraft={() => {}}

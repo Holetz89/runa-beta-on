@@ -1225,6 +1225,25 @@ export function useBattle(params: UseBattleParams) {
     rerender();
   }, [rerender]);
 
+  // Registra a batalha no histórico (uma vez por batalha), com o monstro que lutou.
+  const recordBattle = useCallback((b: any, result: 'win' | 'lose' | 'flee', goldEarned?: number, expEarned?: number) => {
+    const gs = gsRef.current;
+    if (b.recorded) return;
+    b.recorded = true;
+    gs.battleHistory.unshift({
+      day: gs.day,
+      result,
+      enemyName: b.enemy.name,
+      enemyLevel: b.enemy.level,
+      streak: b.streak,
+      enemyElement: b.enemy.element,
+      goldEarned,
+      expEarned,
+      monsterSeed: b.player.monster.seed,
+    });
+    if (gs.battleHistory.length > 100) gs.battleHistory.length = 100;
+  }, []);
+
   const onBattleWin = useCallback(() => {
     const gs = gsRef.current;
     const b = gs.battle;
@@ -1333,6 +1352,7 @@ export function useBattle(params: UseBattleParams) {
       m.exp += dExp;
       gs.wins++;
       gs.totalWins++;
+      recordBattle(b, 'win', dGold, dExp);
       addBattleLog(`Vitória na masmorra! +${dGold} ouro, +${dExp} EXP.${isBossRoom ? ' BOSS DERROTADO!' : ''}`, isBossRoom ? '#ffd700' : '#2ecc71');
       // Limpa a sala atual e revela o nível da masmorra (primeiro combate).
       clearCurrentRoom(d);
@@ -1475,18 +1495,7 @@ export function useBattle(params: UseBattleParams) {
         SFX.achievement();
       }
     }
-    // adiciona ao histórico de batalhas (com elemento + recompensas para estatísticas)
-    gs.battleHistory.unshift({
-      day: gs.day,
-      result: 'win',
-      enemyName: e.name,
-      enemyLevel: e.level,
-      streak: b.streak,
-      enemyElement: e.element,
-      goldEarned: goldReward,
-      expEarned: expReward,
-    });
-    if (gs.battleHistory.length > 20) gs.battleHistory.pop();
+    recordBattle(b, 'win', goldReward, expReward);
     // se for um Boss de Runa, adiciona à galeria (detecta por isBossMonster flag)
     if ((e as any).isBossMonster) {
       const bossEntry = BOSS_MONSTERS.find((b) => b.name === e.name);
@@ -2046,6 +2055,16 @@ export function useBattle(params: UseBattleParams) {
       else SFX.hit();
       // process debuffs (burn damage etc)
       processDebuffs(b);
+      if (useMagic) applyEquipDamage(b, m, dmg, 'returnMagicPct');
+      // Reflexo, retorno ou queimadura podem derrubar o inimigo no turno dele.
+      if (b.player.hp > 0 && e.hp <= 0) {
+        e.hp = 0;
+        b.done = true;
+        b.won = true;
+        onBattleWin();
+        rerender();
+        return;
+      }
       if (b.player.hp <= 0) {
         b.player.hp = 0;
         b.done = true;
@@ -2289,6 +2308,17 @@ export function useBattle(params: UseBattleParams) {
     if (!itemId) return null;
     const def = getItemDef(itemId);
     return def?.statBonus || null;
+  };
+  // Pingentes que causam dano: Sombra (extra sobre o golpe) e Retorno (sobre magia recebida).
+  const applyEquipDamage = (b: any, m: Monster, base: number, kind: 'doubleShadowPct' | 'returnMagicPct') => {
+    const itemId = (m as any).equippedItemDefId as string | undefined;
+    const def = itemId ? getItemDef(itemId) : null;
+    const pct = def?.[kind];
+    if (!def || !pct || base <= 0 || b.enemy.hp <= 0) return;
+    const dmg = Math.max(1, Math.floor(base * pct));
+    b.enemy.hp -= dmg;
+    addBattleLog(`${dmg} de dano causado pelo equipamento ${def.name}.`, def.color);
+    spawnDmgNumber(dmg, 'enemy', 'enemy');
   };
   const getEquippedCritBonus = (m: Monster): number => {
     const sb = getEquippedStatBonus(m);
@@ -2571,21 +2601,23 @@ export function useBattle(params: UseBattleParams) {
       }
     }
     // === BUFF (aplicado ao player, em b.playerBuffs) ===
+    // Magias neutras: a runa fortalece também bônus, cura e escudo.
+    const supportMult = skill.element === 'general' ? runeMult : 1;
     if (eff.buff) {
       if (!b.playerBuffs) b.playerBuffs = {};
       const stat = eff.buff.stat;
       // Acumula multiplicadores se já houver buff ativo (soma os multiplicadores).
       const current = b.playerBuffs[stat];
-      const newMult = (current?.mult || 0) + eff.buff.amount;
+      const newMult = (current?.mult || 0) + eff.buff.amount * supportMult;
       const newTurns = Math.max(current?.turns || 0, eff.buff.turns);
       b.playerBuffs[stat] = { mult: newMult, turns: newTurns };
-      addLog(`${m.name} ganhou +${Math.round(eff.buff.amount * 100)}% ${eff.buff.stat.toUpperCase()} por ${eff.buff.turns} turno(s).`);
+      addLog(`${m.name} ganhou +${Math.round(eff.buff.amount * supportMult * 100)}% ${eff.buff.stat.toUpperCase()} por ${eff.buff.turns} turno(s).`);
       spawnEffect(resolveSkillEffect(skill), 'player', { ...resolveSkillEffectCtx(skill) });
     }
     // === HEAL (cura % do HP máximo, respeitando cap curável) ===
     if (eff.heal) {
       const curableCap = getCurableHpMax(m, gsRef.current.day);
-      const healAmt = Math.floor(m.maxHp * eff.heal);
+      const healAmt = Math.floor(m.maxHp * eff.heal * supportMult);
       const before = b.player.hp;
       b.player.hp = Math.min(curableCap, b.player.hp + healAmt);
       const healed = b.player.hp - before;
@@ -2605,6 +2637,7 @@ export function useBattle(params: UseBattleParams) {
       } else {
         shieldValue = eff.shield;
       }
+      shieldValue = Math.floor(shieldValue * supportMult);
       if (shieldValue > 0) {
         if (!b.playerBuffs) b.playerBuffs = {};
         const prev = b.playerBuffs.shield || 0;
@@ -2775,6 +2808,7 @@ export function useBattle(params: UseBattleParams) {
         }
       }
     }
+    applyEquipDamage(b, m, damageDealt, 'doubleShadowPct');
     return damageDealt;
   };
 
@@ -3037,6 +3071,7 @@ export function useBattle(params: UseBattleParams) {
           const logColor = isCrit ? '#ff6b35' : chargeMult > 1 ? '#e74c3c' : rel.type === 'strong' ? '#ff6b35' : undefined;
           addBattleLog(`${m.name} atacou! Causou ${dmg} de dano${chargedTag}${critTag}${relTag}.`, logColor);
           spawnDmgNumber(dmg, 'enemy', 'enemy');
+          applyEquipDamage(b, m, dmg, 'doubleShadowPct');
           triggerShake('enemy');
           spawnEffect('attackHit', 'enemy', { magnitude: dmg, isCrit, isCharged: chargeMult > 1, relation: rel.type, element: gBE(m) });
           // v0.39: Efeito pixel art de sword slash no inimigo (alinhado ao canvas)
@@ -3062,6 +3097,7 @@ export function useBattle(params: UseBattleParams) {
           const logColor = chargeMult > 1 ? '#e74c3c' : rel.type === 'strong' ? '#ff6b35' : undefined;
           addBattleLog(`${m.name} usou magia! Causou ${dmg} de dano magico${chargedTag}${relTag}.`, logColor);
           spawnDmgNumber(dmg, 'enemy', 'enemy');
+          applyEquipDamage(b, m, dmg, 'doubleShadowPct');
           triggerShake('enemy');
           // v0.39: Efeito pixel art de magic hit no inimigo (alinhado ao canvas)
           const magicPos = battleCanvasToViewport(605, 126);
@@ -3106,16 +3142,7 @@ export function useBattle(params: UseBattleParams) {
             addBattleLog(`Conseguiu fugir! (${Math.round(fleeChance * 100)}% de chance)`, '#5dade2');
             SFX.flee();
             b.done = true;
-            // adiciona ao histórico (flee, com elemento para estatísticas)
-            gsRef.current.battleHistory.unshift({
-              day: gsRef.current.day,
-              result: 'flee',
-              enemyName: e.name,
-              enemyLevel: e.level,
-              streak: b.streak,
-              enemyElement: e.element,
-            });
-            if (gsRef.current.battleHistory.length > 20) gsRef.current.battleHistory.pop();
+            recordBattle(b, 'flee');
             // ===== Playtest log: registra turno do player (fuga) + fim de combate (fuga) =====
             PlaytestLog.logTurn({ b, m, actor: 'player', action: 'flee' });
             PlaytestLog.logCombatEnd(gsRef.current, b, 'flee');
@@ -3273,6 +3300,8 @@ export function useBattle(params: UseBattleParams) {
       const b = gs.battle;
       if (!b) return;
       const m = b.player.monster;
+      // Cobre coliseu, PvP e masmorra; as demais já foram registradas (b.recorded).
+      recordBattle(b, b.playerDied ? 'lose' : b.won ? 'win' : 'flee');
       // ===== v0.40: PvP — derrota NÃO mata o monstro (apenas desmaiou) =====
       // Restaura HP e volta ao coliseu. O recorde (por monstro) já foi aplicado pelo RunaRancher.
       if (b.isPvP) {
@@ -3392,16 +3421,7 @@ export function useBattle(params: UseBattleParams) {
         const diedKey = makeFormKey(m);
         // adiciona à galeria antes de remover o monstro
         addToGallery(m, gs.gallery);
-        // adiciona ao histórico de batalhas (loss, com elemento para estatísticas)
-        gs.battleHistory.unshift({
-          day: gs.day,
-          result: 'lose',
-          enemyName: b.enemy.name,
-          enemyLevel: b.enemy.level,
-          streak: b.streak,
-          enemyElement: b.enemy.element,
-        });
-        if (gs.battleHistory.length > 20) gs.battleHistory.pop();
+        recordBattle(b, 'lose');
         // avança o dia mesmo com morte do monstro
         gs.day++;
         autoSave();

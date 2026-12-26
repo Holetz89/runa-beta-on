@@ -2,6 +2,7 @@
 /* eslint-disable react-hooks/refs -- Arquitetura do jogo: estado mutável em useRef + forceUpdate()
    no parent (RunaRancher.tsx); leitura de refs durante o render é intencional. */
 
+import { getActiveEvents } from '../seasonalEvents';
 import type { GS } from '../ui';
 import type { ToastType } from '../types';
 import { formatGold } from '../data';
@@ -1886,6 +1887,21 @@ export default function CityScreen({
           style={{ cursor: 'pointer' }}
         />
       </div>
+
+      {/* Evento sazonal ativo (toque abre a loja, onde ficam os itens) */}
+      {getActiveEvents(gs.day).map((ev) => {
+        const left = ev.daysRemaining(gs.day);
+        return (
+          <button key={ev.id} className="rr-event-card" style={{ borderColor: ev.color }} onClick={() => { SFX.click(); setShopOpen(true); }}>
+            <i className={`fas ${ev.icon}`} style={{ color: ev.color }} aria-hidden="true"></i>
+            <span className="rr-event-text">
+              <strong className="rr-font-cinzel" style={{ color: ev.color }}>{ev.name}</strong>
+              <span>{ev.description}</span>
+              {left > 0 && <em>{left === 1 ? 'Último dia' : `Faltam ${left} dias`}</em>}
+            </span>
+          </button>
+        );
+      })}
 
       {/* Barra de botões de ação rápida */}
       <div className="rr-city-btn-bar flex flex-wrap gap-2 mt-2 justify-center">

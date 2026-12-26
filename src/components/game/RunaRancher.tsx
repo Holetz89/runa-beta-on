@@ -2336,7 +2336,7 @@ export default function RunaRancher() {
 
   // equipAmulet: equipa um amuleto no monstro ativo. Se já houver um amuleto OU catalyst
   // equipado, devolve ao inventário (slot único — mutuamente exclusivos).
-  const equipAmulet = useCallback((uid: string) => {
+  const equipAmulet = useCallback((uid: string, stay?: boolean) => {
     safe(() => {
       const gs = gsRef.current;
       if (!gs.monster) { addToast('Nenhum monstro ativo!', 'danger'); SFX.error(); return; }
@@ -2386,7 +2386,7 @@ export default function RunaRancher() {
       SFX.click();
       unlockAchievement('first_equip'); // v0.16.9: conquista "O mundo da moda"
       setInventoryOpen(false); // fecha o inventário
-      setEquipmentOpen(true);  // reabre o modal de equipamento
+      if (!stay) setEquipmentOpen(true); // reabre o modal de equipamento
       rerender();
     }, 'Erro ao equipar item');
   }, [addToast, rerender, safe, unlockAchievement]);
@@ -2539,7 +2539,7 @@ export default function RunaRancher() {
 
   // equipFusionCatalyst: vincula um catalyst ao monstro ativo. Se já tiver um catalyst
   // OU amuleto equipado, devolve ao inventário (slot único — mutuamente exclusivos).
-  const equipFusionCatalyst = useCallback((uid: string) => {
+  const equipFusionCatalyst = useCallback((uid: string, stay?: boolean) => {
     safe(() => {
       const gs = gsRef.current;
       if (!gs.monster) { addToast('Nenhum monstro ativo!', 'danger'); SFX.error(); return; }
@@ -2586,7 +2586,7 @@ export default function RunaRancher() {
       addToast(`${def.name} vinculado a ${gs.monster.name}!`, 'success');
       SFX.click();
       setInventoryOpen(false); // fecha o inventário
-      setEquipmentOpen(true);  // reabre o modal de equipamento
+      if (!stay) setEquipmentOpen(true); // reabre o modal de equipamento
       rerender();
     }, 'Erro ao vincular catalisador');
   }, [addToast, rerender, safe]);
@@ -4890,7 +4890,7 @@ EXPORT CSV (sempre disponivel — não modifica estado):
               if (!dg) return null;
               const dgDef = getDungeonTypeDef(dg.type);
               const dgDaysLeft = dg.expiresDay - gs.day;
-              const dgExplored = dg.rooms.filter((r) => r.explored).length;
+              const dgExplored = dg.rooms.filter((r) => r.revealed && (r.explored || r.seen)).length;
               // Espelho local de isBossDefeated (dungeonLogic) — derivado inline
               // aqui para não ampliar o escopo deste bloco de edição.
               const dgBossDown = dg.rooms.find((r) => r.id === dg.bossRoomId)?.cleared === true;
@@ -4957,11 +4957,8 @@ EXPORT CSV (sempre disponivel — não modifica estado):
                             <i className="fas fa-hourglass-half mr-0.5"></i>{dgDaysLeft <= 0 ? 'Colapsa hoje!' : `Colapsa em ${dgDaysLeft}d`}
                           </span>
                           <span style={{ color: 'var(--rr-m)' }}>
-                            <i className="fas fa-door-open mr-0.5"></i>{dgExplored}/{dg.rooms.length} salas
+                            <i className="fas fa-door-open mr-0.5"></i>{dgExplored} salas descobertas
                           </span>
-                          {dg.hasGuildRelic && !dg.relicDelivered && (
-                            <span style={{ color: '#b388ff' }}><i className="fas fa-gem mr-0.5"></i>Relíquia da guilda</span>
-                          )}
                           {dgBossDown && (
                             <span style={{ color: '#2ecc71' }}><i className="fas fa-skull-crossbones mr-0.5"></i>Boss derrotado</span>
                           )}
@@ -5790,6 +5787,10 @@ EXPORT CSV (sempre disponivel — não modifica estado):
         addToast={addToast}
         startDungeonBattle={startDungeonBattle}
         onMutate={rerender}
+        onEquipItem={(uid) => equipAmulet(uid, true)}
+        onUnequipItem={unequipAmulet}
+        onEquipFusionCatalyst={(uid) => equipFusionCatalyst(uid, true)}
+        onUnequipFusionCatalyst={unequipFusionCatalyst}
       />
 
       {/* ===== v0.41: Modal de descoberta de masmorra (streak de combate) ===== */}

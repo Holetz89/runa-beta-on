@@ -159,3 +159,14 @@
 @keyframes rr-runes-drift { to { transform: translate3d(480px, 480px, 0); } }
 .rr-no-animations .rr-title-bg > div { animation: none; }
 @media (prefers-reduced-motion: reduce) { .rr-title-bg > div { animation: none; } }
+
+/* Mapa: os quatro botões dividem a largura da janela */
+.rr-map-actions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; width: 100%; }
+.rr-map-actions .rr-btn { min-width: 0; min-height: 42px; padding: 8px 2px; font-size: 12px; white-space: nowrap; }
+
+/* Card do evento sazonal na cidade */
+.rr-event-card { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 8px; padding: 10px 12px; border: 1px solid; border-radius: 10px; background: var(--rr-c); color: var(--rr-t); text-align: left; cursor: pointer; }
+.rr-event-card > i { font-size: 26px; flex-shrink: 0; }
+.rr-event-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 12px; }
+.rr-event-text strong { font-size: 14px; }
+.rr-event-text em { font-style: normal; font-weight: 700; color: var(--rr-al); }

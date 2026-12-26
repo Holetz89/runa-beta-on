@@ -117,7 +117,8 @@ export default function BattleScreen({
   const castSpell = (skillId?: string) => {
     setSkillPanelOpen(false);
     const skill = skillId ? SKILLS[skillId] : undefined;
-    const dealsDamage = !skill || (!!skill.effect.damage && (skill.chargeTurns !== 1 || !!b?.isCharging));
+    // neutras sempre pedem a runa; as de elemento, só quando causam dano
+    const dealsDamage = !skill || skill.element === 'general' || (!!skill.effect.damage && (skill.chargeTurns !== 1 || !!b?.isCharging));
     if (drawRunes && dealsDamage && gs.tutorialStep <= 0 && !b?.isPvP) {
       setAutoRunning(false);
       setAutoSkip(false);
@@ -983,6 +984,7 @@ export default function BattleScreen({
       {casting && b && !b.done && m && (
         <RuneCast
           element={gBE(m)}
+          skill={casting.skillId ? SKILLS[casting.skillId] : undefined}
           spellName={casting.skillId ? SKILLS[casting.skillId].name : 'Magia'}
           onCast={onRuneCast}
           onCancel={cancelCast}

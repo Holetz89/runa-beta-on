@@ -293,7 +293,6 @@ export function GuildModal(props: GuildModalProps) {
           rank={rank}
           reputation={guild.reputation}
           tokens={guild.tokens}
-          currentDay={currentDay}
           onClose={onClose}
         />
 
@@ -440,11 +439,10 @@ export function GuildModal(props: GuildModalProps) {
 // Subcomponentes
 // =============================================================================
 
-function GuildHeader({ rank, reputation, tokens, currentDay, onClose }: {
+function GuildHeader({ rank, reputation, tokens, onClose }: {
   rank: ReturnType<typeof getGuildRank>;
   reputation: number;
   tokens: number;
-  currentDay: number;
   onClose: () => void;
 }) {
   return (
@@ -456,32 +454,15 @@ function GuildHeader({ rank, reputation, tokens, currentDay, onClose }: {
       }}
     >
       <div className="flex items-center gap-3">
-        <div
-          style={{
-            width: 44, height: 44, borderRadius: 6,
-            background: `linear-gradient(135deg, ${rank.color}, ${rank.color}80)`,
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            boxShadow: `0 0 14px ${rank.color}80, inset 0 0 8px rgba(0,0,0,0.4)`,
-            border: '1px solid rgba(255,255,255,0.2)',
-          }}
-        >
-          <i className={`fas ${rank.icon} text-xl`} style={{ color: '#fff', textShadow: '0 1px 3px rgba(0,0,0,0.6)' }}></i>
-        </div>
         <div>
           <h3 className="rr-font-cinzel text-lg font-bold" style={{ color: 'var(--rr-al)', lineHeight: 1 }}>
             Sala da Guilda
           </h3>
           <div className="flex items-center gap-2 mt-1 text-xs" style={{ color: 'var(--rr-m)' }}>
-            <span style={{ color: rank.color, fontWeight: 600 }}>
-              {rank.emoji} {rank.name}
-            </span>
-            <span style={{ opacity: 0.5 }}>·</span>
             {/* v0.44.7: moedas padronizadas — PR = estrela branca, TK = diamante roxo */}
             <span><i className="fas fa-star mr-1" style={{ color: '#fff' }}></i>{reputation} PR</span>
             <span style={{ opacity: 0.5 }}>·</span>
             <span><i className="fas fa-gem mr-1" style={{ color: '#9b59b6' }}></i>{tokens} tokens</span>
-            <span style={{ opacity: 0.5 }}>·</span>
-            <span><i className="fas fa-calendar-day mr-1" style={{ color: 'var(--rr-a)' }}></i>Dia {currentDay}</span>
           </div>
         </div>
       </div>

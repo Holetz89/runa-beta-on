@@ -201,7 +201,7 @@ export const GUILD_RANKS: RankDef[] = [
   {
     id: 'aprendiz',
     name: 'Aprendiz',
-    prRequired: 10,
+    prRequired: 20,
     color: '#7d7d7d', // cinza
     icon: 'fa-shield',
     emoji: '🥈',
@@ -221,7 +221,7 @@ export const GUILD_RANKS: RankDef[] = [
   {
     id: 'cacador',
     name: 'Cacador',
-    prRequired: 30,
+    prRequired: 60,
     color: '#27ae60', // verde
     icon: 'fa-crosshairs',
     emoji: '🎯',
@@ -241,7 +241,7 @@ export const GUILD_RANKS: RankDef[] = [
   {
     id: 'veterano',
     name: 'Veterano',
-    prRequired: 100,
+    prRequired: 200,
     color: '#2980b9', // azul
     icon: 'fa-medal',
     emoji: '🔵',
@@ -261,7 +261,7 @@ export const GUILD_RANKS: RankDef[] = [
   {
     id: 'elite',
     name: 'Elite',
-    prRequired: 300,
+    prRequired: 600,
     color: '#8e44ad', // roxo
     icon: 'fa-crown',
     emoji: '🟣',
@@ -281,7 +281,7 @@ export const GUILD_RANKS: RankDef[] = [
   {
     id: 'lenda',
     name: 'Lenda',
-    prRequired: 400,
+    prRequired: 800,
     color: '#daa520', // dourado
     icon: 'fa-trophy',
     emoji: '🟡',

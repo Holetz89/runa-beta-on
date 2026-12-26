@@ -235,17 +235,31 @@ function drawChest(ctx: CanvasRenderingContext2D, cx: number, cy: number, s: num
   px(ctx, cx - 2 * u, cy + 1.6 * u, 4 * u, 0.5 * u, PAL.floorSpeck);
 }
 
-// ===== Olhos de monstro na escuridão (monstro vivo na sala) =====
-function drawMonsterEyes(ctx: CanvasRenderingContext2D, cx: number, cy: number, s: number, t: number) {
-  const u = Math.max(1, Math.round(s));
-  const pulse = (Math.sin(t * 4 + cx) * 0.5 + 0.5) * 0.6 + 0.4;
+// Marcador de sala com monstro: borda vermelha pulsante + selo com caveira.
+function drawMonsterMark(ctx: CanvasRenderingContext2D, rx: number, ry: number, rw: number, rh: number, t: number) {
+  const pulse = Math.sin(t * 4 + rx) * 0.5 + 0.5;
+  const cx = rx + rw / 2;
+  const cy = ry + rh / 2;
+  const r = Math.max(15, Math.min(rw, rh) * 0.3);
   ctx.save();
-  // Glow em volta dos olhos
-  ctx.fillStyle = `rgba(255, 68, 68, ${0.12 * pulse})`;
-  ctx.fillRect(Math.round(cx - 3 * u), Math.round(cy - 2 * u), Math.round(6 * u), Math.round(3 * u));
+  ctx.strokeStyle = `rgba(255, 70, 60, ${0.6 + 0.4 * pulse})`;
+  ctx.lineWidth = 4;
+  ctx.strokeRect(rx + 2, ry + 2, rw - 4, rh - 4);
+  ctx.shadowColor = '#ff3b30';
+  ctx.shadowBlur = 8 + 10 * pulse;
+  ctx.fillStyle = '#d92d20';
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = '#fff';
+  ctx.beginPath(); ctx.arc(cx, cy - r * 0.12, r * 0.55, 0, Math.PI * 2); ctx.fill();
+  ctx.fillRect(cx - r * 0.3, cy + r * 0.2, r * 0.6, r * 0.42);
+  ctx.fillStyle = '#7a100a';
+  ctx.beginPath();
+  ctx.arc(cx - r * 0.22, cy - r * 0.12, r * 0.15, 0, Math.PI * 2);
+  ctx.arc(cx + r * 0.22, cy - r * 0.12, r * 0.15, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillRect(cx - r * 0.04, cy + r * 0.32, r * 0.08, r * 0.3);
   ctx.restore();
-  px(ctx, cx - 1.5 * u, cy - u, u, u * 0.8, PAL.eyeRed);
-  px(ctx, cx + 0.5 * u, cy - u, u, u * 0.8, PAL.eyeDark);
 }
 
 // ===== Gema relíquia (guild_relic) =====
@@ -469,6 +483,9 @@ export function drawDungeonArt(
       if (isBoss && !room.cleared) {
         drawSkull(ctx, rx + rw / 2, ry + rh / 2, u * 0.09, t, false);
       }
+      if (room.monsterSpotted && room.content === 'monster' && !room.cleared) {
+        drawMonsterMark(ctx, rx, ry, rw, rh, t);
+      }
       // v0.42 FIX: armadilha IDENTIFICADA mostra o marcador laranja "!" ANTES de
       //   entrar — este é o objetivo da Busca: você sabe ONDE ela está (nunca o tipo).
       if (room.content === 'trap' && !room.trapResolved && room.trapIdentified) {
@@ -518,7 +535,7 @@ export function drawDungeonArt(
       if (isBoss && !room.cleared) {
         drawSkull(ctx, cx, cy, u * 0.11, t, true);
       } else if (room.content === 'monster' && !room.cleared) {
-        drawMonsterEyes(ctx, cx, cy, u * 0.06, t);
+        drawMonsterMark(ctx, rx, ry, rw, rh, t);
       } else if (room.content === 'treasure' && !room.cleared) {
         drawChest(ctx, cx, cy, u * 0.08);
       } else if (room.content === 'guild_relic' && !room.cleared) {

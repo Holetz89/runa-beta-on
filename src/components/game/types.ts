@@ -543,6 +543,7 @@ export interface DungeonRoom {
   revealed: boolean;               // salas ocultas tornam-se revealed após busca
   explored: boolean;               // jogador já visitou esta sala
   cleared: boolean;                // monstro/tesouro/boss já resolvido
+  monsterSpotted?: boolean;        // avistado (modal Lutar/Recuar): o mapa marca a sala
   repopulated?: boolean;           // v0.41.1: sala ganhou novo monstro ao sair — mostra "?" (bloqueio misterioso)
   // v0.42: Armadilhas ficam OCULTAS no mapa (parecem salas vazias). Uma Busca pode
   //   identificá-la numa sala adjacente (mostra um marcador laranja — o TIPO nunca

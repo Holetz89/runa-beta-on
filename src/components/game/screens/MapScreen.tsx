@@ -2575,7 +2575,7 @@ export default function MapScreen({
   const activeDungeon = (gs as { dungeon?: DungeonState }).dungeon;
   const dungeonTypeDef = activeDungeon ? getDungeonTypeDef(activeDungeon.type) : null;
   const dungeonDaysLeft = activeDungeon ? Math.max(0, activeDungeon.expiresDay - gs.day) : 0;
-  const dungeonExplored = activeDungeon ? activeDungeon.rooms.filter((r) => r.explored).length : 0;
+  const dungeonExplored = activeDungeon ? activeDungeon.rooms.filter((r) => r.revealed && (r.explored || r.seen)).length : 0;
   const dungeonBossDown = activeDungeon ? isBossDefeated(activeDungeon) : false;
   // ===== ZOOM + DRAG state =====
   const [zoom, setZoom] = useState(1);
@@ -2958,12 +2958,11 @@ export default function MapScreen({
         </div>
 
         {/* ÁREA DE AÇÃO — botões CIDADE / RANCHO / COLISEU / ROTAS */}
-        <div className="rr-map-actions" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
+        <div className="rr-map-actions">
           <button
             className="rr-btn"
             onClick={() => { SFX.click(); showScreen('ranch'); }}
             title="Ir para o Rancho"
-            style={{ minWidth: 110 }}
           >
             <i className="fas fa-house-chimney mr-1"></i>Rancho
           </button>
@@ -2971,7 +2970,6 @@ export default function MapScreen({
             className="rr-btn"
             onClick={() => { SFX.click(); showScreen('city'); }}
             title="Ir para a Cidade"
-            style={{ minWidth: 110 }}
           >
             <i className="fas fa-city mr-1"></i>Cidade
           </button>
@@ -2979,7 +2977,6 @@ export default function MapScreen({
             className="rr-btn"
             onClick={() => { SFX.click(); showScreen('coliseum'); }}
             title="Entrar no Coliseu"
-            style={{ minWidth: 110 }}
           >
             <i className="fas fa-trophy mr-1"></i>Coliseu
           </button>
@@ -2987,7 +2984,6 @@ export default function MapScreen({
             className="rr-btn rr-btn-map"
             onClick={() => { SFX.click(); setRouteSelectOpen(true); }}
             title="Abrir seleção de rotas"
-            style={{ minWidth: 110 }}
           >
             <i className="fas fa-route mr-1"></i>Rotas
           </button>
@@ -3041,11 +3037,8 @@ export default function MapScreen({
                 {dungeonDaysLeft <= 0 ? 'Colapsa hoje!' : `Colapsa em ${dungeonDaysLeft} dia(s)`}
               </span>
               <span style={{ color: 'var(--rr-m)' }}>
-                <i className="fas fa-door-open mr-0.5"></i>{dungeonExplored}/{activeDungeon.rooms.length} salas
+                <i className="fas fa-door-open mr-0.5"></i>{dungeonExplored} salas descobertas
               </span>
-              {activeDungeon.hasGuildRelic && !activeDungeon.relicDelivered && (
-                <span style={{ color: '#b388ff' }}><i className="fas fa-gem mr-0.5"></i>Relíquia da guilda</span>
-              )}
               {dungeonBossDown && (
                 <span style={{ color: '#2ecc71' }}><i className="fas fa-skull-crossbones mr-0.5"></i>Boss derrotado</span>
               )}
