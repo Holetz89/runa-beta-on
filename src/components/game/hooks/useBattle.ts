@@ -40,23 +40,20 @@ import {
 } from '../gameLogic';
 import { getElementMultiplier, getElementRelation, getSkillElementMultiplier, getUnstableElementMultiplier } from '../elementTypes';
 import { rollCombatEvent } from '../combatEvents';
-import { BOSS_MONSTERS, rollBoss, getRoute, getElementalRouteBoss, getRaidBoss, FORGOTTEN_REALM_ALPHA_REQUIREMENT } from '../battleRoutes';
+import { BOSS_MONSTERS, rollBoss, getRoute, getRaidBoss, FORGOTTEN_REALM_ALPHA_REQUIREMENT } from '../battleRoutes';
 import { getBiomeForRoute, getBiomeElementBias, rollBiomeBiasedElement } from '../combatBiomes';
 import { getItemDef, generateItemUid } from '../itemsData';
-import {
-  DUNGEON_DISCOVERY_CHANCE, DUNGEON_MIN_STREAK, DUNGEON_TYPES,
-  generateDungeon, getRoomEnemy, clearCurrentRoom,
-} from '../dungeonLogic';
+import { DUNGEON_DISCOVERY_CHANCE, DUNGEON_MIN_STREAK, DUNGEON_TYPES, getRoomEnemy, clearCurrentRoom } from '../dungeonLogic';
 import type { DungeonType } from '../types';
 import { resolveSkillEffect, resolveSkillEffectCtx } from '../effects/skillEffectResolver';
 import { SFX, stopHeartbeatLoop } from '../sound';
-import { Music, playFanfare } from '../music';
+import { Music } from '../music';
 import { getWeekNumber, setMonthlyQuestProgress } from '../quests';
 import { SKILLS, getSkillCooldown, getUnstableSkill, type Skill } from '../skills';
 import * as PlaytestLog from '../playtestLog';
-import { getGuild, trackGuildKill, applyRankBonus, buildPreyEnemy, getGuildRank } from '../guildLogic';
+import { getGuild, trackGuildKill, applyRankBonus, buildPreyEnemy } from '../guildLogic';
 import { getColiseum, startTournament, getPlayerNextMatch, resolvePlayerMatch, getActiveTournamentForToday } from '../coliseumLogic';
-import { buildColiseumEnemy, getTournamentKey, getTitleRoundCount } from '../coliseum';
+import { buildColiseumEnemy, getTitleRoundCount } from '../coliseum';
 import { pixelEffects } from '../pixelEffects';
 
 // v0.39: Helper para mapear coordenadas do canvas de batalha (840x280) para

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { verifyToken, extractToken } from '@/lib/auth';
-import { GUILD_RANKS, getRankForPR } from '@/components/game/guild';
+import { GUILD_RANKS } from '@/components/game/guild';
 import type { PvpMonsterSnapshot } from '@/lib/pvpBattleResolver';
 
 export const runtime = 'nodejs';

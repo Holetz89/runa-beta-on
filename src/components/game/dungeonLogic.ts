@@ -14,10 +14,7 @@
 //
 // Ao sair para descansar/curar, algumas salas podem ser repovoadas com monstros.
 
-import type {
-  DungeonState, DungeonRoom, DungeonType, RelicType, Enemy, ElementKey,
-  TrapType, TrapAction,
-} from './types';
+import type { DungeonState, DungeonRoom, DungeonType, RelicType, Enemy, TrapType, TrapAction } from './types';
 import { generateEnemy } from './gameLogic';
 import { generateItemUid, getItemDef } from './itemsData';
 
@@ -153,9 +150,6 @@ export const RELIC_DEFS: Array<{
 export function getRelicDef(type: RelicType) {
   return RELIC_DEFS.find((r) => r.type === type)!;
 }
-
-// IDs dos itens de relíquia (para itemsData.ts).
-export const RELIC_ITEM_IDS = RELIC_DEFS.map((r) => r.itemId);
 
 // ===== v0.41.5: Geração de masmorra (Physics Push + MST + Loops) =====
 // Substitui o BSP antigo. Algoritmo:

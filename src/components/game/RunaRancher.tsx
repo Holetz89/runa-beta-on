@@ -15,21 +15,7 @@ import {
   gFN,
   getAllFormKeys,
 } from './monsterDraw';
-import {
-  checkLevelUp,
-  generateEnemy,
-  monsterAge,
-  addToGallery,
-  getCurableHpMax,
-  clampHpToCurable,
-  addTempBuff,
-  MAX_TONICS_PER_WEEK,
-  BATTLE_START_ENERGY,
-  makeMonsterFromRune,
-  type LevelUpResult,
-  type RunePoint,
-  type RuneAnalysis,
-} from './gameLogic';
+import { checkLevelUp, generateEnemy, monsterAge, addToGallery, clampHpToCurable, addTempBuff, MAX_TONICS_PER_WEEK, BATTLE_START_ENERGY, makeMonsterFromRune, type LevelUpResult, type RunePoint, type RuneAnalysis } from './gameLogic';
 import { readSlot, writeSlot, migrateMonster, AUTO_SLOT, ONLINE_AUTO_SLOT, getSlotKey, preloadSaveFields, serializeSaveData } from './saveManager';
 import {
   INITIAL_GS,
@@ -66,7 +52,7 @@ import { generateRandomName } from './names';
 import { Music, setMusicEngine, setMusicVolume, unlockMobileAudio, type TrackName } from './music';
 import { ACHIEVEMENTS, checkAchievements, type AchievementContext, type Achievement } from './achievements';
 import { maybeResetQuests, updateQuestProgress, claimQuest, maybeResetWeeklyQuests, updateWeeklyQuestProgress, claimWeeklyQuest, maybeResetMonthlyQuests, updateMonthlyQuestProgress, claimMonthlyQuest, getWeekNumber, isQuestComplete, type QuestType, type Quest } from './quests';
-import { RARITIES, type Rarity } from './rarity';
+import { RARITIES } from './rarity';
 import { getShopItem, applyItemEffect, getDynamicCost } from './shop';
 import { type RanchEvent, type EventEffectResult, RANCH_EVENTS, applyEventEffect } from './events';
 import { loadSettings, updateSetting, setSetting, type GameSettings, DEFAULT_SETTINGS, type MusicEngineKind } from './settings';
@@ -79,8 +65,8 @@ import { openChapters } from './runas/story';
 import { drawBattleScenery, drawContactShadow } from './runas/battleScenery';
 import { strikeOffset, type Strike } from './runas/battleMotion';
 import { type CombatEvent } from './combatEvents';
-import { getSeason, type SeasonInfo } from './calendar';
-import { ranchScale, battlePlayerScale, battleEnemyScale, BATTLE_SPOT, battleFootY, isAdult, SCALE } from './renderScale';
+import { getSeason } from './calendar';
+import { ranchScale, battlePlayerScale, battleEnemyScale, BATTLE_SPOT, battleFootY, SCALE } from './renderScale';
 import { useAuth, authFetch } from '@/lib/auth-context';
 import LoginModal from './LoginModal';
 import UserProfileModal from './UserProfileModal';
@@ -93,7 +79,7 @@ import MapScreen, { drawWorldMap } from './screens/MapScreen';
 import CityScreen, { drawCity } from './screens/CityScreen';
 import ColiseumScreen from './screens/ColiseumScreen';
 import DungeonScreen from './screens/DungeonScreen';
-import { generateDungeon, checkDungeonExpiry, getDungeonTypeDef, getRelicDef, RELIC_DEFS } from './dungeonLogic';
+import { generateDungeon, checkDungeonExpiry, getDungeonTypeDef } from './dungeonLogic';
 import type { DungeonType } from './types';
 import { getEventItem, type EventItem } from './seasonalEvents';
 import { InventoryModal } from './InventoryModal';
@@ -102,8 +88,8 @@ import { GuildModal } from './GuildModal';
 import { ColiseumModal, TournamentLiveModal, CalendarModal, SpectateTournamentModal } from './ColiseumModal';
 import { PvpBattleSync } from './PvpBattleSync';
 import { usePvpBattle } from './hooks/usePvpBattle';
-import { getTournamentCalendar, getTodayTournament, getTournamentKey, TOURNAMENT_DEFS, getTournamentRewards } from './coliseum';
-import { registerForTournament, getColiseum, getActiveTournamentForToday } from './coliseumLogic';
+import { getTournamentKey, TOURNAMENT_DEFS, getTournamentRewards } from './coliseum';
+import { getColiseum, getActiveTournamentForToday } from './coliseumLogic';
 import { useBattle, type CosmicResultData } from './hooks/useBattle';
 import { useBattleEffects } from './effects/useBattleEffects';
 import { useSaveSystem } from './hooks/useSaveSystem';
@@ -112,12 +98,11 @@ import { useFusion } from './hooks/useFusion';
 import { useRuneSystem } from './hooks/useRuneSystem';
 import * as PlaytestLog from './playtestLog';
 import { SKILLS } from './skills';
-import { getItemDef, generateItemUid, ALL_ITEMS, CRAFTING_RECIPES, FUSION_CATALYST_ITEMS } from './itemsData';
+import { getItemDef, generateItemUid, CRAFTING_RECIPES, FUSION_CATALYST_ITEMS } from './itemsData';
 import { exportItemsCsv, exportAchievementsCsv, exportSpellsCsv } from './csvExport';
 
 const RANCH_CANVAS_W = 840;
 const RANCH_CANVAS_H = 320;
-const RANCH_MONSTER_SCALE = (0.3 * 320) / 100 * 0.75; // Reduzido para 75% do tamanho original
 // ===== World Map & City canvas dimensions (Task 3) =====
 const MAP_CANVAS_W = 840;
 // Task: canvas RETANGULAR (840×520) — ilha ocupa ~90% da altura, visível sem drag.

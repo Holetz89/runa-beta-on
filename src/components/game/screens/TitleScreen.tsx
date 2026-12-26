@@ -1,10 +1,8 @@
 'use client';
 
-import { SFX } from '../sound';
 import { RUNE_GLYPHS, glyphPath } from '../runas/runeGlyphs';
 import type { ElementKey } from '../types';
-import { INITIAL_GS } from '../ui';
-import { readSlot, writeSlot, getSlotKey, AUTO_SLOT, ONLINE_AUTO_SLOT } from '../saveManager';
+import { readSlot, writeSlot, AUTO_SLOT, ONLINE_AUTO_SLOT } from '../saveManager';
 import { authFetch } from '@/lib/auth-context';
 import { GAME_VERSION } from '../data';
 import type { SaveSlotData, ToastType } from '../types';

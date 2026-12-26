@@ -1,40 +1,12 @@
 'use client';
 
 import { useEffect, useRef, useState, useCallback } from 'react';
-import type { CSSProperties } from 'react';
-import { SFX } from './sound';
-import type { Monster, Enemy, BattleState, SaveSlotData, ToastMsg, ToastType, BattleHistoryEntry, ElementKey } from './types';
-import { SAVE_VERSION, EL, FN, FOODS, TRAINS, STAT_LABELS, EXCL_PAIRS, EXCL_NAMES, ELEMENT_LIST, FOOD_PREFS, formatGold } from './data';
-import {
-  drawMonster,
-  drawRanchEnv,
-  drawBattleEnv,
-  gE,
-  gBE,
-  gET,
-  gFN,
-  gBK,
-  getAllFormKeys,
-  makeFormKey,
-  mFD,
-} from './monsterDraw';
+import type { Monster, BattleState, SaveSlotData, ToastMsg, BattleHistoryEntry, ElementKey } from './types';
+import { EL, STAT_LABELS, formatGold } from './data';
+import { drawMonster, getAllFormKeys, mFD } from './monsterDraw';
 import { getItemDef } from './itemsData';
-import {
-  analyzeRune,
-  makeMonsterFromRune,
-  checkLevelUp,
-  generateEnemy,
-  fuseMonsters,
-  rollSadRefusal,
-  monsterAge,
-  addToGallery,
-  getCurableHpMax,
-  BATTLE_START_ENERGY,
-  BATTLE_ACTION_ENERGY,
-  type LevelUpResult,
-  type RunePoint,
-} from './gameLogic';
-import { readSlot, writeSlot, listAllSlots, migrateMonster, getIncompatIssues, TOTAL_SLOTS } from './saveManager';
+import { getCurableHpMax, type LevelUpResult } from './gameLogic';
+import { listAllSlots } from './saveManager';
 import { createInitialGuildState } from './guild';
 import { createInitialColiseumState } from './coliseum';
 import { ACHIEVEMENTS, type Achievement } from './achievements';

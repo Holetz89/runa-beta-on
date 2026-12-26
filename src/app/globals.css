@@ -1,124 +1,10 @@
 @import "tailwindcss";
-@import "tw-animate-css";
 
-@custom-variant dark (&:is(.dark *));
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
-  --color-ring: var(--ring);
-  --color-input: var(--input);
-  --color-border: var(--border);
-  --color-destructive: var(--destructive);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-accent: var(--accent);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-muted: var(--muted);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-secondary: var(--secondary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-primary: var(--primary);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-popover: var(--popover);
-  --color-card-foreground: var(--card-foreground);
-  --color-card: var(--card);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-}
-
-:root {
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
-}
-
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
-}
-
-@layer base {
-  * {
-    @apply border-border outline-ring/50;
-  }
-  body {
-    @apply bg-background text-foreground;
-  }
+html {
+  background: #0f0b07;
+  color-scheme: dark;
+  scrollbar-width: thin;
+  scrollbar-color: #3d2e1a transparent;
 }
 
 /* ===== Runa Rancher Game Styles ===== */
@@ -136,6 +22,7 @@
   min-height: 100vh;
   overflow-x: hidden;
 }
+.rr-root :focus-visible { outline: 2px solid var(--rr-al); outline-offset: 2px; }
 
 .rr-font-cinzel { font-family: 'Cinzel', serif; }
 
@@ -162,7 +49,7 @@
   color: var(--rr-al);
   border-radius: 8px;
   cursor: pointer;
-  transition: all .3s;
+  transition: border-color .15s, background-color .15s, transform .15s;
   font-size: 13px;
   font-weight: 700;
   letter-spacing: .5px;
@@ -170,8 +57,7 @@
 .rr-btn:hover {
   border-color: var(--rr-a);
   background: linear-gradient(135deg,#3d2e1a,#2a1f10);
-  transform: translateY(-2px);
-  box-shadow: 0 4px 20px rgba(212,160,23,.2);
+  transform: translateY(-1px);
 }
 .rr-btn:active { transform: translateY(0); }
 .rr-btn:disabled { opacity:.35; cursor:default; transform:none!important; box-shadow:none!important; pointer-events:none; }
@@ -202,8 +88,7 @@
 /* AREA DE STATUS + AREA DE ACOES juntas = largura do rancho */
 .rr-ranch-stats-panel { flex:1 1 50%; min-width:0; }
 .rr-ranch-actions-panel { flex:1 1 50%; min-width:0; display:flex; flex-direction:column; gap:8px; }
-.rr-ranch-btns-grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; }
-.rr-ranch-btns-grid .rr-btn { width:100%; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding:9px 6px; font-size:11px; }
+.rr-ranch-btns-grid { display:grid; }
 
 /* =============================================================================
    v0.44: Masmorra — moldura CONTÍNUA e sólida, cantos arredondados suaves,
@@ -290,7 +175,7 @@
 @keyframes rr-float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-10px)} }
 @keyframes rr-pulse-glow { 0%,100%{box-shadow:0 0 10px rgba(212,160,23,.2)} 50%{box-shadow:0 0 30px rgba(212,160,23,.5)} }
 @keyframes rr-floatUp { 0%{opacity:1;transform:translateY(0)} 100%{opacity:0;transform:translateY(-40px)} }
-@keyframes rr-panelIn { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:translateY(0)} }
+@keyframes rr-panelIn { from{opacity:0;translate:0 12px} }
 @keyframes rr-modalFade { from{opacity:0} to{opacity:1} }
 @keyframes rr-spin { from{transform:rotate(0)} to{transform:rotate(360deg)} }
 @keyframes rr-summonPulse { 0%,100%{transform:scale(1) rotate(0deg);opacity:.8;filter:drop-shadow(0 0 20px rgba(212,160,23,.6))} 50%{transform:scale(1.15) rotate(8deg);opacity:1;filter:drop-shadow(0 0 50px rgba(212,160,23,1))} }
@@ -301,7 +186,6 @@
 @keyframes rr-luGlow { 0%,100%{text-shadow:0 0 10px rgba(212,160,23,.4)} 50%{text-shadow:0 0 30px rgba(212,160,23,.9),0 0 60px rgba(212,160,23,.4)} }
 @keyframes rr-luSlideIn { from{opacity:0;transform:translateY(30px) scale(.9)} to{opacity:1;transform:translateY(0) scale(1)} }
 @keyframes rr-luStatPop { 0%{opacity:0;transform:translateX(-20px)} 100%{opacity:1;transform:translateX(0)} }
-@keyframes rr-critFlash { 0%,100%{opacity:1} 50%{opacity:.5} }
 @keyframes rr-heartFloat { 0%{opacity:1;transform:translate(0,0) scale(.6)} 50%{opacity:1;transform:translate(var(--hx,0),-30px) scale(1)} 100%{opacity:0;transform:translate(var(--hx,0),-60px) scale(.8)} }
 
 .rr-anim-float { animation: rr-float 3s ease-in-out infinite; }
@@ -403,7 +287,7 @@
 .rr-battle-log::-webkit-scrollbar-thumb { background: var(--rr-br); border-radius:3px; }
 .rr-battle-log::-webkit-scrollbar-track { background: transparent; }
 
-.rr-food-item, .rr-train-item { transition: all .2s; cursor:pointer; }
+.rr-food-item, .rr-train-item { transition: border-color .15s, transform .15s; cursor:pointer; }
 .rr-food-item:hover, .rr-train-item:hover { border-color: var(--rr-a); transform: translateY(-2px); }
 
 .rr-mini-panel {
@@ -499,7 +383,7 @@ body.rr-vignette-dark::after { background:radial-gradient(ellipse at center,tran
 .rr-error-popup .title { font-weight:800; color:#ff8888; margin-bottom:4px; font-family:'Cinzel',serif; }
 
 @media (prefers-reduced-motion: reduce) {
-  .rr-root * { animation-duration:0s !important; transition-duration:0s !important; }
+  .rr-root *, .rr-root *::before, .rr-root *::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
 }
 
 .rr-scroll-thin::-webkit-scrollbar { width:6px; }
@@ -514,11 +398,7 @@ body.rr-vignette-dark::after { background:radial-gradient(ellipse at center,tran
 /* Labels das barras maiores e mais legíveis */
 .rr-ranch-stats-panel .text-xs.w-16 { font-size: 11px !important; font-weight: 600; }
 
-/* Botões da grade com mais respiro */
-.rr-ranch-btns-grid { gap: 10px; }
-.rr-ranch-btns-grid .rr-btn { padding: 10px 6px; font-size: 11px; }
-
-/* VS com glow dourado */
+/* VS */
 #screen-battle .rr-font-cinzel.font-black.mx-3 {
   color: var(--rr-a) !important;
   font-size: 1.3rem !important;
@@ -711,7 +591,7 @@ body.rr-vignette-dark::after { background:radial-gradient(ellipse at center,tran
 
 /* Battle action button hover effects */
 #screen-battle .rr-btn:not(:disabled):hover {
-  transform: translateY(-2px) scale(1.05);
+  transform: translateY(-1px);
 }
 
 /* ===== Fase 3: Quests + polish ===== */
@@ -772,7 +652,7 @@ body.rr-vignette-dark::after { background:radial-gradient(ellipse at center,tran
 
 /* Screen transition fade */
 .rr-screen {
-  animation: rr-screenFade .3s ease both;
+  animation: rr-screenFade .3s ease backwards;
 }
 @keyframes rr-screenFade {
   from { opacity: 0; transform: translateY(8px); }
@@ -878,8 +758,6 @@ body.rr-vignette-dark::after { background:radial-gradient(ellipse at center,tran
   .rr-screen { padding: 8px; max-width: 100%; }
   .rr-ranch-layout { flex-direction: column; }
   .rr-ranch-stats-panel, .rr-ranch-actions-panel { flex: 1 1 100%; width: 100%; }
-  .rr-ranch-btns-grid { grid-template-columns: 1fr 1fr; }
-  .rr-ranch-btns-grid .rr-btn { font-size: 10px; padding: 8px 4px; }
   .rr-env-canvas { max-width: 100%; height: auto; }
   .rr-font-cinzel.text-5xl { font-size: 2.5rem; }
   .rr-font-cinzel.text-7xl { font-size: 3rem; }
@@ -930,7 +808,7 @@ body.rr-vignette-dark::after { background:radial-gradient(ellipse at center,tran
   from { opacity: 0; transform: translateX(20px); }
   to { opacity: 1; transform: translateX(0); }
 }
-.rr-screen.active { animation: rr-screenSlideIn .25s ease both; }
+.rr-screen.active { animation: rr-screenSlideIn .25s ease backwards; }
 
 /* Damage number super efetivo */
 .rr-dmg-float.rr-dmg-crit { font-size: 28px; color: #f0c040 !important; text-shadow: 0 0 10px rgba(240,192,64,.8), 0 2px 4px rgba(0,0,0,.9); }
@@ -1007,7 +885,7 @@ body.rr-vignette-dark::after { background:radial-gradient(ellipse at center,tran
   appearance: none;
   -webkit-appearance: none;
 }
-.rr-toggle-switch.on { background: linear-gradient(135deg, #27ae60, #2ecc71); box-shadow: 0 0 8px rgba(46,204,113,.3); }
+.rr-toggle-switch.on { background: linear-gradient(135deg, #27ae60, #2ecc71); }
 .rr-toggle-switch.off { background: #3a3025; }
 .rr-toggle-knob {
   position: absolute;
@@ -1194,7 +1072,7 @@ body.rr-vignette-dark::after { background:radial-gradient(ellipse at center,tran
 .rr-time-of-day-compact .rr-tod-compact-week { color: #c084fc; font-weight: 700; }
 
 /* Display de ouro */
-.rr-gold-display { padding: 6px 12px; border-radius: 8px; background: rgba(0,0,0,.35); border: 1px solid rgba(240,192,64,.3); box-shadow: inset 0 1px 0 rgba(255,255,255,.05); text-shadow: 0 0 6px rgba(240,192,64,.3); }
+.rr-gold-display { padding: 6px 12px; border-radius: 8px; background: rgba(0,0,0,.35); border: 1px solid rgba(240,192,64,.3); text-shadow: 0 0 6px rgba(240,192,64,.3); }
 
 /* Display de nível */
 .rr-level-display { padding: 6px 12px; border-radius: 8px; background: rgba(0,0,0,.35); border: 1px solid var(--rr-br); flex-shrink: 0; }
@@ -1214,12 +1092,11 @@ body.rr-vignette-dark::after { background:radial-gradient(ellipse at center,tran
 /* CRYO slot indicators */
 .rr-cryo-slots { display: inline-grid; grid-template-columns: repeat(3, 6px); grid-template-rows: repeat(2, 6px); gap: 2px; margin-left: 4px; padding: 3px; border-radius: 4px; background: rgba(0,0,0,.4); border: 1px solid rgba(72,209,199,.25); width: max-content; height: max-content; vertical-align: middle; }
 .rr-cryo-slot { display: block; width: 6px; height: 6px; border-radius: 50%; background: rgba(72,209,199,.12); border: 1px solid rgba(72,209,199,.3); transition: all .2s; }
-.rr-cryo-slot.filled { background: linear-gradient(135deg, #48d1cc, #5dade2); border-color: #48d1cc; box-shadow: 0 0 4px rgba(72,209,199,.6); }
+.rr-cryo-slot.filled { background: linear-gradient(135deg, #48d1cc, #5dade2); border-color: #48d1cc; }
 .rr-btn-cryo:disabled .rr-cryo-slot.filled { background: linear-gradient(135deg, #e74c3c, #ff6b6b); border-color: #e74c3c; box-shadow: 0 0 4px rgba(231,76,60,.6); animation: rr-cryoFullPulse 1.2s ease-in-out infinite; }
 @keyframes rr-cryoFullPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
 
-/* Ranch btns grid - standardized sizes */
-.rr-ranch-btns-grid .rr-btn { width:100%; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding:9px 6px; font-size:11px; height:42px; display:flex; align-items:center; justify-content:center; gap:2px; }
+.rr-ranch-btns-grid .rr-btn { display:flex; align-items:center; justify-content:center; gap:2px; width:100%; min-width:0; padding:9px 6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 
 /* Vinheta heartbeat */
 body.rr-vignette-red::after { animation: rr-heartbeat 1.8s ease-in-out infinite; }
@@ -1378,20 +1255,6 @@ body.rr-vignette-red::after { animation: rr-heartbeat 1.8s ease-in-out infinite;
   letter-spacing: 0.5px;
 }
 
-/* ===== CRYO fog effect (empty-state CRYO button) ===== */
-.rr-cryo-fog {
-  box-shadow: 0 0 15px rgba(72, 209, 199, 0.3), inset 0 0 10px rgba(72, 209, 199, 0.1);
-  animation: rr-cryoFog 3s ease-in-out infinite;
-}
-@keyframes rr-cryoFog {
-  0%, 100% {
-    box-shadow: 0 0 15px rgba(72, 209, 199, 0.3), inset 0 0 10px rgba(72, 209, 199, 0.1);
-  }
-  50% {
-    box-shadow: 0 0 25px rgba(72, 209, 199, 0.5), inset 0 0 15px rgba(72, 209, 199, 0.2);
-  }
-}
-
 /* Empty-state CTAs (Invocar + Ver CRYO) */
 .rr-empty-cta {
   display: inline-flex;
@@ -1452,3 +1315,17 @@ body.rr-vignette-red::after { animation: rr-heartbeat 1.8s ease-in-out infinite;
 }
 .rr-tip-clickable.active::after { display:block; }
 .rr-tip-clickable:hover { color: var(--rr-a); }
+
+/* ===== CRYO fog effect (empty-state CRYO button) ===== */
+.rr-cryo-fog {
+  box-shadow: 0 0 15px rgba(72, 209, 199, 0.3), inset 0 0 10px rgba(72, 209, 199, 0.1);
+  animation: rr-cryoFog 3s ease-in-out infinite;
+}
+@keyframes rr-cryoFog {
+  0%, 100% {
+    box-shadow: 0 0 15px rgba(72, 209, 199, 0.3), inset 0 0 10px rgba(72, 209, 199, 0.1);
+  }
+  50% {
+    box-shadow: 0 0 25px rgba(72, 209, 199, 0.5), inset 0 0 15px rgba(72, 209, 199, 0.2);
+  }
+}

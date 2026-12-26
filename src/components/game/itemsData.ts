@@ -13,7 +13,7 @@
 // - fusion_catalyst: catalisa fusão de espécie especial — vinculado ao monstro
 // - special: itens de evento — não vendível, não destrutível
 
-import type { ItemDef, CraftingRecipe, ElementKey } from './types';
+import type { ItemDef, CraftingRecipe } from './types';
 import { GUILD_AMULET_DEFS } from './guild';
 
 // ===== Consumíveis (empilháveis) =====
@@ -813,10 +813,6 @@ for (const item of ALL_ITEMS) {
 
 export function getItemDef(id: string): ItemDef | undefined {
   return ITEM_MAP[id];
-}
-
-export function getItemsByCategory(category: string): ItemDef[] {
-  return ALL_ITEMS.filter((i) => i.category === category);
 }
 
 // ===== Receitas de Crafting =====

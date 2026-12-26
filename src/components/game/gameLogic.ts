@@ -1,5 +1,5 @@
-import type { Monster, Enemy, BattleState, ElementKey, FormIndex, TempBuffs } from './types';
-import { EL, FN, EXCL_PAIRS, EXCL_NAMES, ELEMENT_LIST } from './data';
+import type { Monster, Enemy, ElementKey, FormIndex, TempBuffs } from './types';
+import { EXCL_PAIRS, EXCL_NAMES, ELEMENT_LIST } from './data';
 import { gBE, mFD, fN, makeFormKey } from './monsterDraw';
 import { rollRarity, applyRarityBonus, type Rarity } from './rarity';
 import { generateWildName } from './names';

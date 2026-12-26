@@ -18,15 +18,7 @@ export const TAU = Math.PI * 2;
 // ===== Utilidades matemáticas =====
 export const clamp = (v: number, min = 0, max = 1): number => v < min ? min : v > max ? max : v;
 export const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
-export const fract = (a: number): number => a - Math.floor(a);
 export const wrap = (a: number, n: number): number => ((a % n) + n) % n;
-export const norm = (a: number, min: number, max: number): number => clamp((a - min) / (max - min));
-
-// Smoothstep (interpolação suave)
-export const smoothstep = (a: number, min: number, max: number): number => {
-  const t = norm(a, min, max);
-  return t * t * (3 - 2 * t);
-};
 
 // ===== RNG determinístico (hash-based, estilo patch.gg) =====
 export function hash(...args: number[]): number {
@@ -139,11 +131,6 @@ export function parseHex(hex: string): number {
   if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
   const n = parseInt(h.slice(0, 6), 16);
   return packRGBA(n >> 16 & 255, n >> 8 & 255, n & 255);
-}
-
-// Converte uint32 RGBA → hex string
-export function toHex(c: number): string {
-  return '#' + [red(c), green(c), blue(c)].map(v => v.toString(16).padStart(2, '0')).join('');
 }
 
 // Interpolação de cores (lerp em RGBA)

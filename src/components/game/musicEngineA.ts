@@ -245,11 +245,6 @@ function pickSynthForEvent(instrument: string | undefined, oscType: OscillatorTy
   return melodyTriangle; // default
 }
 
-// Compat: mantém pickMelodySynth para callers antigos (playFanfareOnce).
-function pickMelodySynth(type: OscillatorType | undefined, instrument?: string): any {
-  return pickSynthForEvent(instrument, type);
-}
-
 interface NoteEvent { time: number; note: number; duration: number; velocity: number; instrument?: string; oscType?: OscillatorType; }
 
 function buildEvents(notes: Note[]): { events: NoteEvent[]; duration: number } {

@@ -17,7 +17,7 @@
 //   6. Moldura de pedra escura nas bordas do canvas
 // =============================================================================
 
-import type { DungeonState, DungeonRoom } from './types';
+import type { DungeonState } from './types';
 import { getVisibleRoomIds } from './dungeonLogic';
 
 // ===== PRNG determinístico (mesma família do dungeonLogic/monsterDraw) =====
@@ -589,7 +589,3 @@ export function drawDungeonArt(
   px(ctx, W - 4, 0, 4, H, PAL.wallDark);
 }
 
-// Exporta o cache-flush (chamado se um save novo carregar com a mesma seed)
-export function clearDungeonArtCache(): void {
-  patternCache.clear();
-}

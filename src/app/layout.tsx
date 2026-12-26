@@ -1,19 +1,8 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono, Cinzel, Nunito } from "next/font/google";
+import { Geist,Geist_Mono,Cinzel,Nunito } from "next/font/google";
 import "./globals.css";
 import "@/components/game/runas/runas.css";
-import { Toaster } from "@/components/ui/toaster";
 import { AuthProvider } from "@/lib/auth-context";
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
 
 const cinzel = Cinzel({
   variable: "--font-cinzel",
@@ -29,8 +18,7 @@ const nunito = Nunito({
 
 export const metadata: Metadata = {
   title: "Runa Rancher",
-  description: "Desenhe sua runa. Invoque seu monstro. Crie, funda e lute neste rancho magico.",
-  keywords: ["Runa Rancher", "jogo", "monstros", "runas", "fusao"],
+  description: "Desenhe sua runa. Invoque seu monstro. Crie, funda e lute neste rancho mágico.",
   authors: [{ name: "Runa Rancher" }],
   icons: {
     icon: [
@@ -41,7 +29,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title: "Runa Rancher",
-    description: "Desenhe sua runa. Invoque seu monstro. Crie, funda e lute neste rancho magico.",
+    description: "Desenhe sua runa. Invoque seu monstro. Crie, funda e lute neste rancho mágico.",
     type: "website",
     locale: "pt_BR",
     siteName: "Runa Rancher",
@@ -57,7 +45,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "Runa Rancher",
-    description: "Desenhe sua runa. Invoque seu monstro. Crie, funda e lute neste rancho magico.",
+    description: "Desenhe sua runa. Invoque seu monstro. Crie, funda e lute neste rancho mágico.",
     images: ["/og-image.png"],
   },
 };
@@ -77,12 +65,11 @@ export default function RootLayout({
       </head>
       <body
         suppressHydrationWarning
-        className={`${geistSans.variable} ${geistMono.variable} ${cinzel.variable} ${nunito.variable} antialiased bg-background text-foreground`}
+        className={`${cinzel.variable} ${nunito.variable} antialiased`}
       >
         <AuthProvider>
           {children}
         </AuthProvider>
-        <Toaster />
       </body>
     </html>
   );

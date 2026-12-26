@@ -21,7 +21,6 @@
 //   d) Festival da Estrela Guia   — véspera a pós-Ano-Novo (298-300 e 1-2)          ⭐
 
 import { getDayInYear } from './calendar';
-import { getShopItem } from './shop';
 
 // ===== Tipos =====
 
@@ -280,34 +279,11 @@ export function getActivePromotions(day: number): SeasonalPromotion[] {
   return getActiveEvents(day).flatMap((e) => e.promotions);
 }
 
-/**
- * Retorna o custo com desconto de um item da SHOP_ITEMS, aplicando o MAIOR desconto
- * ativo caso múltiplos festivais promovam o mesmo item.
- * Retorna `null` se o item não existe ou não tem promoção ativa.
- *
- * Nota: o desconto é aplicado sobre o custo base do item (item.cost). Para itens com
- * custo dinâmico (potion_hp_max, exp_crystal), o caller deve aplicar o desconto sobre
- * o custo dinâmico calculado.
- */
-export function getItemDiscountedCost(shopItemId: string, day: number): number | null {
-  const shopItem = getShopItem(shopItemId);
-  if (!shopItem) return null;
-  const promos = getActivePromotions(day).filter((p) => p.shopItemId === shopItemId);
-  if (promos.length === 0) return null;
-  const maxDiscount = Math.max(...promos.map((p) => p.discountPercent));
-  return Math.floor(shopItem.cost * (1 - maxDiscount / 100));
-}
-
 /** Retorna o percentual de desconto ativo para um item (0 se nenhum). Usa o maior. */
 export function getItemDiscountPercent(shopItemId: string, day: number): number {
   const promos = getActivePromotions(day).filter((p) => p.shopItemId === shopItemId);
   if (promos.length === 0) return 0;
   return Math.max(...promos.map((p) => p.discountPercent));
-}
-
-/** Busca um festival pelo ID. */
-export function getEventById(id: SeasonalEventId): SeasonalEvent | undefined {
-  return SEASONAL_EVENTS.find((e) => e.id === id);
 }
 
 /** Busca um item de evento pelo ID (em qualquer festival, ativo ou não). */
@@ -319,7 +295,3 @@ export function getEventItem(id: string): EventItem | undefined {
   return undefined;
 }
 
-/** Retorna todos os festivais (para fins de listagem/debug). */
-export function getAllEvents(): SeasonalEvent[] {
-  return SEASONAL_EVENTS;
-}

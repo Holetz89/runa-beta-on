@@ -3,7 +3,7 @@
    no parent (RunaRancher.tsx); leitura de refs durante o render é intencional
    (battleCanvasRef é lido por startBattleAnim, m/b derivados de gsRef.current). */
 
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import type { ReactNode } from 'react';
 import type { BattleState, InventoryState } from '../types';
@@ -15,11 +15,11 @@ import { RARITIES } from '../rarity';
 import { getElementRelation } from '../elementTypes';
 import { getWeekNumber } from '../quests';
 import { getYear, getDayInYear } from '../calendar';
-import { SFX, stopHeartbeatLoop } from '../sound';
+import { SFX } from '../sound';
 import { SKILLS } from '../skills';
 import RuneCast from '../runas/RuneCast';
 import type { CastResult } from '../runas/runeGlyphs';
-import { getItemDef, RARITY_COLORS, ALL_ITEMS } from '../itemsData';
+import { RARITY_COLORS, ALL_ITEMS } from '../itemsData';
 
 export interface BattleScreenProps {
   screen: string;

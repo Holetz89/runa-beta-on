@@ -21,10 +21,10 @@ import {
 } from '../gameLogic';
 import { getItemDef } from '../itemsData';
 import { RARITIES } from '../rarity';
-import { getYear, getDayInYear, getMonthInYear, getMonthName } from '../calendar';
+import { getYear, getDayInYear, getMonthName } from '../calendar';
 import { getStrengths, getWeaknesses } from '../elementTypes';
 import { getWeekNumber, maybeResetQuests } from '../quests';
-import { SFX, stopHeartbeatLoop } from '../sound';
+import { SFX } from '../sound';
 import { getActiveTournamentForToday } from '../coliseumLogic';
 import { CHAPTERS, openChapters } from '../runas/story';
 

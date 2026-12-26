@@ -3,7 +3,6 @@
 // Para adicionar um efeito customizado por skill: adicionar no map SKILL_OVERRIDES.
 import type { EffectKind, EffectContext } from './types';
 import type { Skill } from '../skills';
-import type { ElementKey } from '../types';
 
 // Overrides: skills específicas que têm efeitos totalmente customizados
 // (chave = skill.id, valor = EffectKind do registry)

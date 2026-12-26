@@ -285,17 +285,6 @@ export interface FoodPref {
   happy?: number;
 }
 
-// FOOD_PREFS: índices alinhados com FOODS (0=Maca, 1=Carne, 2=Peixe, 3=Erva, 4=Cogumelo, 5=Bolo)
-// Comida favorita dá: 2x o stat base da comida + 5 felicidade extra (implementado em feedMonster).
-export const FOOD_PREFS: Record<ElementKey, Record<number, FoodPref>> = {
-  ignis: { 0: { hp: 8 }, 1: { stat: 'attack', bonus: 2 }, 5: { happy: 10 } },
-  terra: { 0: { hp: 10 }, 1: { stat: 'defense', bonus: 2 }, 3: { hp: 8 }, 4: { stat: 'defense', bonus: 2 } },
-  aqua: { 2: { stat: 'speed', bonus: 2 }, 3: { stat: 'magic', bonus: 2 } },
-  ventus: { 2: { stat: 'speed', bonus: 2 }, 5: { happy: 10 } },
-  umbra: { 3: { stat: 'magic', bonus: 2 }, 5: { happy: 15 }, 4: { stat: 'defense', bonus: 2 } },
-  lux: { 0: { hp: 12 }, 3: { stat: 'magic', bonus: 2 }, 5: { happy: 8 } },
-};
-
 export interface FoodDef {
   name: string;
   icon: string;

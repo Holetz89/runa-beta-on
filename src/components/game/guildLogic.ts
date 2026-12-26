@@ -47,10 +47,6 @@ export function getGuildRank(gs: any) {
   return getRankForPR(g.reputation);
 }
 
-export function getGuildRankDef(rankId: RankId) {
-  return RANK_MAP[rankId];
-}
-
 // ===== Aceitar missão =====
 // Regras:
 //   - Apenas 1 missão ativa por vez (todas as categorias compartilham o slot).

@@ -17,17 +17,8 @@
 // =============================================================================
 
 import { useState, useEffect } from 'react';
-import type { InventoryState, Monster, ElementKey } from './types';
-import {
-  GUILD_RANKS,
-  MISSION_CATALOG,
-  GUILD_RECIPES,
-  ELEMENTAL_FRAGMENT_IDS,
-  TOKEN_COSTS,
-  PREY_CATALOG,
-  type GuildMissionType,
-  type RankId,
-} from './guild';
+import type { InventoryState, Monster } from './types';
+import { GUILD_RANKS, MISSION_CATALOG, GUILD_RECIPES, ELEMENTAL_FRAGMENT_IDS, TOKEN_COSTS, PREY_CATALOG, type GuildMissionType } from './guild';
 import {
   getGuildRank,
   getRankProgress,
@@ -47,7 +38,7 @@ import {
   type MissionClaimResult,
 } from './guildLogic';
 import { getItemDef } from './itemsData';
-import { RELIC_DEFS, getRelicDef } from './dungeonLogic';
+import { RELIC_DEFS } from './dungeonLogic';
 import { formatGold, EL } from './data';
 import { SFX } from './sound';
 

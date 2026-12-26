@@ -250,19 +250,6 @@ export function getBiomeForRoute(routeId: string): CombatBiome | undefined {
   return COMBAT_BIOMES.find((b) => b.routeIds.includes(routeId));
 }
 
-// Retorna TODOS os biomas onde o elemento informado e nativo (aparece em
-// `elements`). Retorna array vazio se nenhum bioma tiver esse elemento.
-export function getBiomeForElement(el: ElementKey): CombatBiome[] {
-  return COMBAT_BIOMES.filter((b) => b.elements.includes(el));
-}
-
-// Retorna todos os biomas definidos (copia do array exportado).
-// Utility para consumidores que preferem chamar uma funcao em vez de importar
-// a constante diretamente (facilita mock/testes no futuro).
-export function getAllBiomes(): CombatBiome[] {
-  return COMBAT_BIOMES;
-}
-
 // ===== Layout de biomas: grade com jitter por seed (posições únicas por jogador) =====
 // Task: antes, posições (mapX/mapY) eram hardcoded em COMBAT_BIOMES — mesmas para
 // todos os jogadores, e algumas caíam fora da ilha ou se sobrepunham (só 8 visíveis).

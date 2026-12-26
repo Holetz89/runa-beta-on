@@ -300,10 +300,6 @@ export const GUILD_RANKS: RankDef[] = [
   },
 ];
 
-export const RANK_MAP: Record<RankId, RankDef> = Object.fromEntries(
-  GUILD_RANKS.map((r) => [r.id, r]),
-) as Record<RankId, RankDef>;
-
 // Retorna o rank efetivo do jogador baseado no PR acumulado.
 export function getRankForPR(pr: number): RankDef {
   let result = GUILD_RANKS[0];
@@ -552,18 +548,6 @@ export interface GuildCounterOffer {
   // comprado: rastreia se este offer ja foi comprado neste ciclo
   bought: boolean;
 }
-
-// ===== Essência de Presa — usos de crafting =====
-// 1 essência  = 1 receita básica
-// 3 essências = 1 receita rara
-// 5 essências = 1 receita épica
-// 10 essências = 1 equipamento exclusivo lendário (amuleto Ascendente +)
-export const PREY_ESSENCE_COSTS = {
-  recipeBasic: 1,
-  recipeRare: 3,
-  recipeEpic: 5,
-  legendaryEquipment: 10,
-} as const;
 
 // ===== Helpers: gerar instância de missão =====
 export function buildMission(

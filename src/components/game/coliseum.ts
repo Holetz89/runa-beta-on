@@ -23,7 +23,7 @@
 // =============================================================================
 
 import { getItemDef } from './itemsData';
-import type { ElementKey, Monster, ItemDef } from './types';
+import type { ElementKey, Monster } from './types';
 import type { RankId } from './guild';
 
 // ===== Tipos de Torneio =====
@@ -264,10 +264,6 @@ export function getMonsterStatPoints(m: Monster): number {
   const itemId = (m as { equippedItemDefId?: string }).equippedItemDefId;
   const equipHp = (itemId && getItemDef(itemId)?.statBonus?.hpBonus) || 0;
   return m.attack + m.defense + m.speed + m.magic + Math.floor((m.maxHp - equipHp) / 10);
-}
-
-export function getTierById(id: MonsterTier): TierDef {
-  return MONSTER_TIERS.find((t) => t.id === id) || MONSTER_TIERS[0];
 }
 
 // ===== v0.45: Estrutura da chave — suporte a 8 e 16 participantes =====

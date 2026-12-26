@@ -13,37 +13,10 @@
 //   4. Amistoso — duelos 1x1 (Etapa 2.1; v0.46: sem aposta, recorde por monstro)
 // =============================================================================
 
-import { useState, useEffect, useRef } from 'react';
-import type { InventoryState, Monster, TournamentType, ScheduledTournament } from './types';
-import {
-  TOURNAMENT_DEFS,
-  MONSTER_TIERS,
-  getMonsterTier,
-  getMonsterStatPoints,
-  getTournamentRewards,
-  getTitleRoundCount,
-  getRoundName,
-  getRoundFullName,
-  getRoundLetter,
-  type TournamentReward,
-} from './coliseum';
-import {
-  getColiseum,
-  getCalendar,
-  canRegister,
-  registerForTournament,
-  isRegistered,
-  getActiveTournamentForToday,
-  getTodayScheduledTournament,
-  getPlayerNextMatch,
-  forfeitTournament,
-  getColiseumStats,
-  simulateRestOfTournament,
-  finalizeTournamentAfterSpectating,
-  claimPendingReward,
-  applyTournamentEnergyDrink,
-  generateSpectatorBracket,
-} from './coliseumLogic';
+import { useState, useEffect } from 'react';
+import type { Monster, TournamentType, ScheduledTournament } from './types';
+import { TOURNAMENT_DEFS, MONSTER_TIERS, getMonsterTier, getMonsterStatPoints, getTournamentRewards, getTitleRoundCount, getRoundName, getRoundFullName, getRoundLetter } from './coliseum';
+import { getCalendar, canRegister, registerForTournament, isRegistered, getActiveTournamentForToday, getTodayScheduledTournament, getPlayerNextMatch, forfeitTournament, getColiseumStats, simulateRestOfTournament, finalizeTournamentAfterSpectating, claimPendingReward, applyTournamentEnergyDrink, generateSpectatorBracket } from './coliseumLogic';
 import { TournamentBracket } from './TournamentBracket';
 import { getItemDef } from './itemsData';
 import { EL } from './data';
@@ -1889,78 +1862,6 @@ export function TournamentLiveModal({ gsRef, onMutate, onStartNextBattle, onOpen
           rewards={getTournamentRewards(activeTournament.type, 1)}
           onClose={handleContinue}
         />
-      )}
-    </div>
-  );
-}
-// ===== Componente: Chip do bracket (estilo DS) =====
-function BracketChip({ seed, name, isPlayer, won, lost }: {
-  seed: number;
-  name: string;
-  isPlayer: boolean;
-  won: boolean;
-  lost: boolean;
-}) {
-  return (
-    <div
-      style={{
-        display: 'flex', alignItems: 'center', gap: 4,
-        padding: '3px 6px',
-        background: won
-          ? 'rgba(46,204,113,0.15)'
-          : lost
-            ? 'rgba(231,76,60,0.10)'
-            : 'rgba(90,74,42,0.20)',
-        borderRadius: 4,
-        border: `1px solid ${won ? '#2ecc71' : lost ? 'rgba(231,76,60,0.3)' : '#5a4a2a'}`,
-        opacity: lost ? 0.5 : 1,
-      }}
-    >
-      {/* Seed (quadrado escuro) */}
-      <div style={{
-        width: 18, height: 18,
-        background: '#2a1a0a',
-        color: '#daa520',
-        fontSize: 9, fontWeight: 700,
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        borderRadius: 2, flexShrink: 0,
-        border: '1px solid #5a4a2a',
-      }}>
-        {seed}
-      </div>
-      {/* Nome */}
-      <span style={{
-        fontSize: 10,
-        color: isPlayer ? '#2ecc71' : won ? '#fff' : '#a89870',
-        fontWeight: isPlayer ? 700 : 400,
-        flex: 1,
-        overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-      }}>
-        {name} {isPlayer && '👤'}
-      </span>
-      {/* Status */}
-      {won && <i className="fas fa-check" style={{ color: '#2ecc71', fontSize: 8 }}></i>}
-      {lost && <i className="fas fa-xmark" style={{ color: '#e74c3c', fontSize: 8 }}></i>}
-    </div>
-  );
-}
-
-// ===== Componente: Célula de resultado da tabela =====
-function ResultCell({ result }: { result: 'win' | 'loss' | null }) {
-  return (
-    <div style={{
-      width: 22, height: 20,
-      display: 'flex', alignItems: 'center', justifyContent: 'center',
-      fontSize: 10, fontWeight: 700,
-      background: result === null ? 'rgba(0,0,0,0.3)' : 'transparent',
-      borderRadius: 2, margin: '0 1px',
-    }}>
-      {result === 'win' ? (
-        <span style={{ color: '#2ecc71' }}>O</span>
-      ) : result === 'loss' ? (
-        <span style={{ color: '#e74c3c' }}>X</span>
-      ) : (
-        <span style={{ color: '#3a2a1a' }}>·</span>
       )}
     </div>
   );

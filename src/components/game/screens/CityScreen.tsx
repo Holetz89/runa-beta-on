@@ -8,7 +8,7 @@ import type { ToastType } from '../types';
 import { formatGold } from '../data';
 import { drawMonster } from '../monsterDraw';
 import { getWeekNumber } from '../quests';
-import { SFX, stopHeartbeatLoop } from '../sound';
+import { SFX } from '../sound';
 
 // ===== Hotspots clicáveis na cidade =====
 export interface CityHotspot {

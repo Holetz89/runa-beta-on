@@ -1,7 +1,7 @@
 // Sistema de Loja do Runa Rancher
 // Itens consumíveis e permanentes que dão bônus
 
-import type { ElementKey, TempBuffs } from './types';
+import type { TempBuffs } from './types';
 
 export type ItemType = 'consumable' | 'permanent';
 

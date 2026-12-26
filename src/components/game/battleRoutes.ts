@@ -574,17 +574,6 @@ export function getElementalRouteBoss(
   return buildBossFromRoute(base, route);
 }
 
-// Retorna as rotas normais/hard/extreme (não elementais nem lendárias).
-// A rota "Reino Esquecido" (lendária) é excluída — ela é retornada por
-// `getLegendaryRoutes()` e exibida em seção própria no modal de seleção.
-export function getNormalRoutes(): BattleRoute[] {
-  return BATTLE_ROUTES.filter(
-    (r) =>
-      (r.type === 'normal' || r.type === 'hard' || r.type === 'extreme') &&
-      r.id !== 'forgotten_realm',
-  );
-}
-
 // ===== Task: rotação semanal de rotas básicas (2-3 por tier) =====
 // Seleciona 2-3 rotas de cada tier (normal/hard/extreme) por semana, determinística
 // por week number. MESMA dificuldade dentro de cada tier — só muda nome/descrição/bioma.

@@ -15,7 +15,6 @@
 // =============================================================================
 
 import type { ColiseumState, TournamentType, ScheduledTournament, TournamentBracket, BracketMatch } from './types';
-import type { RankId } from './guild';
 import {
   TOURNAMENT_DEFS,
   getTournamentCalendar,

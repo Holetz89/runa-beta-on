@@ -5,11 +5,7 @@
 // Inspirado em patch.gg/pixel-effects, reimplementado do zero.
 // =============================================================================
 
-import {
-  TAU, clamp, lerp, RNG, Easing, noise2D, fbm,
-  parseHex, colorLerp, packRGBA, red, green, blue, alpha,
-  type PixelEffect, type EffectOptions,
-} from './engine';
+import { TAU, clamp, lerp, Easing, parseHex, colorLerp, red, green, blue, type PixelEffect } from './engine';
 
 // ===== Helper: pega cor da paleta por progresso =====
 function paletteAt(palette: number[], t: number): number {

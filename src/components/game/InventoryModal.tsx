@@ -14,12 +14,8 @@
 // - Painel de crafting (sub-modal dentro do inventário)
 
 import { useState } from 'react';
-import type { InventoryState, EquipmentInstance, ItemDef, Monster } from './types';
-import {
-  ALL_ITEMS, getItemDef, CRAFTING_RECIPES, generateItemUid,
-  RARITY_COLORS, RARITY_LABELS, CATEGORY_LABELS,
-  countStackable, hasMaterialsForRecipe, maxCraftable,
-} from './itemsData';
+import type { InventoryState, ItemDef, Monster } from './types';
+import { ALL_ITEMS, getItemDef, CRAFTING_RECIPES, RARITY_COLORS, RARITY_LABELS, CATEGORY_LABELS, countStackable, hasMaterialsForRecipe, maxCraftable } from './itemsData';
 import { formatGold } from './data';
 import { SFX } from './sound';
 
@@ -728,25 +724,3 @@ function CraftingPanel({
   );
 }
 
-// ===== Helpers =====
-function effectLabel(kind: string): string {
-  const map: Record<string, string> = {
-    heal_hp: 'Cura HP',
-    heal_hp_pct: 'Cura % HP',
-    heal_energy: 'Restaura Energia',
-    heal_happiness: 'Restaura Felicidade',
-    heal_hunger: 'Restaura Fome',
-    cure_debuff: 'Cura Debuff',
-    cure_all_debuffs: 'Cura todos debuffs',
-    damage_enemy: 'Dano ao inimigo',
-    damage_enemy_pct: 'Dano % HP inimigo',
-    buff_atk: 'Buff ATK',
-    buff_def: 'Buff DEF',
-    buff_spd: 'Buff SPD',
-    buff_mag: 'Buff MAG',
-    buff_shield: 'Escudo',
-    grant_exp: 'Concede EXP',
-    grant_gold: 'Concede Ouro',
-  };
-  return map[kind] || kind;
-}

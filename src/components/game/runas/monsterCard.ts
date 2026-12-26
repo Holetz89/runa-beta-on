@@ -1,5 +1,5 @@
 import type { Monster } from '../types';
-import { drawMonster, gBE, gE, gET, gFN } from '../monsterDraw';
+import { drawMonster, gE, gET, gFN } from '../monsterDraw';
 import { RARITIES, type Rarity } from '../rarity';
 import { SKILLS } from '../skills';
 import { drawBattleScenery, drawContactShadow } from './battleScenery';

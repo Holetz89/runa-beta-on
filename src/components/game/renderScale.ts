@@ -7,7 +7,7 @@
 // Uma vez adulto, permanece adulto (não volta a ser filhote).
 
 import type { Monster, Enemy } from './types';
-import { isInApex, monsterApexStart, monsterAge } from './gameLogic';
+import { monsterApexStart, monsterAge } from './gameLogic';
 
 // ===== Escalas base por local =====
 // v0.40: RANCH e RANCH_ADULT aumentados ~25% para acompanhar o aumento
