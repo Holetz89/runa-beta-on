@@ -1,0 +1,385 @@
+// Engine de música ADAPTATIVA (protótipo) — Web Audio puro.
+// Cada arranjo é renderizado UMA vez (OfflineAudioContext) e depois só toca em loop.
+// No rancho, um tema por estação ganha variações (noite, chuva, vida baixa, cansaço, fome);
+// a troca faz crossfade mantendo a posição da música.
+import { isSoundEnabled } from './sound';
+import { REMASTER_TRACKS, type Note, type TrackName } from './musicData';
+import { buildLane } from './musicEngineC';
+
+export type MusicMood = 'normal' | 'hurt' | 'tired' | 'hungry';
+export interface Arrangement { base: TrackName; night: boolean; rain: boolean; mood: MusicMood }
+type Instrument = 'flute' | 'strings' | 'organ' | 'brass' | 'harmonica' | 'pluck' | 'bass';
+
+const RATE = 32000;
+const TAIL = 2.5;
+const FADE = 1.6;
+
+export function arrangementFor(track: TrackName, mood: MusicMood): Arrangement {
+  const m = /^(ranch_[a-z]+?)(_night|_rain)?$/.exec(track);
+  if (!m) return { base: track, night: false, rain: false, mood: 'normal' };
+  return { base: m[1] as TrackName, night: m[2] === '_night', rain: m[2] === '_rain', mood };
+}
+const keyOf = (a: Arrangement) => `${a.base}|${a.night ? 'n' : ''}${a.rain ? 'r' : ''}|${a.mood}`;
+
+// ===== Instrumentos =====
+const waves = new WeakMap<BaseAudioContext, Record<string, PeriodicWave>>();
+function wave(ctx: BaseAudioContext, name: string, partials: number[]): PeriodicWave {
+  let set = waves.get(ctx);
+  if (!set) { set = {}; waves.set(ctx, set); }
+  if (!set[name]) set[name] = ctx.createPeriodicWave(new Float32Array(partials.length + 1), new Float32Array([0, ...partials]));
+  return set[name];
+}
+
+let noise: AudioBuffer | null = null;
+function noiseSource(ctx: BaseAudioContext): AudioBufferSourceNode {
+  if (!noise || noise.sampleRate !== ctx.sampleRate) {
+    noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+    const d = noise.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  const s = ctx.createBufferSource();
+  s.buffer = noise;
+  s.loop = true;
+  return s;
+}
+
+function env(ctx: BaseAudioContext, t: number, dur: number, peak: number, attack: number, sustain: number, release: number): GainNode {
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(peak, t + attack);
+  g.gain.setTargetAtTime(peak * sustain, t + attack, 0.12);
+  g.gain.setTargetAtTime(0, t + Math.max(attack, dur), release / 4);
+  return g;
+}
+
+function osc(ctx: BaseAudioContext, freq: number, t: number, stop: number, type: OscillatorType | PeriodicWave, detune = 0): OscillatorNode {
+  const o = ctx.createOscillator();
+  if (typeof type === 'string') o.type = type as OscillatorType; else o.setPeriodicWave(type as PeriodicWave);
+  o.frequency.value = freq;
+  o.detune.value = detune;
+  o.start(t);
+  o.stop(stop);
+  return o;
+}
+
+function filter(ctx: BaseAudioContext, type: BiquadFilterType, freq: number, q = 0.7): BiquadFilterNode {
+  const f = ctx.createBiquadFilter();
+  f.type = type; f.frequency.value = freq; f.Q.value = q;
+  return f;
+}
+
+function lfo(ctx: BaseAudioContext, t: number, stop: number, rate: number, depth: number, target: AudioParam) {
+  const g = ctx.createGain();
+  g.gain.value = depth;
+  osc(ctx, rate, t, stop, 'sine').connect(g);
+  g.connect(target);
+}
+
+function playNote(ctx: BaseAudioContext, out: AudioNode, inst: Instrument, freq: number, t: number, dur: number, vol: number) {
+  if (inst === 'pluck') { // marimba: fundamental + 4º harmônico que some rápido
+    for (const [mult, amp, decay] of [[1, 1, 0.16], [3.95, 0.35, 0.03]]) {
+      if (freq * mult >= ctx.sampleRate / 2) continue;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(vol * amp * 1.4, t + 0.004);
+      g.gain.setTargetAtTime(0, t + 0.004, decay);
+      osc(ctx, freq * mult, t, t + 1, 'sine').connect(g);
+      g.connect(out);
+    }
+    return;
+  }
+  const P = {
+    flute:     { a: 0.06,  s: 0.85, r: 0.25, gain: 1.1 },
+    strings:   { a: 0.28,  s: 0.8,  r: 0.8,  gain: 0.55 },
+    organ:     { a: 0.03,  s: 0.95, r: 0.3,  gain: 0.7 },
+    brass:     { a: 0.05,  s: 0.75, r: 0.25, gain: 0.8 },
+    harmonica: { a: 0.04,  s: 0.85, r: 0.25, gain: 0.55 },
+    bass:      { a: 0.012, s: 0.7,  r: 0.2,  gain: 1.2 },
+  }[inst];
+  const stop = t + dur + P.r + 0.2;
+  const g = env(ctx, t, dur, vol * P.gain, P.a, P.s, P.r);
+  g.connect(out);
+  if (inst === 'flute') {
+    const o = osc(ctx, freq, t, stop, wave(ctx, 'flute', [1, 0.18, 0.06]));
+    lfo(ctx, t + 0.15, stop, 5, freq * 0.006, o.frequency);
+    o.connect(g);
+    const air = noiseSource(ctx); // sopro
+    const bp = filter(ctx, 'bandpass', freq * 2, 2);
+    const ag = env(ctx, t, Math.min(dur, 0.12), vol * 0.12, 0.02, 0.3, 0.1);
+    air.connect(bp); bp.connect(ag); ag.connect(out);
+    air.start(t); air.stop(t + 0.4);
+  } else if (inst === 'strings') {
+    const f = filter(ctx, 'lowpass', 2200);
+    f.connect(g);
+    osc(ctx, freq, t, stop, 'sawtooth', -9).connect(f);
+    osc(ctx, freq, t, stop, 'sawtooth', 9).connect(f);
+  } else if (inst === 'organ') {
+    osc(ctx, freq, t, stop, wave(ctx, 'organ', [1, 0.7, 0.35, 0.45, 0, 0.2, 0, 0.25])).connect(g);
+  } else if (inst === 'brass') { // filtro abre no ataque
+    const f = filter(ctx, 'lowpass', 500, 1.5);
+    f.frequency.setValueAtTime(500, t);
+    f.frequency.linearRampToValueAtTime(2800, t + 0.08);
+    f.frequency.setTargetAtTime(1400, t + 0.08, 0.2);
+    f.connect(g);
+    osc(ctx, freq, t, stop, 'sawtooth', -5).connect(f);
+    osc(ctx, freq, t, stop, 'sawtooth', 5).connect(f);
+  } else if (inst === 'harmonica') { // palheta: harmônicos ímpares + tremolo
+    const f = filter(ctx, 'bandpass', 1500, 0.6);
+    const trem = ctx.createGain();
+    lfo(ctx, t, stop, 6, 0.35, trem.gain);
+    f.connect(trem); trem.connect(g);
+    osc(ctx, freq, t, stop, wave(ctx, 'reed', [1, 0.3, 0.75, 0.2, 0.5, 0.1, 0.3])).connect(f);
+  } else {
+    osc(ctx, freq, t, stop, wave(ctx, 'bass', [1, 0.35, 0.12])).connect(g);
+  }
+}
+
+function hit(ctx: BaseAudioContext, out: AudioNode, t: number, freq: number, vol: number) {
+  if (freq < 100) { // bumbo
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(vol, t);
+    g.gain.setTargetAtTime(0, t + 0.01, 0.06);
+    const o = osc(ctx, 120, t, t + 0.4, 'sine');
+    o.frequency.exponentialRampToValueAtTime(45, t + 0.12);
+    o.connect(g); g.connect(out);
+    return;
+  }
+  const n = noiseSource(ctx);
+  const f = filter(ctx, freq < 500 ? 'bandpass' : 'highpass', freq < 500 ? 1800 : 6000);
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(vol * 0.6, t);
+  g.gain.setTargetAtTime(0, t + 0.005, freq < 500 ? 0.05 : 0.02);
+  n.connect(f); f.connect(g); g.connect(out);
+  n.start(t); n.stop(t + 0.3);
+}
+
+// ===== Variações =====
+const pitchClass = (f: number) => ((Math.round(12 * Math.log2(f / 440)) + 9) % 12 + 12) % 12;
+// Tema maior → menor: abaixa 3ª, 6ª e 7ª da tônica (1ª nota do baixo).
+function minorizer(track: { melody: Note[]; bass: Note[] }): (f: number) => number {
+  const root = pitchClass(track.bass.find((n) => n.freq > 0)?.freq || 130.81);
+  const degree = (f: number) => (pitchClass(f) - root + 12) % 12;
+  const count = (d: number) => track.melody.filter((n) => n.freq > 0 && degree(n.freq) === d).length;
+  if (count(3) >= count(4)) return (f) => f; // já é menor
+  return (f) => ([4, 9, 11].includes(degree(f)) ? f / Math.pow(2, 1 / 12) : f);
+}
+
+export async function renderArrangement(a: Arrangement): Promise<AudioBuffer> {
+  const track = REMASTER_TRACKS[a.base];
+  const isRanch = a.base.startsWith('ranch_');
+  const mood = a.mood;
+  const tempo = mood === 'tired' ? 0.72 : mood === 'hurt' ? 0.8 : mood === 'hungry' ? 0.92 : a.night ? 0.84 : 1;
+  const melody = buildLane(track.melody);
+  const loop = melody.duration / tempo;
+  const Offline = window.OfflineAudioContext || (window as any).webkitOfflineAudioContext;
+  const ctx: OfflineAudioContext = new Offline(2, Math.ceil((loop + TAIL) * RATE), RATE);
+
+  // Mestre: filtro de ambiente + reverb
+  const tone = filter(ctx, 'lowpass', mood === 'tired' ? 1800 : a.rain ? 2600 : a.night ? 3200 : 9000);
+  tone.connect(ctx.destination);
+  const reverb = ctx.createConvolver();
+  const irLen = Math.floor(RATE * (a.night || mood === 'hurt' ? 2.4 : 1.4));
+  const ir = ctx.createBuffer(2, irLen, RATE);
+  for (let ch = 0; ch < 2; ch++) {
+    const d = ir.getChannelData(ch);
+    for (let i = 0; i < irLen; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / irLen, 3);
+  }
+  reverb.buffer = ir;
+  const wet = ctx.createGain();
+  wet.gain.value = a.night ? 0.35 : 0.2;
+  reverb.connect(wet); wet.connect(tone);
+  const bus = ctx.createGain();
+  bus.connect(tone); bus.connect(reverb);
+
+  const minor = mood === 'hurt' ? minorizer(track) : (f: number) => f;
+
+  const lane = (
+    notes: Note[] | undefined,
+    pick: (n: Note) => Instrument,
+    gain: number,
+    opts: { staccato?: boolean; out?: AudioNode } = {},
+  ) => {
+    if (!notes) return;
+    const built = buildLane(notes);
+    if (built.duration <= 0) return;
+    for (let shift = 0; shift < melody.duration - 0.001; shift += built.duration) {
+      for (const ev of built.events) {
+        const at = shift + ev.time;
+        if (at >= melody.duration - 0.001) break;
+        const dur = (ev.note.dur / tempo) * (opts.staccato ? 0.4 : 0.92);
+        playNote(ctx, opts.out || bus, pick(ev.note), minor(ev.note.freq), at / tempo, dur, (ev.note.vol || 0.2) * gain);
+      }
+    }
+  };
+  const own = (fallback: Instrument) => (n: Note) => (n.instrument as Instrument) || fallback;
+  const force = (i: Instrument) => () => i;
+
+  const leadPick = mood === 'tired' ? force('organ')
+    : mood === 'hurt' ? force('flute')
+    : mood === 'hungry' ? force('pluck')
+    : a.night ? force('flute') : own('flute');
+  lane(track.melody, leadPick, mood === 'tired' ? 0.75 : mood === 'hungry' ? 1.2 : 1, { staccato: mood === 'hungry' });
+  lane(track.bass, force('bass'), a.night ? 0.8 : 1);
+  lane(track.chords, a.night || mood !== 'normal' ? force('strings') : own('strings'), mood === 'tired' ? 0.9 : 1.2);
+  if (mood === 'normal') lane(track.counterMelody, a.night ? force('pluck') : own('harmonica'), a.night ? 0.8 : 1);
+
+  if (mood === 'hungry') { // "barriga roncando": metal grave no fim de cada 8s
+    for (let t = 6; t < loop - 1; t += 8) {
+      playNote(ctx, bus, 'brass', 73.4, t, 0.25, 0.14);
+      playNote(ctx, bus, 'brass', 69.3, t + 0.3, 0.6, 0.14);
+    }
+  }
+  if (mood === 'hurt') { // batimento cardíaco
+    for (let t = 0; t < loop - 0.4; t += 1.2) { hit(ctx, tone, t, 50, 0.32); hit(ctx, tone, t + 0.28, 50, 0.2); }
+  } else if (mood !== 'tired' && !a.night && track.percussion) {
+    const per = buildLane(track.percussion);
+    for (let shift = 0; per.duration > 0 && shift < melody.duration - 0.001; shift += per.duration) {
+      for (const ev of per.events) {
+        if (shift + ev.time >= melody.duration - 0.001) break;
+        hit(ctx, bus, (shift + ev.time) / tempo, ev.note.freq, (ev.note.vol || 0.1) * 2);
+      }
+    }
+  }
+  if (isRanch && a.night) { // grilos
+    for (let t = 1; t < loop - 0.5; t += 2.7) {
+      for (let i = 0; i < 4; i++) playNote(ctx, bus, 'pluck', 4200, t + i * 0.07, 0.04, 0.012);
+    }
+  }
+  if (a.rain) { // chuva: ruído suave + gotas
+    const n = noiseSource(ctx);
+    const hp = filter(ctx, 'highpass', 900);
+    const lp = filter(ctx, 'lowpass', 5000);
+    const g = ctx.createGain();
+    g.gain.value = 0.022;
+    n.connect(hp); hp.connect(lp); lp.connect(g); g.connect(ctx.destination);
+    n.start(0);
+    n.stop(loop); // não soma na cauda
+    for (let t = 0.2; t < loop - 0.3; t += 0.25 + Math.random() * 0.5) {
+      playNote(ctx, bus, 'pluck', 1200 + Math.random() * 1400, t, 0.05, 0.018);
+    }
+  }
+
+  const full = await ctx.startRendering();
+  // Loop sem emenda: a cauda (reverb/release) volta para o começo.
+  const length = Math.round(loop * RATE);
+  const out = new AudioBuffer({ numberOfChannels: 2, length, sampleRate: RATE });
+  let peak = 0;
+  for (let ch = 0; ch < 2; ch++) {
+    const src = full.getChannelData(ch);
+    const dst = out.getChannelData(ch);
+    dst.set(src.subarray(0, length));
+    for (let i = length; i < src.length; i++) dst[i - length] += src[i];
+    for (let i = 0; i < length; i++) peak = Math.max(peak, Math.abs(dst[i]));
+  }
+  if (peak > 0) {
+    const k = 0.8 / peak;
+    for (let ch = 0; ch < 2; ch++) { const d = out.getChannelData(ch); for (let i = 0; i < length; i++) d[i] *= k; }
+  }
+  return out;
+}
+
+// ===== Player =====
+let ctx: AudioContext | null = null;
+let master: GainNode | null = null;
+let volume = 0.4;
+let mood: MusicMood = 'normal';
+let current: TrackName | null = null;
+let playing: { key: string; base: string; src: AudioBufferSourceNode; gain: GainNode; startedAt: number; duration: number } | null = null;
+let request = 0;
+let paused = false;
+const cache = new Map<string, Promise<AudioBuffer>>();
+
+function getCtx(): AudioContext | null {
+  if (typeof window === 'undefined') return null;
+  if (!ctx) {
+    try {
+      const Ctor = window.AudioContext || (window as any).webkitAudioContext;
+      ctx = new Ctor() as AudioContext;
+      master = ctx.createGain();
+      master.gain.value = volume;
+      master.connect(ctx.destination);
+    } catch { return null; }
+  }
+  return ctx;
+}
+
+function buffer(a: Arrangement): Promise<AudioBuffer> {
+  const key = keyOf(a);
+  let p = cache.get(key);
+  if (p) cache.delete(key); else p = renderArrangement(a);
+  cache.set(key, p);
+  if (cache.size > 3) cache.delete(cache.keys().next().value as string); // limita a memória
+  p.catch(() => cache.delete(key));
+  return p;
+}
+
+function fadeOut(seconds: number) {
+  if (!playing || !ctx) return;
+  const { src, gain } = playing;
+  const now = ctx.currentTime;
+  gain.gain.cancelScheduledValues(now);
+  gain.gain.setValueAtTime(gain.gain.value, now);
+  gain.gain.linearRampToValueAtTime(0, now + seconds);
+  try { src.stop(now + seconds + 0.05); } catch { /* já parado */ }
+  playing = null;
+}
+
+function apply() {
+  const c = getCtx();
+  if (!c || !master || !current || paused || !isSoundEnabled()) return;
+  if (c.state === 'suspended') c.resume().catch(() => {});
+  const a = arrangementFor(current, mood);
+  const key = keyOf(a);
+  const id = ++request;
+  if (playing?.key === key) return;
+  // Enquanto a nova é gerada, a anterior continua tocando (sem silêncio).
+  buffer(a).then((buf) => {
+    if (id !== request || paused || !isSoundEnabled()) return;
+    const now = c.currentTime;
+    // Mesmo tema: continua do mesmo ponto da música (crossfade).
+    const sameTheme = playing?.base === a.base;
+    const pos = sameTheme && playing ? (((now - playing.startedAt) / playing.duration) % 1) * buf.duration : 0;
+    const fade = sameTheme ? FADE : 0.3;
+    fadeOut(fade);
+    const src = c.createBufferSource();
+    src.buffer = buf;
+    src.loop = true;
+    const gain = c.createGain();
+    gain.gain.setValueAtTime(0, now);
+    gain.gain.linearRampToValueAtTime(1, now + fade);
+    src.connect(gain); gain.connect(master!);
+    src.start(now, pos);
+    playing = { key, base: a.base, src, gain, startedAt: now - pos, duration: buf.duration };
+    // Deixa o tema de batalha pronto enquanto o jogador está no rancho.
+    if (a.base.startsWith('ranch_')) {
+      setTimeout(() => { buffer(arrangementFor('battle', 'normal')).catch(() => {}); }, 4000);
+    }
+  }).catch((err) => console.warn('[MusicEngineN] falha ao gerar música:', err));
+}
+
+function halt() {
+  request++;
+  fadeOut(0.15);
+}
+
+export const MusicEngineN = {
+  play(track: TrackName) { paused = false; current = track; apply(); },
+  stop() { halt(); current = null; },
+  pause() { paused = true; halt(); },
+  resume() { paused = false; apply(); },
+  isPlaying(): boolean { return !paused && current !== null; },
+  currentTrack(): TrackName | null { return current; },
+  setVolume(vol: number) {
+    volume = Math.max(0, Math.min(1, vol));
+    if (master && ctx) master.gain.setTargetAtTime(volume, ctx.currentTime, 0.02);
+  },
+  setMood(next: MusicMood) {
+    if (next === mood) return;
+    mood = next;
+    if (current?.startsWith('ranch_')) apply();
+  },
+  unlock() {
+    const c = getCtx();
+    if (c && c.state !== 'running') c.resume().catch(() => {});
+  },
+};

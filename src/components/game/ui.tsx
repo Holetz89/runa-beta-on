@@ -2011,11 +2011,12 @@ function SettingsSlider({ label, desc, value, onChange, icon, color }: { label: 
 }
 
 // Botão de seleção de engine de música (segmented control)
-function SettingsEngineSelector({ value, onChange }: { value: 'classic' | 'tonejs'; onChange: (v: 'classic' | 'tonejs') => void }) {
+function SettingsEngineSelector({ value, onChange }: { value: 'classic' | 'tonejs' | 'adaptive'; onChange: (v: 'classic' | 'tonejs' | 'adaptive') => void }) {
   // Tone.js primeiro — é o padrão recomendado. Clássico (Web Audio puro) é a alternativa leve.
-  const options: { id: 'classic' | 'tonejs'; label: string; desc: string }[] = [
+  const options: { id: 'classic' | 'tonejs' | 'adaptive'; label: string; desc: string }[] = [
     { id: 'tonejs', label: 'Tone.js', desc: 'Reverb + eco (rico)' },
     { id: 'classic', label: 'Classico', desc: 'Web Audio puro (leve)' },
+    { id: 'adaptive', label: 'Adaptativo', desc: 'Em teste: reage ao monstro' },
   ];
   return (
     <div className="rr-settings-row">
@@ -2054,7 +2055,7 @@ interface SettingsModalProps {
     animationsEnabled: boolean;
     tooltipsEnabled: boolean;
     pixelEffectsEnabled: boolean;
-    musicEngine: 'classic' | 'tonejs';
+    musicEngine: 'classic' | 'tonejs' | 'adaptive';
     musicVolume: number;
     sfxVolume: number;
   };

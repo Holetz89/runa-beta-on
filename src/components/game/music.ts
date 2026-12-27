@@ -5,10 +5,11 @@
 import { isSoundEnabled } from './sound';
 import { MusicEngineC } from './musicEngineC';
 import { MusicEngineA, unlockAudioSync } from './musicEngineA';
+import { MusicEngineN, type MusicMood } from './musicEngineN';
 import type { Note, TrackName } from './musicData';
 
 export type { TrackName } from './musicData';
-export type MusicEngineKind = 'classic' | 'tonejs';
+export type MusicEngineKind = 'classic' | 'tonejs' | 'adaptive';
 
 // Padrão: Tone.js (engine rico com reverb + eco). Clássico (Web Audio puro) é a opção alternativa.
 let currentEngine: MusicEngineKind = 'tonejs';
@@ -18,7 +19,7 @@ function getActive() {
   // Sincroniza com settings persistidas — sobrevive a HMR/re-imports que resetam currentEngine
   const stored = syncEngineFromSettings();
   if (stored !== currentEngine) currentEngine = stored;
-  return currentEngine === 'classic' ? MusicEngineC : MusicEngineA;
+  return currentEngine === 'classic' ? MusicEngineC : currentEngine === 'adaptive' ? MusicEngineN : MusicEngineA;
 }
 
 // Sincroniza currentEngine com as settings persistidas (para sobreviver a HMR/re-imports)
@@ -27,7 +28,7 @@ function syncEngineFromSettings(): MusicEngineKind {
     const raw = localStorage.getItem('runa_rancher_settings');
     if (raw) {
       const s = JSON.parse(raw);
-      if (s.musicEngine === 'tonejs' || s.musicEngine === 'classic') {
+      if (s.musicEngine === 'tonejs' || s.musicEngine === 'classic' || s.musicEngine === 'adaptive') {
         return s.musicEngine;
       }
     }
@@ -44,10 +45,11 @@ export function setMusicEngine(engine: MusicEngineKind) {
   // sincroniza com o storage a cada chamada) já resolve para o engine NOVO —
   // cujo currentTrack() é null porque ele nunca tocou. Lendo getActive()
   // aqui, a música não retomava após a troca (ficava tudo silencioso).
-  const track = MusicEngineA.currentTrack() ?? MusicEngineC.currentTrack();
+  const track = MusicEngineA.currentTrack() ?? MusicEngineC.currentTrack() ?? MusicEngineN.currentTrack();
   // Stop no engine antigo (importante: ambos são parados p/ garantir silêncio total)
   MusicEngineC.stop();
   MusicEngineA.stop();
+  MusicEngineN.stop();
   currentEngine = engine;
   // Aplica volume no novo engine
   getActive().setVolume(musicVolume);
@@ -77,7 +79,10 @@ export const Music = {
     // enquanto tocava, ou para garantir que não reste audio residual)
     MusicEngineC.stop();
     MusicEngineA.stop();
+    MusicEngineN.stop();
   },
+  // Estado do monstro (só o modo Adaptativo usa).
+  setMood(mood: MusicMood) { MusicEngineN.setMood(mood); },
   pause() { getActive().pause(); },
   resume() { getActive().resume(); },
   isPlaying(): boolean { return getActive().isPlaying(); },
@@ -91,5 +96,6 @@ export const Music = {
 // Importante: aplica ao Tone.js (Opção A). O Opção C (Web Audio puro) desbloqueia
 // na própria chamada play() — não precisa de unlockMobileAudio.
 export function unlockMobileAudio(): void {
+  if (syncEngineFromSettings() === 'adaptive') { MusicEngineN.unlock(); return; }
   unlockAudioSync();
 }

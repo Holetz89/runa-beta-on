@@ -12,7 +12,7 @@ export interface GameSettings {
   // v0.37: Efeitos pixel art (fogos, dano flutuante, cura, etc.)
   pixelEffectsEnabled: boolean;
   // Áudio:
-  musicEngine: MusicEngineKind; // 'classic' (Web Audio puro) | 'tonejs' (Tone.js)
+  musicEngine: MusicEngineKind; // 'classic' | 'tonejs' | 'adaptive' (protótipo)
   musicVolume: number; // 0..1
   sfxVolume: number; // 0..1
 }

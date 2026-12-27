@@ -2229,6 +2229,15 @@ export default function RunaRancher() {
     gs.inventory.equipments = gs.inventory.equipments.filter((e) => e.uid !== uid);
   }, []);
 
+  // Música adaptativa: o estado do monstro escolhe a variação do tema do rancho.
+  const moodMon = gsRef.current.monster;
+  const musicMood = !moodMon ? 'normal'
+    : moodMon.hp < moodMon.maxHp * 0.3 ? 'hurt'
+    : moodMon.energy < 25 ? 'tired'
+    : moodMon.hunger < 30 ? 'hungry'
+    : 'normal';
+  useEffect(() => { Music.setMood(musicMood); }, [musicMood]);
+
   // EXP ganha na masmorra vira nível ao sair dela (por qualquer caminho).
   const activeScreen = gsRef.current.screen;
   useEffect(() => {
