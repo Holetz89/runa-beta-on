@@ -315,12 +315,12 @@ const SEARCH_CONSUMABLES = ['potion_hp_small', 'potion_hp_medium', 'potion_energ
 function rollSearchTreasure(rng: () => number, dungeonLevel: number): { gold?: number; itemId?: string; itemCount?: number } {
   const pick = (ids: string[]) => ids[Math.floor(rng() * ids.length)];
   const roll = rng();
-  if (roll < 0.45) return { gold: 30 + dungeonLevel * 8 + Math.floor(rng() * 40) }; // 45%
-  if (roll < 0.75) return { itemId: pick(BASIC_RESOURCES), itemCount: 1 + Math.floor(rng() * 3) }; // 30%
-  if (roll < 0.85) return { itemId: 'biofruit_charge', itemCount: 1 }; // 10%
-  if (roll < 0.87) return { itemId: 'biofruit_overload', itemCount: 1 }; // 2%
-  if (roll < 0.92) return { itemId: rollAncientEssence(rng), itemCount: 1 }; // 5%
-  if (roll < 0.98) return { itemId: pick(SEARCH_CONSUMABLES), itemCount: 1 }; // 6%
+  if (roll < 0.44) return { gold: 30 + dungeonLevel * 8 + Math.floor(rng() * 40) }; // 44%
+  if (roll < 0.74) return { itemId: pick(BASIC_RESOURCES), itemCount: 1 + Math.floor(rng() * 3) }; // 30%
+  if (roll < 0.79) return { itemId: 'biofruit_charge', itemCount: 1 }; // 5%
+  if (roll < 0.81) return { itemId: 'biofruit_overload', itemCount: 1 }; // 2%
+  if (roll < 0.86) return { itemId: rollAncientEssence(rng), itemCount: 1 }; // 5%
+  if (roll < 0.98) return { itemId: pick(SEARCH_CONSUMABLES), itemCount: 1 }; // 12%
   if (roll < 0.995) return { itemId: pick(MEDIUM_EQUIPMENT_ITEMS), itemCount: 1 }; // 1,5%
   return { itemId: pick(FUSION_CATALYST_IDS), itemCount: 1 }; // 0,5%
 }
