@@ -109,9 +109,20 @@ export default function SummonScreen({
           )}
         </div>
       </div>
-      <p className="text-xs rr-font-cinzel mt-2" style={{ color: summonsLeft(gs) > 0 ? 'var(--rr-m)' : '#e74c3c' }}>
-        Invocações nesta semana: {summonsLeft(gs)}/{SUMMONS_PER_WEEK}
-      </p>
+      {summonsLeft(gs) > 0 ? (
+        <p className="text-xs rr-font-cinzel mt-2" style={{ color: 'var(--rr-m)' }}>
+          Invocações nesta semana: {summonsLeft(gs)}/{SUMMONS_PER_WEEK}
+        </p>
+      ) : (
+        <div role="alert" className="text-center mt-2 px-3 py-2 rounded-lg" style={{ maxWidth: 320, border: '2px solid #e74c3c', background: 'rgba(231,76,60,.12)' }}>
+          <p className="rr-font-cinzel text-sm font-bold" style={{ color: '#ff7b6b' }}>
+            <i className="fas fa-battery-empty mr-2"></i>Exaustão
+          </p>
+          <p className="text-xs mt-1" style={{ color: 'var(--rr-m)' }}>
+            Você está exausto e incapaz de realizar uma nova invocação. As forças voltam na virada da semana.
+          </p>
+        </div>
+      )}
       <div className="flex gap-3 mt-3">
         <button className="rr-btn rr-btn-sm" onClick={clearRune} disabled={runeStrokesRef.current.length === 0}>
           <i className="fas fa-eraser mr-1"></i>Limpar

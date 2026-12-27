@@ -312,9 +312,13 @@ export function useRuneSystem(params: UseRuneSystemParams) {
   }, [addToast, clearRune, showScreen]);
 
   const goSummonFromRanch = useCallback(() => {
+    if (summonsLeft(gsRef.current) <= 0) {
+      addToast('Exaustão: você é incapaz de realizar uma nova invocação nesta semana.', 'danger');
+      SFX.error();
+    }
     clearRune();
     showScreen('summon');
-  }, [clearRune, showScreen]);
+  }, [addToast, clearRune, showScreen]);
 
   return {
     initRuneCanvas,
