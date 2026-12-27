@@ -549,6 +549,28 @@ export interface GuildCounterOffer {
   bought: boolean;
 }
 
+// ===== Balcão: consumíveis (somente tokens) =====
+// A cada ciclo do balcão: 1 poção + 1 elixir temporário, com estoque limitado.
+export interface GuildConsumableOffer {
+  itemId: string;
+  tokenPrice: number;
+  stock: number; // unidades restantes neste ciclo
+}
+export const COUNTER_POTION_POOL: GuildConsumableOffer[] = [
+  { itemId: 'potion_hp_medium', tokenPrice: 1, stock: 3 },
+  { itemId: 'potion_energy',    tokenPrice: 2, stock: 3 },
+  { itemId: 'potion_hp_full',   tokenPrice: 3, stock: 3 },
+  { itemId: 'antidote',         tokenPrice: 1, stock: 3 },
+  { itemId: 'shield_potion',    tokenPrice: 2, stock: 3 },
+  { itemId: 'berserk_potion',   tokenPrice: 2, stock: 3 },
+];
+export const COUNTER_ELIXIR_POOL: GuildConsumableOffer[] = [
+  { itemId: 'temp_elixir_atk', tokenPrice: 4, stock: 2 },
+  { itemId: 'temp_elixir_def', tokenPrice: 4, stock: 2 },
+  { itemId: 'temp_elixir_spd', tokenPrice: 4, stock: 2 },
+  { itemId: 'temp_elixir_mag', tokenPrice: 4, stock: 2 },
+];
+
 // ===== Helpers: gerar instância de missão =====
 export function buildMission(
   type: GuildMissionType,
@@ -796,6 +818,7 @@ export function createInitialGuildState(currentDay: number): GuildState {
     nextAlphaDay: 0,
     nextPreyDay: 0,
     counterOffers: [],
+    consumableOffers: [],
     counterRefreshDay: -1,
     completedElemental: 0,
     completedAlpha: 0,
@@ -828,6 +851,7 @@ export interface GuildState {
   nextAlphaDay: number;
   nextPreyDay: number;
   counterOffers: GuildCounterOffer[];
+  consumableOffers?: GuildConsumableOffer[]; // ausente em saves antigos
   counterRefreshDay: number;
   completedElemental: number;
   completedAlpha: number;

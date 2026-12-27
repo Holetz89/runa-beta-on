@@ -609,7 +609,8 @@ export interface ItemEffect {
   kind: 'heal_hp' | 'heal_hp_pct' | 'heal_energy' | 'heal_happiness' | 'heal_hunger'
     | 'cure_debuff' | 'cure_all_debuffs' | 'damage_enemy' | 'damage_enemy_pct'
     | 'buff_atk' | 'buff_def' | 'buff_spd' | 'buff_mag' | 'buff_shield'
-    | 'grant_exp' | 'grant_gold' | 'boost_max_energy';
+    | 'grant_exp' | 'grant_gold' | 'boost_max_energy' | 'temp_stat';
+  stat?: 'attack' | 'defense' | 'speed' | 'magic'; // para temp_stat
   amount?: number;          // valor base (HP, energia, dano, etc.)
   debuffType?: string;      // para cure_debuff: 'burn' | 'stun' | 'petrify' | 'blind' | 'defReduced' | 'atkReduced' | 'slow' | 'skipNextTurn'
   buffTurns?: number;       // turnos de duração do buff (batalha)

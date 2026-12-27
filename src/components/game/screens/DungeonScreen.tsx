@@ -607,11 +607,16 @@ export default function DungeonScreen({
             if (!gs.inventory || !gs.monster) return;
             const def = getItemDef(itemId);
             if (!def || !def.effect) return;
-            // Uso simplificado de consumível na masmorra
+            // Uso simplificado de consumível na masmorra: só consome o que tem efeito aqui.
+            const kind = def.effect.kind;
+            if (kind === 'grant_exp') { addToast('Use a essência no rancho.', 'info'); return; }
+            if (!['heal_hp', 'heal_hp_pct', 'heal_energy', 'boost_max_energy'].includes(kind)) {
+              addToast('Este item não pode ser usado na masmorra.', 'info'); return;
+            }
+            if (kind === 'heal_hp_pct') gs.monster.hp = Math.min(gs.monster.maxHp, gs.monster.hp + Math.floor(gs.monster.maxHp * (def.effect.amount || 0) / 100));
             if (def.effect.kind === 'heal_hp') gs.monster.hp = Math.min(gs.monster.maxHp, gs.monster.hp + (def.effect.amount || 0));
             if (def.effect.kind === 'heal_energy') gs.monster.energy = Math.min(maxEnergy(gs.monster), gs.monster.energy + (def.effect.amount || 0));
             if (def.effect.kind === 'boost_max_energy') applyOverload(gs.monster, gs.day);
-            if (def.effect.kind === 'grant_exp') { addToast('Use a essência no rancho.', 'info'); return; }
             gs.inventory.stackable[itemId] = Math.max(0, (gs.inventory.stackable[itemId] || 0) - 1);
             addToast(`Usou: ${def.name}`, 'success');
             onMutate();

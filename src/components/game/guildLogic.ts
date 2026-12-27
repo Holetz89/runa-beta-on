@@ -10,6 +10,7 @@
 
 import type { GuildState, GuildMissionType, RankId, ElementKey, Enemy } from './types';
 import {
+  COUNTER_POTION_POOL, COUNTER_ELIXIR_POOL,
   getRankForPR,
   getNextRank,
   buildMission,
@@ -290,7 +291,37 @@ export function refreshCounterOffersIfNeeded(gs: any, currentDay: number): boole
     refreshCounterOffers(gs, currentDay);
     return true;
   }
+  // Saves antigos: preenche só os consumíveis, sem trocar os amuletos do ciclo.
+  if (!g.consumableOffers?.length) {
+    g.consumableOffers = rollConsumableOffers();
+    return true;
+  }
   return false;
+}
+
+function rollConsumableOffers() {
+  return [COUNTER_POTION_POOL, COUNTER_ELIXIR_POOL].map(
+    (pool) => ({ ...pool[Math.floor(Math.random() * pool.length)] }),
+  );
+}
+
+export function buyCounterConsumable(gs: any, offerIdx: number): GuildOpResult {
+  const g = getGuild(gs);
+  const offer = g.consumableOffers?.[offerIdx];
+  if (!offer) return { ok: false, message: 'Oferta inválida.', toastType: 'danger' };
+  if (offer.stock <= 0) return { ok: false, message: 'Esgotado neste ciclo.', toastType: 'danger' };
+  if (g.tokens < offer.tokenPrice) {
+    return { ok: false, message: `Tokens insuficientes (precisa ${offer.tokenPrice}).`, toastType: 'danger' };
+  }
+  g.tokens -= offer.tokenPrice;
+  offer.stock--;
+  if (!gs.inventory) gs.inventory = { stackable: {}, equipments: [], learnedRecipes: [] };
+  gs.inventory.stackable[offer.itemId] = (gs.inventory.stackable[offer.itemId] || 0) + 1;
+  return {
+    ok: true,
+    message: `${getItemDef(offer.itemId)?.name || 'Item'} adquirido! Adicionado ao inventário.`,
+    toastType: 'gold',
+  };
 }
 
 export function refreshCounterOffers(gs: any, currentDay: number): void {
@@ -309,6 +340,7 @@ export function refreshCounterOffers(gs: any, currentDay: number): void {
     tokenPrice: TOKEN_COSTS.counterEquipment,
     bought: false,
   }));
+  g.consumableOffers = rollConsumableOffers();
   g.counterRefreshDay = currentDay;
 }
 

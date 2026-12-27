@@ -30,7 +30,7 @@ import {
   canClaimWeeklyTokens,
   refreshCounterOffersIfNeeded,
   refreshCounterOffers,
-  buyCounterOffer,
+  buyCounterOffer, buyCounterConsumable,
   buyRecipe,
   buyElementalFragment,
   previewMission,
@@ -117,7 +117,7 @@ export function GuildModal(props: GuildModalProps) {
   useEffect(() => {
     const refreshed = refreshCounterOffersIfNeeded(gs, currentDay);
     if (refreshed) {
-      addToast('Balcão da guilda reabastecido! Novos equipamentos disponíveis.', 'gold');
+      addToast('Balcão da guilda reabastecido! Novos itens disponíveis.', 'gold');
       onMutate();
     }
     // v0.41: Verifica relíquias da guilda no inventário (de masmorras).
@@ -184,6 +184,15 @@ export function GuildModal(props: GuildModalProps) {
     const r = claimWeeklyTokens(gs, currentDay);
     addToast(r.message, r.toastType || 'info');
     if (r.ok) SFX.achievement();
+    else SFX.error();
+    onMutate();
+    setTick((t) => t + 1);
+  };
+
+  const handleBuyConsumable = (offerIdx: number) => {
+    const r = buyCounterConsumable(gs, offerIdx);
+    addToast(r.message, r.toastType || 'info');
+    if (r.ok) SFX.toast();
     else SFX.error();
     onMutate();
     setTick((t) => t + 1);
@@ -327,6 +336,7 @@ export function GuildModal(props: GuildModalProps) {
               counterInfo={counterInfo}
               onRefresh={() => { refreshCounterOffers(gs, currentDay); onMutate(); setTick((t) => t + 1); }}
               onBuyCounter={handleBuyCounter}
+              onBuyConsumable={handleBuyConsumable}
               onBuyRecipe={handleBuyRecipe}
               onBuyFragment={handleBuyFragment}
               onBuyAllFragments={handleBuyAllFragments}
@@ -921,7 +931,7 @@ function MissionsPanel({ guild, currentDay, monster, onAccept, onAbandon, onClai
 // CounterPanel — balcão de equipamentos + receitas + fragmentos
 // =============================================================================
 
-function CounterPanel({ guild, rank, gold, inventory, counterInfo, onRefresh, onBuyCounter, onBuyRecipe, onBuyFragment, onBuyAllFragments, fragQtys, setFragQty }: {
+function CounterPanel({ guild, rank, gold, inventory, counterInfo, onRefresh, onBuyCounter, onBuyConsumable, onBuyRecipe, onBuyFragment, onBuyAllFragments, fragQtys, setFragQty }: {
   guild: any;
   rank: ReturnType<typeof getGuildRank>;
   gold: number;
@@ -929,6 +939,7 @@ function CounterPanel({ guild, rank, gold, inventory, counterInfo, onRefresh, on
   counterInfo: ReturnType<typeof getCounterRefreshInfo>;
   onRefresh: () => void;
   onBuyCounter: (offerIdx: number, payment: 'gold' | 'tokens') => void;
+  onBuyConsumable: (offerIdx: number) => void;
   onBuyRecipe: (recipeId: string) => void;
   onBuyFragment: (fragmentId: string, qty: number) => void;
   onBuyAllFragments: () => void;
@@ -960,7 +971,7 @@ function CounterPanel({ guild, rank, gold, inventory, counterInfo, onRefresh, on
         <div className="flex justify-between items-center mb-2">
           <div className="text-sm font-semibold" style={{ color: 'var(--rr-al)' }}>
             <i className="fas fa-store mr-2" style={{ color: rank.color }}></i>
-            Balcão de Equipamentos
+            Balcão da Guilda
           </div>
           <div className="text-xs" style={{ color: 'var(--rr-m)' }}>
             <i className="fas fa-clock-rotate-left mr-1"></i>
@@ -1038,6 +1049,41 @@ function CounterPanel({ guild, rank, gold, inventory, counterInfo, onRefresh, on
             })}
           </div>
         )}
+
+        {/* ===== Consumíveis (tokens) ===== */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2">
+          {(guild.consumableOffers || []).map((offer: any, idx: number) => {
+            const def = getItemDef(offer.itemId);
+            if (!def) return null;
+            const off = offer.stock <= 0 || guild.tokens < offer.tokenPrice;
+            return (
+              <div key={offer.itemId} className="rr-card" style={{ padding: 10, opacity: offer.stock <= 0 ? 0.4 : 1, borderColor: def.color }}>
+                <div className="flex items-start gap-2">
+                  <div style={{ width: 36, height: 36, borderRadius: 4, background: `${def.color}25`, display: 'flex', alignItems: 'center', justifyContent: 'center', border: `1px solid ${def.color}` }}>
+                    <i className={`fas ${def.icon}`} style={{ color: def.color }}></i>
+                  </div>
+                  <div className="flex-1">
+                    <div className="text-sm font-semibold" style={{ color: '#fff' }}>{def.name}</div>
+                    <div className="text-xs" style={{ color: 'var(--rr-m)' }}>{def.description}</div>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 mt-2">
+                  <span className="text-xs" style={{ color: 'var(--rr-m)' }}>
+                    {offer.stock > 0 ? `Restam ${offer.stock}` : 'Esgotado'}
+                  </span>
+                  <button
+                    className="rr-btn rr-btn-sm flex-1"
+                    disabled={off}
+                    onClick={() => onBuyConsumable(idx)}
+                    style={off ? BUY_DISABLED_STYLE : buyButtonStyle('tokens')}
+                  >
+                    <i className="fas fa-gem mr-1"></i>{offer.tokenPrice}
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
       </div>
 
       {/* ===== Receitas da guilda ===== */}

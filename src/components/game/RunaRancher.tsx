@@ -2271,6 +2271,21 @@ export default function RunaRancher() {
             msg += ` +${m.energy - before} energia`;
           }
           break;
+        case 'temp_stat': {
+          if (!eff.stat || !eff.amount) return;
+          const week = getWeekNumber(gs.day);
+          if (gs.tonicWeek !== week) { gs.tonicWeek = week; gs.tonicUses = 0; }
+          if (gs.tonicUses >= MAX_TONICS_PER_WEEK) {
+            addToast(`Limite de ${MAX_TONICS_PER_WEEK} tonicos por semana atingido!`, 'danger');
+            SFX.error();
+            return;
+          }
+          const added = addTempBuff(m, eff.stat, eff.amount, gs.day);
+          if (added <= 0) { addToast('Buff temporario deste atributo ja esta no maximo!', 'danger'); SFX.error(); return; }
+          gs.tonicUses++;
+          msg += ` +${added} ${{ attack: 'ATK', defense: 'DEF', speed: 'SPD', magic: 'MAG' }[eff.stat]} por 7 dias`;
+          break;
+        }
         case 'boost_max_energy':
           applyOverload(m, gs.day);
           msg += ` energia máxima ${maxEnergy(m)} por 7 dias`;
