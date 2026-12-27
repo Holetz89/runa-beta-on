@@ -790,7 +790,16 @@ export default function DungeonScreen({
           }
           if (result.outcome === 'buff' && gs.monster) {
             const stat = result.stat as 'attack' | 'defense' | 'speed' | 'magic';
-            (gs.monster as any)[stat] += (result.amount ?? 0);
+            // bênção permanente: respeita o teto do atributo
+            const before = gs.monster[stat];
+            const cap = { attack: gs.monster.maxAttack, defense: gs.monster.maxDefense, speed: gs.monster.maxSpeed, magic: gs.monster.maxMagic }[stat] ?? Infinity;
+            // nunca reduz um atributo que já passou do teto
+            gs.monster[stat] = Math.max(before, Math.min(cap, before + (result.amount ?? 0)));
+            const gained = gs.monster[stat] - before;
+            const label = { attack: 'ATK', defense: 'DEF', speed: 'SPD', magic: 'MAG' }[stat];
+            result.message = gained > 0
+              ? `O pedestal brilha e abençoa seu monstro: +${gained} ${label}!`
+              : `O pedestal brilha, mas ${label} do seu monstro já está no limite.`;
           }
           setPedestalResult(result);
           onMutate();

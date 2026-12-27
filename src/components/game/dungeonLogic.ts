@@ -841,7 +841,7 @@ export function resolveTrap(
 // v0.41.7: Pedestal misterioso — oferenda de gold para um Deus esquecido.
 //   Chance de "nada" começa em 60% e DIMINUI conforme o jogador faz oferendas
 //   sequenciais (contador favorCount no save). A cada oferenda, favorCount++
-//   e a chance de nada cai até o mínimo de 50%. Quando favorCount atinge o
+//   e a chance de nada cai até o mínimo de 30%. Quando favorCount atinge o
 //   limite (10), o deus está completamente satisfeito — ao entrar na sala do
 //   pedestal, um modal informa "Você se sente protegido nessa sala".
 //   Cura é em % de vida máxima (30-100%), não valor fixo.
