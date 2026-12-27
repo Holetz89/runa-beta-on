@@ -14,6 +14,7 @@
 //
 // Ao sair para descansar/curar, algumas salas podem ser repovoadas com monstros.
 
+import { rollAncientEssence } from './loot';
 import type { DungeonState, DungeonRoom, DungeonType, RelicType, Enemy, TrapType, TrapAction } from './types';
 import { generateEnemy } from './gameLogic';
 import { generateItemUid, getItemDef } from './itemsData';
@@ -279,8 +280,8 @@ const FUSION_CATALYST_IDS = [
 ];
 
 function rollTreasure(rng: () => number, dungeonLevel: number): { gold?: number; itemId?: string; itemCount?: number } {
-  // Tesouro raro: Biofruto de Sobrecarga (4%).
-  if (rng() < 0.04) return { itemId: 'biofruit_overload', itemCount: 1 };
+  // Tesouro raro: Biofruto de Sobrecarga (2%).
+  if (rng() < 0.02) return { itemId: 'biofruit_overload', itemCount: 1 };
   const roll = rng();
   if (roll < 0.40) {
     // Ouro puro — escala com nível da masmorra.
@@ -303,6 +304,25 @@ function rollTreasure(rng: () => number, dungeonLevel: number): { gold?: number;
     const itemId = SIMPLE_TREASURE_ITEMS[Math.floor(rng() * SIMPLE_TREASURE_ITEMS.length)];
     return { gold: 20 + dungeonLevel * 4, itemId, itemCount: 1 + Math.floor(rng() * 2) };
   }
+}
+
+// Item escondido numa sala (achado pela Busca). Ouro e recursos básicos são
+// o mais comum; o restante é raro.
+export const SEARCH_ITEM_CHANCE = 0.30;
+const BASIC_RESOURCES = ['fragment_ignis', 'fragment_aqua', 'fragment_terra', 'fragment_ventus', 'essence_crystal'];
+const SEARCH_CONSUMABLES = ['potion_hp_small', 'potion_hp_medium', 'potion_energy', 'antidote', 'bomb_fire', 'bomb_ice'];
+
+function rollSearchTreasure(rng: () => number, dungeonLevel: number): { gold?: number; itemId?: string; itemCount?: number } {
+  const pick = (ids: string[]) => ids[Math.floor(rng() * ids.length)];
+  const roll = rng();
+  if (roll < 0.45) return { gold: 30 + dungeonLevel * 8 + Math.floor(rng() * 40) }; // 45%
+  if (roll < 0.75) return { itemId: pick(BASIC_RESOURCES), itemCount: 1 + Math.floor(rng() * 3) }; // 30%
+  if (roll < 0.85) return { itemId: 'biofruit_charge', itemCount: 1 }; // 10%
+  if (roll < 0.87) return { itemId: 'biofruit_overload', itemCount: 1 }; // 2%
+  if (roll < 0.92) return { itemId: rollAncientEssence(rng), itemCount: 1 }; // 5%
+  if (roll < 0.98) return { itemId: pick(SEARCH_CONSUMABLES), itemCount: 1 }; // 6%
+  if (roll < 0.995) return { itemId: pick(MEDIUM_EQUIPMENT_ITEMS), itemCount: 1 }; // 1,5%
+  return { itemId: pick(FUSION_CATALYST_IDS), itemCount: 1 }; // 0,5%
 }
 
 // ===== Geração principal =====
@@ -672,15 +692,18 @@ export function searchRoom(d: DungeonState, rng: () => number): SearchResult {
     result.foundTrap = true;
     return result; // SÓ UMA coisa por busca
   }
-  // Prioridade 3: se a sala ainda não foi esgotada, 35% de achar tesouro.
-  if (!cur.searchedOut && rng() < 0.35) {
-    const t = rollTreasure(rng, d.level);
-    result.foundLoot = true;
-    result.gold = t.gold;
-    result.itemId = t.itemId;
-    result.itemCount = t.itemCount;
-    cur.searchedOut = true; // esgota a sala — próximas buscas não acham mais loot
-    return result;
+  // Prioridade 3: tesouro. A sala é sorteada UMA vez (30% de ter algo);
+  //   insistir na busca não muda o resultado.
+  if (!cur.searchedOut) {
+    cur.searchedOut = true;
+    if (rng() < SEARCH_ITEM_CHANCE) {
+      const t = rollSearchTreasure(rng, d.level);
+      result.foundLoot = true;
+      result.gold = t.gold;
+      result.itemId = t.itemId;
+      result.itemCount = t.itemCount;
+      return result;
+    }
   }
   // Nada encontrado.
   result.nothing = true;

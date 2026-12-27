@@ -1385,7 +1385,7 @@ export function useBattle(params: UseBattleParams) {
             gs.inventory.stackable[essId] = (gs.inventory.stackable[essId] || 0) + 1;
             addBattleLog(`+1 ${getItemDef(essId)?.name}!`, '#c77dff');
           }
-          if (rollExtractRecipe(gs.inventory.learnedRecipes, 0.2)) {
+          if (rollExtractRecipe(gs.inventory.learnedRecipes, 0.1)) {
             addBattleLog('Receita aprendida: Extrato de Biofruto da Carga!', '#38d9a9');
             addToast('Receita aprendida: Extrato de Biofruto!', 'gold');
           }
@@ -1495,7 +1495,7 @@ export function useBattle(params: UseBattleParams) {
         addBattleLog(`+1 ${getItemDef(essId)?.name}!`, '#c77dff');
         addToast(`Item encontrado: ${getItemDef(essId)?.name}!`, 'gold');
       }
-      if (rollExtractRecipe(gs.inventory.learnedRecipes, 0.15)) {
+      if (rollExtractRecipe(gs.inventory.learnedRecipes, 0.1)) {
         addBattleLog('Receita aprendida: Extrato de Biofruto da Carga!', '#38d9a9');
         addToast('Receita aprendida: Extrato de Biofruto!', 'gold');
       }

@@ -15,7 +15,7 @@
 // armadilhas ocultas (tipo NUNCA revelado), pedestal, repovoamento, colapso
 // pós-boss e saída pela entrada.
 
-import { maxEnergy, applyOverload, rollSearchLoot } from '../loot';
+import { maxEnergy, applyOverload } from '../loot';
 import { useRef, useEffect, useState, useCallback } from 'react';
 import type { DungeonState, DungeonRoom } from '../types';
 import {
@@ -383,11 +383,6 @@ export default function DungeonScreen({
         gs.gold += result.gold;
         msg += `Encontrou ${formatGold(result.gold)} ouro. `;
       }
-      if (rng() < 0.35) {
-        const extraId = rollSearchLoot(rng);
-        addItemToInventory(gs.inventory, extraId);
-        msg += `Encontrou: ${getItemDef(extraId)?.name}. `;
-      }
       if (result.itemId) {
         for (let i = 0; i < (result.itemCount || 1); i++) {
           addItemToInventory(gs.inventory, result.itemId);
@@ -399,7 +394,7 @@ export default function DungeonScreen({
       gold = true;
     }
     if (result.nothing) {
-      msg = 'Você revirou a sala mas não encontrou nada de valor.';
+      msg = 'Você revirou a sala: não há itens aqui.';
     }
     if (!msg) msg = 'Busca concluída.';
     // v0.43: registra no pergaminho de exploração (últimas 4)

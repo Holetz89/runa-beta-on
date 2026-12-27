@@ -31,14 +31,6 @@ export function rollAncientEssence(rng: () => number = Math.random): string {
   return 'essence_ancient_great';
 }
 
-// Extra das buscas na masmorra.
-export function rollSearchLoot(rng: () => number): string {
-  const r = rng();
-  if (r < 0.40) return rollAncientEssence(rng);
-  if (r < 0.85) return 'biofruit_charge';
-  return 'biofruit_overload';
-}
-
 // Ensina a receita do Extrato. Retorna true só quando ela é nova.
 export function rollExtractRecipe(learned: string[], chance: number): boolean {
   if (learned.includes(EXTRACT_RECIPE_ID) || Math.random() >= chance) return false;
