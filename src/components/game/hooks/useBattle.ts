@@ -9,7 +9,7 @@
 // Mantém o padrão vanilla do jogo: lê/muta gsRef.current diretamente e
 // chama `rerender()` para disparar re-renders.
 
-import { maxEnergy, rollAncientEssence, rollExtractRecipe } from '../loot';
+import { maxEnergy, rollAncientEssence, rollRecipeDrop } from '../loot';
 import { useCallback } from 'react';
 import type { Enemy, Monster, ToastType, BattleState } from '../types';
 import type { LevelUpResult } from '../gameLogic';
@@ -1385,9 +1385,10 @@ export function useBattle(params: UseBattleParams) {
             gs.inventory.stackable[essId] = (gs.inventory.stackable[essId] || 0) + 1;
             addBattleLog(`+1 ${getItemDef(essId)?.name}!`, '#c77dff');
           }
-          if (rollExtractRecipe(gs.inventory.learnedRecipes, 0.1)) {
-            addBattleLog('Receita aprendida: Extrato de Biofruto da Carga!', '#38d9a9');
-            addToast('Receita aprendida: Extrato de Biofruto!', 'gold');
+          const recipeName = rollRecipeDrop(gs.inventory.learnedRecipes);
+          if (recipeName) {
+            addBattleLog(`Receita aprendida: ${recipeName}!`, '#38d9a9');
+            addToast(`Receita aprendida: ${recipeName}!`, 'gold');
           }
         }
         addToast('Boss da masmorra derrotado!', 'gold');
@@ -1495,9 +1496,10 @@ export function useBattle(params: UseBattleParams) {
         addBattleLog(`+1 ${getItemDef(essId)?.name}!`, '#c77dff');
         addToast(`Item encontrado: ${getItemDef(essId)?.name}!`, 'gold');
       }
-      if (rollExtractRecipe(gs.inventory.learnedRecipes, 0.1)) {
-        addBattleLog('Receita aprendida: Extrato de Biofruto da Carga!', '#38d9a9');
-        addToast('Receita aprendida: Extrato de Biofruto!', 'gold');
+      const recipeName = rollRecipeDrop(gs.inventory.learnedRecipes);
+      if (recipeName) {
+        addBattleLog(`Receita aprendida: ${recipeName}!`, '#38d9a9');
+        addToast(`Receita aprendida: ${recipeName}!`, 'gold');
       }
     }
     // --- Item drop ---

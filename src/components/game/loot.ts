@@ -1,10 +1,12 @@
-// Loot especial: Essências Ancestrais, Biofrutos e a receita do Extrato.
+// Loot especial: Essências Ancestrais, Biofrutos e receitas de chefes.
 import type { Monster } from './types';
+import { CRAFTING_RECIPES, getItemDef } from './itemsData';
+import { GUILD_RECIPES } from './guild';
 
 export const BASE_MAX_ENERGY = 100;
 export const OVERLOAD_BONUS = 20;
 export const OVERLOAD_DAYS = 7;
-export const EXTRACT_RECIPE_ID = 'biofruit_extract';
+export const RECIPE_DROP_CHANCE = 0.10;
 
 export function maxEnergy(m: { maxEnergy?: number }): number {
   return m.maxEnergy || BASE_MAX_ENERGY;
@@ -31,9 +33,14 @@ export function rollAncientEssence(rng: () => number = Math.random): string {
   return 'essence_ancient_great';
 }
 
-// Ensina a receita do Extrato. Retorna true só quando ela é nova.
-export function rollExtractRecipe(learned: string[], chance: number): boolean {
-  if (learned.includes(EXTRACT_RECIPE_ID) || Math.random() >= chance) return false;
-  learned.push(EXTRACT_RECIPE_ID);
-  return true;
+// Drop de receita de chefe/Alfa: sorteia uma entre as ainda não aprendidas.
+// As da Guilda ficam de fora (só se compram lá). Retorna o nome do item, ou null.
+export function rollRecipeDrop(learned: string[]): string | null {
+  if (Math.random() >= RECIPE_DROP_CHANCE) return null;
+  const guild = new Set(GUILD_RECIPES.map((r) => r.id));
+  const pool = CRAFTING_RECIPES.filter((r) => r.learnable && !guild.has(r.id) && !learned.includes(r.id));
+  if (!pool.length) return null;
+  const recipe = pool[Math.floor(Math.random() * pool.length)];
+  learned.push(recipe.id);
+  return getItemDef(recipe.resultItemId)?.name ?? recipe.id;
 }
