@@ -737,7 +737,7 @@ export default function DungeonScreen({
             </p>
             <p className="text-xs mb-3 text-center" style={{ color: 'var(--rr-m)' }}>O que seu monstro faz?</p>
             <div className="flex flex-col gap-2">
-              {trapButtons.map((b) => (
+              {trapButtons.filter((b) => identified || b.action !== 'disarm').map((b) => (
                 <button
                   key={b.action}
                   className="rr-btn rr-btn-pix flex items-center justify-center"
