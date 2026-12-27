@@ -432,7 +432,7 @@ export function drawDungeonArt(
       if (connId <= room.id) continue;
       const other = d.rooms.find((r) => r.id === connId);
       if (!other || !visible.has(connId)) continue;
-      if (!other.revealed) continue; // sem pista de sala oculta
+      if (!room.revealed || !other.revealed) continue; // sem pista de sala oculta (nas duas pontas)
       const seenCorridor = (room.seen || room.explored || room.id === cur.id) && (other.seen || other.explored || other.id === cur.id);
       const dark = !seenCorridor;
       const x1 = room.cx * scaleX, y1 = room.cy * scaleY;

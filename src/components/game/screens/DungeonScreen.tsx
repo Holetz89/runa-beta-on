@@ -213,16 +213,9 @@ export default function DungeonScreen({
     if (room.repopulated) {
       room.repopulated = false;
     }
-    // v0.41.6: Modal "sala inquietante" se há sala oculta adjacente.
-    //   Texto sutil — não mastigado para o jogador (old school).
+    // Sala oculta por perto: só uma linha discreta no pergaminho de exploração.
     if (hasAdjacentHidden(d)) {
-      setDiscoveryModal({
-        type: 'unsettling',
-        title: '...',
-        icon: 'fa-wind',
-        color: '#7a6a5a',
-        body: <p style={{ color: 'var(--rr-m)', fontSize: 13, fontStyle: 'italic' }}>Você sente uma leve corrente de ar...</p>,
-      });
+      setSearchLog((prev) => [{ id: logIdRef.current++, text: 'Você sente uma leve corrente de ar...', gold: false }, ...prev].slice(0, 4));
     }
     // v0.41.6: Tesouro — mostra modal de descoberta (não auto-coleta).
     if (room.content === 'treasure' && !room.cleared) {
