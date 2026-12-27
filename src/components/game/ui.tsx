@@ -32,6 +32,8 @@ const INITIAL_GS = () => ({
   wins: 0,
   battle: null as BattleState | null,
   freezer: [] as Monster[],
+  summonWeek: -1,
+  summonUses: 0,
   freezerSel: [] as number[],
   lastFused: null as Monster | null,
   pendingLevelUp: false,

@@ -13,6 +13,7 @@
 // indentação, mesmos comentários, mesmos quirks) para garantir que o
 // comportamento não mude. Os deps arrays de cada useCallback também são preservados.
 
+import { canDropMonster } from '../summonLimit';
 import { maxEnergy } from '../loot';
 import { useCallback } from 'react';
 import type { Monster, ToastType } from '../types';
@@ -743,6 +744,11 @@ export function useMonsterActions(params: UseMonsterActionsParams) {
     safe(() => {
       const gs = gsRef.current;
       if (!gs.monster) return;
+      if (!canDropMonster(gs)) {
+        addToast('Sem invocações e sem monstros no CRYO: não dá para libertar o último.', 'danger');
+        SFX.error();
+        return;
+      }
       const name = gs.monster.name;
       const rarity = gs.monster.rarity || 'common';
       const rarityLabel = RARITIES[rarity].name;

@@ -3,6 +3,7 @@
    no parent (RunaRancher.tsx); leitura de refs durante o render é intencional
    (pity bar lê gs.summonsSinceLegendary, botões lêem runeStrokesRef.current.length). */
 
+import { summonsLeft, SUMMONS_PER_WEEK } from '../summonLimit';
 import type React from 'react';
 import type { GS } from '../ui';
 import type { RunePoint } from '../gameLogic';
@@ -108,11 +109,14 @@ export default function SummonScreen({
           )}
         </div>
       </div>
+      <p className="text-xs rr-font-cinzel mt-2" style={{ color: summonsLeft(gs) > 0 ? 'var(--rr-m)' : '#e74c3c' }}>
+        Invocações nesta semana: {summonsLeft(gs)}/{SUMMONS_PER_WEEK}
+      </p>
       <div className="flex gap-3 mt-3">
         <button className="rr-btn rr-btn-sm" onClick={clearRune} disabled={runeStrokesRef.current.length === 0}>
           <i className="fas fa-eraser mr-1"></i>Limpar
         </button>
-        <button className="rr-btn" onClick={summonMonster} disabled={runeStrokesRef.current.length === 0}>
+        <button className="rr-btn" onClick={summonMonster} disabled={runeStrokesRef.current.length === 0 || summonsLeft(gs) <= 0}>
           <i className="fas fa-hat-wizard mr-2"></i>Invocar
         </button>
         <button className="rr-btn rr-btn-sm" onClick={() => {

@@ -2,6 +2,7 @@
 // Arquitetura do jogo: estado mutável em useRef + forceUpdate() para re-renders.
 // É um padrão deliberado para jogos canvas com muitas mutações diretas.
 
+import { summonsLeft, canDropMonster } from './summonLimit';
 import { maxEnergy, applyOverload, expireOverload } from './loot';
 import { useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import type { Monster, BattleState, SaveSlotData, ToastMsg, ToastType, Enemy, ElementKey } from './types';
@@ -1634,6 +1635,8 @@ export default function RunaRancher() {
         gsRef.current.wins = 0;
         gsRef.current.totalWins = 0;
         gsRef.current.totalSummons = 0;
+        gsRef.current.summonWeek = -1;
+        gsRef.current.summonUses = 0;
         gsRef.current.totalFusions = 0;
         gsRef.current.maxStreak = 0;
         gsRef.current.battleStreak = 0;
@@ -5613,10 +5616,10 @@ EXPORT CSV (sempre disponivel — não modifica estado):
               <i className="fas fa-home mr-2"></i>Levar ao Rancho
             </button>
             <div className="flex gap-2">
-              <button className="rr-btn rr-btn-danger rr-btn-sm flex-1" onClick={discardMonster}>
+              <button className="rr-btn rr-btn-danger rr-btn-sm flex-1" onClick={discardMonster} disabled={!canDropMonster(gs)}>
                 <i className="fas fa-xmark mr-1"></i>Descartar
               </button>
-              <button className="rr-btn rr-btn-redraw rr-btn-sm flex-1" onClick={redrawMonster}>
+              <button className="rr-btn rr-btn-redraw rr-btn-sm flex-1" onClick={redrawMonster} disabled={summonsLeft(gs) <= 0}>
                 <i className="fas fa-rotate-left mr-1"></i>Redesenhar
               </button>
             </div>

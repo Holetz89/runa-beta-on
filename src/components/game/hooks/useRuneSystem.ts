@@ -13,6 +13,7 @@
 // indentação, mesmos comentários, mesmos quirks) para garantir que o
 // comportamento não mude. Os deps arrays de cada useCallback também são preservados.
 
+import { summonsLeft, spendSummon, canDropMonster } from '../summonLimit';
 import { useCallback } from 'react';
 import type { ToastType } from '../types';
 import type { GS } from '../ui';
@@ -175,9 +176,15 @@ export function useRuneSystem(params: UseRuneSystemParams) {
         SFX.error();
         return;
       }
+      if (summonsLeft(gsRef.current) <= 0) {
+        addToast('Sem invocações nesta semana. Recarregam na virada da semana.', 'danger');
+        SFX.error();
+        return;
+      }
       const el = EL[r.element];
       // Pity system: passa o contador atual para rollRarity aumentar a chance de
       // lendário após 50 invocações sem um. Depois atualiza o contador conforme resultado.
+      spendSummon(gsRef.current);
       gsRef.current.monster = makeMonsterFromRune(r, gsRef.current.day, gsRef.current.summonsSinceLegendary);
       if (gsRef.current.monster.rarity === 'legendary') {
         gsRef.current.summonsSinceLegendary = 0;
@@ -275,6 +282,11 @@ export function useRuneSystem(params: UseRuneSystemParams) {
 
   const discardMonster = useCallback(() => {
     safe(() => {
+      if (!canDropMonster(gsRef.current)) {
+        addToast('Este é seu último monstro e não há invocações: não dá para descartar.', 'danger');
+        SFX.error();
+        return;
+      }
       gsRef.current.monster = null;
       clearRune();
       if (gsRef.current.freezer.length === 0) {
@@ -288,6 +300,11 @@ export function useRuneSystem(params: UseRuneSystemParams) {
   }, [addToast, clearRune, showScreen]);
 
   const redrawMonster = useCallback(() => {
+    if (summonsLeft(gsRef.current) <= 0) {
+      addToast('Sem invocações nesta semana.', 'danger');
+      SFX.error();
+      return;
+    }
     gsRef.current.monster = null;
     clearRune();
     addToast('Redesenhando...', 'gold');

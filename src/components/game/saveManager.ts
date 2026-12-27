@@ -244,6 +244,8 @@ export function preloadSaveFields(gs: any, data: SaveSlotData, day: number): voi
   gs.gallery = new Set(data.gallery || []);
   gs.achievements = new Set(data.achievements || []);
   gs.totalSummons = data.totalSummons || 0;
+  gs.summonWeek = data.summonWeek ?? -1;
+  gs.summonUses = data.summonUses || 0;
   gs.totalFusions = data.totalFusions || 0;
   gs.totalWins = data.totalWins || 0;
   gs.maxStreak = data.maxStreak || 0;
@@ -438,6 +440,8 @@ export function serializeSaveData(gs: any, slotName: string): SaveSlotData {
     gallery: Array.from(gs.gallery || []),
     achievements: Array.from(gs.achievements || []),
     totalSummons: gs.totalSummons,
+    summonWeek: gs.summonWeek,
+    summonUses: gs.summonUses,
     totalFusions: gs.totalFusions,
     totalWins: gs.totalWins,
     maxStreak: gs.maxStreak,

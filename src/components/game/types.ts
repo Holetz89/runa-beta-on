@@ -378,6 +378,8 @@ export interface SaveSlotData {
   gallery: string[]; // chaves de formas descobertas
   achievements: string[]; // ids de conquistas desbloqueadas
   totalSummons: number;
+  summonWeek?: number;  // semana das invocações contadas
+  summonUses?: number;  // invocações usadas nessa semana
   totalFusions: number;
   totalWins: number;
   maxStreak: number;
