@@ -841,7 +841,7 @@ export function resolveTrap(
 // v0.41.7: Pedestal misterioso — oferenda de gold para um Deus esquecido.
 //   Chance de "nada" começa em 60% e DIMINUI conforme o jogador faz oferendas
 //   sequenciais (contador favorCount no save). A cada oferenda, favorCount++
-//   e a chance de nada cai até o mínimo de 30%. Quando favorCount atinge o
+//   e a chance de nada cai até o mínimo de 50%. Quando favorCount atinge o
 //   limite (10), o deus está completamente satisfeito — ao entrar na sala do
 //   pedestal, um modal informa "Você se sente protegido nessa sala".
 //   Cura é em % de vida máxima (30-100%), não valor fixo.
@@ -863,7 +863,8 @@ export function getPedestalNothingChance(favorCount: number): number {
 export function activatePedestal(room: DungeonRoom, rng: () => number, dungeonLevel: number, offerGold: number, favorCount: number): { result: PedestalResult; newFavor: number } {
   room.pedestalUsed = true;
   room.cleared = true;
-  const newFavor = Math.min(PEDESTAL_MAX_FAVOR, favorCount + 1);
+  // Oferta maior não muda a chance agora: aumenta o apreço (50→+1, 100→+2, 200→+4).
+  const newFavor = Math.min(PEDESTAL_MAX_FAVOR, favorCount + Math.max(1, Math.floor(offerGold / 50)));
   const nothingChance = getPedestalNothingChance(favorCount); // usa favor ANTES do incremento
   const roll = rng();
   if (roll < nothingChance) {
