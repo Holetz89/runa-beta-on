@@ -138,7 +138,10 @@ export function migrateMonster(m: Partial<Monster>, fv: number): Monster {
     magic: m.magic != null ? m.magic : 10,
     hunger: m.hunger != null ? m.hunger : 80,
     happiness: m.happiness != null ? m.happiness : 70,
-    energy: m.energy != null ? m.energy : 90,
+    // nunca acima do máximo (corrige saves com energia estourada)
+    energy: Math.min(m.energy != null ? m.energy : 90, m.maxEnergy || 100),
+    maxEnergy: m.maxEnergy,
+    overloadExpires: m.overloadExpires,
     defending: false,
     maxLevel,
     birthDay: m.birthDay != null ? m.birthDay : 1,

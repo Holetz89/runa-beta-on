@@ -2229,6 +2229,24 @@ export default function RunaRancher() {
     gs.inventory.equipments = gs.inventory.equipments.filter((e) => e.uid !== uid);
   }, []);
 
+  // EXP ganha na masmorra vira nível ao sair dela (por qualquer caminho).
+  const activeScreen = gsRef.current.screen;
+  useEffect(() => {
+    if (activeScreen === 'dungeon' || activeScreen === 'battle' || activeScreen === 'title') return;
+    const t = setTimeout(() => {
+      const gs = gsRef.current;
+      const mon = gs.monster;
+      if (!mon || mon.exp < mon.expNext) return;
+      const res = checkLevelUp(mon, gs.day);
+      if (res.triggered && res.result) {
+        triggerLevelUp(res.result);
+        if (res.result.isCrit) SFX.critical();
+        rerender();
+      }
+    }, 600);
+    return () => clearTimeout(t);
+  }, [activeScreen, triggerLevelUp, rerender]);
+
   // useInventoryItem: usa um consumível no rancho (cura HP, energia, etc.).
   // Aplica o efeito ao monstro ativo. Similar ao buyItem mas sem custo de ouro.
   const useInventoryItem = useCallback((itemId: string) => {

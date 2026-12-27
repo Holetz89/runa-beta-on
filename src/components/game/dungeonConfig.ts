@@ -47,10 +47,10 @@ export const DUNGEON_LOOP_RATIO = 0.15;
 export const DUNGEON_RELIC_CHANCE = 0.35;
 
 // ===== PEDESTAL DO DEUS ESQUECIDO =====
-// Chance inicial de "nada" (0.60 = 60%), caindo 3% por oferenda até o mínimo de 30%.
-export const PEDESTAL_NOTHING_CHANCE_START = 0.60;
-export const PEDESTAL_NOTHING_CHANCE_MIN = 0.30;
-export const PEDESTAL_NOTHING_STEP = 0.03;
+// Chance inicial de "nada" (0.70 = 70%), caindo 2% por oferenda até o mínimo de 50%.
+export const PEDESTAL_NOTHING_CHANCE_START = 0.70;
+export const PEDESTAL_NOTHING_CHANCE_MIN = 0.50;
+export const PEDESTAL_NOTHING_STEP = 0.02;
 export const PEDESTAL_MAX_FAVOR = 10;
 
 // ===== REPOVOAMENTO =====

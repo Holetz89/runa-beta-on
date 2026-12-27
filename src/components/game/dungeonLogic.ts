@@ -868,7 +868,7 @@ export function activatePedestal(room: DungeonRoom, rng: () => number, dungeonLe
   const roll = rng();
   if (roll < nothingChance) {
     return {
-      result: { outcome: 'nothing', message: 'O pedestal permanece silencioso. O Deus esquecido não respondeu à sua oferenda.' },
+      result: { outcome: 'nothing', message: 'O pedestal permanece silencioso. Nada responde à sua oferenda.' },
       newFavor,
     };
   }
@@ -895,7 +895,7 @@ export function activatePedestal(room: DungeonRoom, rng: () => number, dungeonLe
     const stat = stats[Math.floor(rng() * 4)];
     const amount = 2 + Math.floor(rng() * 4); // 2-5 (sutil)
     return {
-      result: { outcome: 'buff', stat, amount, message: `O Deus esquecido abençoa seu monstro: +${amount} ${stat}!` },
+      result: { outcome: 'buff', stat, amount, message: `O pedestal brilha e abençoa seu monstro: +${amount} ${{ attack: 'ATK', defense: 'DEF', speed: 'SPD', magic: 'MAG' }[stat]}!` },
       newFavor,
     };
   }

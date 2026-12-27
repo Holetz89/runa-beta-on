@@ -559,7 +559,7 @@ export default function DungeonScreen({
                     Todas as barras têm o mesmo comprimento (flex-1). */}
                 <div className="flex flex-col mt-2">
                   <DgBar label="HP" val={m.hp} max={m.maxHp} color="#27ae60" color2="#2ecc71" />
-                  <DgBar label="Energia" val={m.energy} max={100} color="#3498db" color2="#5dade2" />
+                  <DgBar label="Energia" val={m.energy} max={maxEnergy(m)} color="#3498db" color2="#5dade2" />
                   <DgBar label="Felicidade" val={m.happiness} max={100} color="#d4a017" color2="#f0c040" />
                 </div>
                 {/* Condições — só aparece quando existe maldição ativa */}
@@ -778,22 +778,27 @@ export default function DungeonScreen({
           const rng = mulberry32((d!.seed ^ pedestalModal.id ^ Date.now()) >>> 0);
           const { result, newFavor } = activatePedestal(pedestalModal, rng, d!.level, gold, favor);
           gs.pedestalFavor = newFavor; // persiste favor do deus esquecido
-          setPedestalResult(result);
           if (result.outcome === 'heal' && result.healPct && gs.monster) {
             const healAmt = Math.floor(gs.monster.maxHp * result.healPct / 100);
             gs.monster.hp = Math.min(gs.monster.maxHp, gs.monster.hp + healAmt);
           }
-          if (result.outcome === 'energy' && gs.monster) gs.monster.energy += (result.amount ?? 0);
+          if (result.outcome === 'energy' && gs.monster) {
+            const before = gs.monster.energy;
+            gs.monster.energy = Math.min(maxEnergy(gs.monster), before + (result.amount ?? 0));
+            const gained = gs.monster.energy - before;
+            result.message = gained > 0 ? `Energia flui do pedestal: +${gained} energia!` : 'Energia flui do pedestal, mas seu monstro já está cheio.';
+          }
           if (result.outcome === 'buff' && gs.monster) {
             const stat = result.stat as 'attack' | 'defense' | 'speed' | 'magic';
             (gs.monster as any)[stat] += (result.amount ?? 0);
           }
+          setPedestalResult(result);
           onMutate();
         };
         return (
           <DgModal accent="#b388ff" icon="fa-hand-holding-dollar" title="Pedestal Misterioso" maxWidth={400}>
             <p className="text-center" style={{ color: 'var(--rr-m)', fontSize: 13, marginBottom: 16 }}>
-              Um pedestal antigo dedicado a um Deus esquecido. Faça uma oferenda em ouro para receber sua bênção... ou nada.
+              Um pedestal antigo, coberto de inscrições gastas. Faça uma oferenda em ouro para receber sua bênção... ou nada.
             </p>
             <div className="flex gap-2 flex-wrap justify-center">
               <button className="rr-btn rr-btn-sm rr-btn-pix" onClick={() => handleOffer(50)} style={{ '--pixc': '#8a6d20', color: '#f0c040' } as React.CSSProperties}>50 ouro</button>
