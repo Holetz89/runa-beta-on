@@ -41,8 +41,10 @@ function buildLane(notes: Note[]): { events: { note: Note; time: number }[]; dur
   return { events, duration: t };
 }
 
-const RATE = 24000; // mono e 24 kHz: gera bem mais rápido no celular
-const TAIL = 2.5;
+const RATE = 24000;
+// Cada arranjo é gerado em trechos (A B C D), sorteados na hora de tocar.
+export const SECTIONS = 4; // mono e 24 kHz: gera bem mais rápido no celular
+const TAIL = 4; // sobra para notas longas e reverb; soa por cima do trecho seguinte
 const FADE = 1.6;
 
 export function arrangementFor(track: TrackName, mood: MusicMood, combat: CombatMusic = CALM): Arrangement {
@@ -282,7 +284,7 @@ function nature(ctx: BaseAudioContext, out: AudioNode, season: Season, night: bo
   }
 }
 
-export async function renderArrangement(a: Arrangement): Promise<AudioBuffer> {
+export async function renderArrangement(a: Arrangement, section = 0): Promise<{ buf: AudioBuffer; length: number; peak: number }> {
   const battleTheme = a.base === 'battle' || a.base === 'tunnel';
   const theme = battleTheme || a.base === 'boss'; // temas próprios, com acordes definidos
   // Sequência: o túnel (5+) sempre usa a versão com mais notas.
@@ -298,7 +300,11 @@ export async function renderArrangement(a: Arrangement): Promise<AudioBuffer> {
   const melody = buildLane(track.melody);
   const harmony = theme ? { length: 32, chords: battleTheme ? BATTLE_CHORDS : BOSS_CHORDS } : combat ? harmonize(track) : null;
   const span = harmony ? harmony.length : melody.duration; // duração em tempo musical
-  const loop = span / tempo;
+  // Janela deste trecho, em tempo musical.
+  const from = (span / SECTIONS) * section;
+  const to = from + span / SECTIONS;
+  const inside = (t: number) => t >= from - 1e-6 && t < to - 1e-6;
+  const loop = (span / SECTIONS) / tempo;
   const Offline = window.OfflineAudioContext || (window as any).webkitOfflineAudioContext;
   const ctx: OfflineAudioContext = new Offline(1, Math.ceil((loop + TAIL) * RATE), RATE);
 
@@ -335,14 +341,18 @@ export async function renderArrangement(a: Arrangement): Promise<AudioBuffer> {
       for (const ev of built.events) {
         const at = shift + ev.time;
         if (at >= span - 0.001) break;
+        if (!inside(at)) continue;
         const dur = (ev.note.dur / tempo) * (opts.staccato ? 0.4 : 0.92);
         const freq = minor(ev.note.freq) * Math.pow(2, opts.octave || 0);
-        playNote(ctx, bus, pick(ev.note), freq, at / tempo, dur, (ev.note.vol || 0.2) * gain);
+        playNote(ctx, bus, pick(ev.note), freq, (at - from) / tempo, dur, (ev.note.vol || 0.2) * gain);
       }
     }
   };
   const own = (fallback: Instrument) => (n: Note) => (n.instrument as Instrument) || fallback;
   const force = (i: Instrument) => () => i;
+  const beat = (dest: AudioNode, t: number, freq: number, vol: number) => {
+    if (inside(t)) hit(ctx, dest, (t - from) / tempo, freq, vol);
+  };
   // Percussão da faixa (bumbo/caixa/prato).
   const drums = (gain: number, kickOnly = false) => {
     if (!track.percussion) return;
@@ -351,7 +361,7 @@ export async function renderArrangement(a: Arrangement): Promise<AudioBuffer> {
       for (const ev of per.events) {
         if (shift + ev.time >= melody.duration - 0.001) break;
         if (kickOnly && ev.note.freq >= 100) continue;
-        hit(ctx, bus, (shift + ev.time) / tempo, ev.note.freq, (ev.note.vol || 0.1) * gain);
+        beat(bus, shift + ev.time, ev.note.freq, (ev.note.vol || 0.1) * gain);
       }
     }
   };
@@ -370,9 +380,9 @@ export async function renderArrangement(a: Arrangement): Promise<AudioBuffer> {
     if (a.streak === 2) lane(track.melody, force('brass'), 0.45, { octave: -1 });
 
     // Tudo abaixo usa a mesma grade: 1 tempo = 0,5 s musical.
-    const at = (m: number) => m / tempo;
-    const note = (inst: Instrument, freq: number, start: number, dur: number, vol: number) =>
-      playNote(ctx, bus, inst, freq, at(start), dur / tempo, vol);
+    const note = (inst: Instrument, freq: number, start: number, dur: number, vol: number) => {
+      if (inside(start)) playNote(ctx, bus, inst, freq, (start - from) / tempo, dur / tempo, vol);
+    };
     for (const c of harmony.chords) {
       const triad = c.tones.map((pc) => freqOf(pc, pc < c.root ? 4 : 3));
       const low = freqOf(c.root, c.root >= 7 ? 1 : 2);
@@ -394,12 +404,12 @@ export async function renderArrangement(a: Arrangement): Promise<AudioBuffer> {
     // bateria
     for (let t = 0, i = 0; t < span - 0.001; t += 0.25, i++) {
       const pos = i % 8; // compasso de 4 tempos
-      if (pos === 0 || pos === 4) hit(ctx, bus, at(t), 60, a.tired ? 0.3 : 0.42);
-      if ((pos === 2 || pos === 6) && !a.tired) hit(ctx, bus, at(t), 200, 0.26);
-      if (!a.tired) hit(ctx, bus, at(t), 800, pos % 2 ? 0.07 : 0.11);
-      if (a.streak > 0 && !a.tired) hit(ctx, bus, at(t + 0.125), 800, a.streak === 2 ? 0.1 : 0.05);
-      if (a.elite && (pos === 3 || pos === 7)) hit(ctx, tone, at(t), 60, 0.35);
-      if (boss && i % 16 >= 14) hit(ctx, tone, at(t), 60, 0.45); // virada de tímpano
+      if (pos === 0 || pos === 4) beat(bus, t, 60, a.tired ? 0.3 : 0.42);
+      if ((pos === 2 || pos === 6) && !a.tired) beat(bus, t, 200, 0.26);
+      if (!a.tired) beat(bus, t, 800, pos % 2 ? 0.07 : 0.11);
+      if (a.streak > 0 && !a.tired) beat(bus, t + 0.125, 800, a.streak === 2 ? 0.1 : 0.05);
+      if (a.elite && (pos === 3 || pos === 7)) beat(tone, t, 60, 0.35);
+      if (boss && i % 16 >= 14) beat(tone, t, 60, 0.45); // virada de tímpano
     }
   } else {
     const sig = season ? SEASONS[season] : null;
@@ -436,23 +446,12 @@ export async function renderArrangement(a: Arrangement): Promise<AudioBuffer> {
     }
   }
 
-  const full = await ctx.startRendering();
-  // Loop sem emenda: a cauda (reverb/release) volta para o começo.
-  const length = Math.round(loop * RATE);
-  const out = new AudioBuffer({ numberOfChannels: 1, length, sampleRate: RATE });
+  // Sem dobrar a cauda: ela soa por cima do começo do próximo trecho.
+  const buf = await ctx.startRendering();
   let peak = 0;
-  for (let ch = 0; ch < 1; ch++) {
-    const src = full.getChannelData(ch);
-    const dst = out.getChannelData(ch);
-    dst.set(src.subarray(0, length));
-    for (let i = length; i < src.length; i++) dst[i - length] += src[i];
-    for (let i = 0; i < length; i++) peak = Math.max(peak, Math.abs(dst[i]));
-  }
-  if (peak > 0) {
-    const k = 0.8 / peak;
-    for (let ch = 0; ch < 1; ch++) { const d = out.getChannelData(ch); for (let i = 0; i < length; i++) d[i] *= k; }
-  }
-  return out;
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < data.length; i++) peak = Math.max(peak, Math.abs(data[i]));
+  return { buf, length: loop, peak };
 }
 
 // ===== Player =====
@@ -463,10 +462,22 @@ let mood: MusicMood = 'normal';
 let combat: CombatMusic = CALM;
 let timer: number | null = null;
 let current: TrackName | null = null;
-let playing: { key: string; base: string; src: AudioBufferSourceNode; gain: GainNode; startedAt: number; duration: number } | null = null;
+type Section = Awaited<ReturnType<typeof renderArrangement>>;
+interface Arranged { parts: (Promise<Section> | undefined)[]; level: number } // level: ganho comum aos trechos
+interface Playing {
+  key: string;
+  base: string;
+  out: GainNode;
+  ready: (Section | undefined)[];
+  level: number;
+  queue: { index: number; start: number; end: number; src: AudioBufferSourceNode }[];
+  history: number[];
+}
+let playing: Playing | null = null;
 let request = 0;
 let paused = false;
-const cache = new Map<string, Promise<AudioBuffer>>();
+const cache = new Map<string, Arranged>();
+let scheduler: number | null = null;
 
 function getCtx(): AudioContext | null {
   if (typeof window === 'undefined') return null;
@@ -482,24 +493,81 @@ function getCtx(): AudioContext | null {
   return ctx;
 }
 
-function buffer(a: Arrangement): Promise<AudioBuffer> {
+function arranged(a: Arrangement): Arranged {
   const key = keyOf(a);
-  let p = cache.get(key);
-  if (p) cache.delete(key); else p = renderArrangement(a);
-  cache.set(key, p);
+  let entry = cache.get(key);
+  if (entry) cache.delete(key); else entry = { parts: [], level: 0 };
+  cache.set(key, entry);
   if (cache.size > 4) cache.delete(cache.keys().next().value as string); // limita a memória
-  p.catch(() => cache.delete(key));
+  return entry;
+}
+
+function section(a: Arrangement, index: number): Promise<Section> {
+  const entry = arranged(a);
+  let p = entry.parts[index];
+  if (!p) {
+    p = renderArrangement(a, index).then((part) => {
+      if (!entry.level && part.peak > 0) entry.level = 0.75 / part.peak;
+      return part;
+    });
+    entry.parts[index] = p;
+    p.catch(() => { entry.parts[index] = undefined; });
+  }
   return p;
+}
+
+// Gera os demais trechos um de cada vez, para não pesar no aparelho.
+async function fill(a: Arrangement, first: number, alive: () => boolean, each: (i: number, part: Section) => void) {
+  for (let n = 0; n < SECTIONS && alive(); n++) {
+    const i = (first + n) % SECTIONS;
+    each(i, await section(a, i));
+  }
+}
+
+// Título e morte seguem na ordem; o resto é sorteado, sem tocar o mesmo trecho 3x seguidas.
+function pick(p: Playing): number {
+  const last = p.history[p.history.length - 1];
+  const twice = p.history.length > 1 && p.history[p.history.length - 2] === last;
+  const available = p.ready.map((part, i) => (part ? i : -1)).filter((i) => i >= 0);
+  if (p.base === 'title' || p.base === 'death') {
+    const next = last === undefined ? 0 : (last + 1) % SECTIONS;
+    return p.ready[next] ? next : available[0];
+  }
+  const options = available.filter((i) => !(twice && i === last));
+  if (!options.length) return available[0];
+  const bag = options.flatMap((i) => (i === 0 ? [i, i, i] : [i, i])); // o tema (A) volta um pouco mais
+  return bag[Math.floor(Math.random() * bag.length)];
+}
+
+function enqueue(p: Playing, index: number, start: number, offset = 0) {
+  const part = p.ready[index]!;
+  const src = ctx!.createBufferSource();
+  src.buffer = part.buf;
+  const gain = ctx!.createGain();
+  gain.gain.value = Math.min(p.level, part.peak > 0 ? 0.95 / part.peak : p.level);
+  src.connect(gain); gain.connect(p.out);
+  src.start(start, offset);
+  p.queue.push({ index, start: start - offset, end: start - offset + part.length, src });
+  p.history = [...p.history.slice(-1), index];
+}
+
+// Agenda o próximo trecho um pouco antes do atual acabar.
+function tick() {
+  if (!playing || !ctx) return;
+  const now = ctx.currentTime;
+  playing.queue = playing.queue.filter((q) => q.end + TAIL > now);
+  const last = playing.queue[playing.queue.length - 1];
+  if (!last || last.end - now < 2) enqueue(playing, pick(playing), last && last.end > now ? last.end : now);
 }
 
 function fadeOut(seconds: number) {
   if (!playing || !ctx) return;
-  const { src, gain } = playing;
+  const { out, queue } = playing;
   const now = ctx.currentTime;
-  gain.gain.cancelScheduledValues(now);
-  gain.gain.setValueAtTime(gain.gain.value, now);
-  gain.gain.linearRampToValueAtTime(0, now + seconds);
-  try { src.stop(now + seconds + 0.05); } catch { /* já parado */ }
+  out.gain.cancelScheduledValues(now);
+  out.gain.setValueAtTime(out.gain.value, now);
+  out.gain.linearRampToValueAtTime(0, now + seconds);
+  for (const q of queue) { try { q.src.stop(now + seconds + 0.05); } catch { /* já parado */ } }
   playing = null;
 }
 
@@ -517,28 +585,34 @@ function start() {
   const key = keyOf(a);
   const id = ++request;
   if (playing?.key === key) return;
-  // Enquanto a nova é gerada, a anterior continua tocando (sem silêncio).
-  buffer(a).then((buf) => {
+  // Mesmo tema (túnel é variação da batalha): continua no trecho e no ponto atuais.
+  const themeName = a.base === 'tunnel' ? 'battle' : a.base;
+  const sounding = () => playing?.queue.find((q) => q.start <= c.currentTime && c.currentTime < q.end);
+  const old = playing?.base === themeName ? sounding() : undefined;
+  const first = old ? old.index : 0;
+  let next: Playing | null = null;
+  // Basta o primeiro trecho para trocar; enquanto isso a música anterior continua.
+  fill(a, first, () => id === request, (i, part) => {
     if (id !== request || paused || !isSoundEnabled()) return;
+    if (next) { next.ready[i] = part; return; }
     const now = c.currentTime;
-    // Mesmo tema: continua do mesmo ponto da música (crossfade). Túnel é variação da batalha.
-    const themeName = a.base === 'tunnel' ? 'battle' : a.base;
-    const sameTheme = playing?.base === themeName;
-    const pos = sameTheme && playing ? (((now - playing.startedAt) / playing.duration) % 1) * buf.duration : 0;
-    const fade = sameTheme ? FADE : 0.3;
+    const q = playing?.base === themeName ? sounding() : undefined;
+    const fade = q ? FADE : 0.3;
+    const offset = q && q.index === i ? ((now - q.start) / (q.end - q.start)) * part.length : 0;
     fadeOut(fade);
-    const src = c.createBufferSource();
-    src.buffer = buf;
-    src.loop = true;
-    const gain = c.createGain();
-    gain.gain.setValueAtTime(0, now);
-    gain.gain.linearRampToValueAtTime(1, now + fade);
-    src.connect(gain); gain.connect(master!);
-    src.start(now, pos);
-    playing = { key, base: themeName, src, gain, startedAt: now - pos, duration: buf.duration };
-    // Deixa o tema de batalha pronto enquanto o jogador está no rancho.
-    if (a.base.startsWith('ranch_')) {
-      setTimeout(() => { buffer(arrangementFor('battle', 'normal')).catch(() => {}); }, 4000);
+    const out = c.createGain();
+    out.gain.setValueAtTime(0, now);
+    out.gain.linearRampToValueAtTime(1, now + fade);
+    out.connect(master!);
+    next = { key, base: themeName, out, ready: [], level: arranged(a).level || 1, queue: [], history: [] };
+    next.ready[i] = part;
+    playing = next;
+    enqueue(next, i, now, offset);
+    if (scheduler === null) scheduler = window.setInterval(tick, 250);
+  }).then(() => {
+    // Deixa o começo do tema de batalha pronto enquanto o jogador está no rancho.
+    if (id === request && a.base.startsWith('ranch_')) {
+      fill(arrangementFor('battle', 'normal'), 0, () => id === request, () => {}).catch(() => {});
     }
   }).catch((err) => console.warn('[MusicEngineN] falha ao gerar música:', err));
 }
@@ -547,6 +621,7 @@ function halt() {
   request++;
   if (timer !== null) { clearTimeout(timer); timer = null; }
   fadeOut(0.15);
+  if (scheduler !== null) { clearInterval(scheduler); scheduler = null; }
 }
 
 export const MusicEngineN = {
