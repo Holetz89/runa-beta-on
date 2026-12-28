@@ -1,0 +1,39 @@
+// Tema de batalha do modo Adaptativo (composição própria): Lá menor, 16 compassos.
+// Unidades: 0.5 = 1 tempo; 2 = 1 compasso. Parte A (tema) + parte B (voo).
+import type { Note } from './musicData';
+import type { Chord } from './musicEngineN';
+
+const SEMI: Record<string, number> = { C: 0, 'C#': 1, D: 2, 'D#': 3, E: 4, F: 5, 'F#': 6, G: 7, 'G#': 8, A: 9, 'A#': 10, B: 11 };
+const hz = (n: string) => 440 * Math.pow(2, (SEMI[n.slice(0, -1)] - 9) / 12 + (Number(n.slice(-1)) - 4));
+// "A4:.25 C5:.75" -> notas
+const line = (text: string, vol: number): Note[] => text.trim().split(/\s+/).map((tok) => {
+  const [n, d] = tok.split(':');
+  return { freq: hz(n), dur: Number(d), type: 'triangle', vol };
+});
+
+const MELODY = `
+  A4:.25 C5:.25 E5:.75 D5:.25 C5:.25 D5:.25   E5:.75 C5:.25 A4:1
+  A4:.25 C5:.25 F5:.75 E5:.25 D5:.25 C5:.25   D5:.75 B4:.25 G4:.5 B4:.25 D5:.25
+  A4:.25 C5:.25 E5:.75 D5:.25 E5:.25 G5:.25   A5:1 G5:.25 E5:.25 C5:.25 E5:.25
+  F5:.75 E5:.25 D5:.5 C5:.5                   B4:.75 C5:.25 B4:.25 G#4:.25 E4:.5
+  G5:1 E5:.5 G5:.5                            D5:.75 B4:.25 D5:.5 G5:.5
+  A5:1 E5:.5 C5:.5                            B4:.75 C5:.25 B4:.5 G4:.5
+  A4:.5 C5:.5 F5:.5 A5:.5                     G5:.75 F5:.25 E5:.5 C5:.5
+  D5:.25 E5:.25 F5:.25 A5:.25 D5:.5 F5:.5     E5:.5 G#5:.5 B5:.5 G#5:.25 E5:.25
+`;
+// Segunda voz: uma nota longa por compasso.
+const COUNTER = `E4:2 C4:2 C4:2 D4:2 E4:2 E4:2 C4:2 B3:2 E4:2 D4:2 E4:2 E4:2 F4:2 E4:2 F4:2 G#4:2`;
+const PROGRESSION = 'Am Am F G Am Am F E C G Am Em F C Dm E';
+
+export const BATTLE_THEME = {
+  melody: line(MELODY, 0.26),
+  counterMelody: line(COUNTER, 0.12),
+  bass: line('A2:2', 0.2), // só indica a tônica; o baixo é gerado dos acordes
+  chords: undefined as Note[] | undefined,
+  percussion: undefined as Note[] | undefined,
+};
+
+export const BATTLE_CHORDS: Chord[] = PROGRESSION.split(' ').map((name, i) => {
+  const root = SEMI[name.replace('m', '')];
+  return { at: i * 2, len: 2, root, tones: [0, name.endsWith('m') ? 3 : 4, 7].map((d) => (root + d) % 12) };
+});

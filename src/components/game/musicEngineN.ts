@@ -6,6 +6,7 @@
 import { isSoundEnabled } from './sound';
 import { REMASTER_TRACKS, type Note, type TrackName } from './musicData';
 import { buildLane } from './musicEngineC';
+import { BATTLE_THEME, BATTLE_CHORDS } from './battleTheme';
 
 export type MusicMood = 'normal' | 'hurt' | 'tired' | 'hungry';
 export interface CombatMusic { hurt: boolean; tired: boolean; streak: 0 | 1 | 2; elite: boolean }
@@ -265,7 +266,8 @@ function nature(ctx: BaseAudioContext, out: AudioNode, season: Season, night: bo
 }
 
 export async function renderArrangement(a: Arrangement): Promise<AudioBuffer> {
-  const track = REMASTER_TRACKS[a.base];
+  const theme = a.base === 'battle'; // tema próprio, com acordes definidos
+  const track = theme ? BATTLE_THEME : REMASTER_TRACKS[a.base];
   const season = (/^ranch_([a-z]+)/.exec(a.base)?.[1] || null) as Season | null;
   const combat = COMBAT.has(a.base);
   const boss = a.base === 'boss' || a.base === 'elemental_boss';
@@ -273,7 +275,7 @@ export async function renderArrangement(a: Arrangement): Promise<AudioBuffer> {
   let tempo = mood === 'tired' ? 0.72 : mood === 'hurt' ? 0.8 : mood === 'hungry' ? 0.92 : a.night ? 0.84 : 1;
   if (combat) tempo = [1, 1.06, 1.12][a.streak] * (a.hurt ? 0.88 : a.tired ? 0.86 : 1);
   const melody = buildLane(track.melody);
-  const harmony = combat ? harmonize(track) : null;
+  const harmony = theme ? { length: 32, chords: BATTLE_CHORDS } : combat ? harmonize(track) : null;
   const span = harmony ? harmony.length : melody.duration; // duração em tempo musical
   const loop = span / tempo;
   const Offline = window.OfflineAudioContext || (window as any).webkitOfflineAudioContext;
@@ -335,7 +337,11 @@ export async function renderArrangement(a: Arrangement): Promise<AudioBuffer> {
 
   if (harmony) {
     const lead = a.tired ? force('organ') : a.hurt ? force('strings') : own('brass');
-    lane(track.melody, lead, a.tired ? 0.65 : 0.72); // melodia um pouco atrás, para o resto aparecer
+    lane(track.melody, lead, a.tired ? 0.65 : theme ? 0.85 : 0.72); // melodia um pouco atrás, para o resto aparecer
+    if (theme && !a.tired) {
+      lane(track.melody, force('harmonica'), 0.3); // encorpa o solo
+      lane(track.counterMelody, force('strings'), 1);
+    }
     if (a.streak === 2) lane(track.melody, force('brass'), 0.45, { octave: -1 });
 
     // Tudo abaixo usa a mesma grade: 1 tempo = 0,5 s musical.
