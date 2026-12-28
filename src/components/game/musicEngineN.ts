@@ -275,7 +275,8 @@ export async function renderArrangement(a: Arrangement): Promise<AudioBuffer> {
   const boss = a.base === 'boss' || a.base === 'elemental_boss';
   const mood = a.mood;
   let tempo = mood === 'tired' ? 0.72 : mood === 'hurt' ? 0.8 : mood === 'hungry' ? 0.92 : a.night ? 0.84 : 1;
-  if (combat) tempo = [1, 1.06, 1.12][a.streak] * (a.hurt ? 0.88 : a.tired ? 0.86 : 1);
+  // Chefe corre mais que a sequência e desacelera menos.
+  if (combat) tempo = (boss ? 1.18 : [1, 1.06, 1.12][a.streak]) * (a.hurt ? (boss ? 0.94 : 0.88) : a.tired ? 0.86 : 1);
   const melody = buildLane(track.melody);
   const harmony = theme ? { length: 32, chords: BATTLE_CHORDS } : combat ? harmonize(track) : null;
   const span = harmony ? harmony.length : melody.duration; // duração em tempo musical
@@ -340,9 +341,9 @@ export async function renderArrangement(a: Arrangement): Promise<AudioBuffer> {
   if (harmony) {
     // Perigo: vida baixa, e sempre contra elite (mini-boss) e chefe.
     const danger = a.hurt || a.elite || boss;
-    const lead = a.tired ? force('organ') : danger ? force('strings') : own('brass');
+    const lead = a.tired ? force('organ') : boss ? force('brass') : danger ? force('strings') : own('brass');
     const solo = theme && level > 0 && !a.tired ? ornament(level as 1 | 2) : track.melody;
-    if (danger && !a.hurt && !a.tired) lane(solo, force('brass'), 0.35); // mantém o solo presente
+    if (danger && !boss && !a.hurt && !a.tired) lane(solo, force('brass'), 0.35); // mantém o solo presente
     lane(solo, lead, a.tired ? 0.65 : theme ? 0.85 : 0.72); // melodia um pouco atrás, para o resto aparecer
     if (theme && !a.tired) {
       lane(solo, force('harmonica'), 0.3); // encorpa o solo
@@ -358,12 +359,12 @@ export async function renderArrangement(a: Arrangement): Promise<AudioBuffer> {
       const triad = c.tones.map((pc) => freqOf(pc, pc < c.root ? 4 : 3));
       const low = freqOf(c.root, c.root >= 7 ? 1 : 2);
       const end = c.at + c.len - 0.001;
-      for (const f of triad) note(a.tired ? 'organ' : 'strings', f, c.at, c.len * 0.96, boss ? 0.11 : 0.09);
+      for (const f of triad) note(a.tired ? 'organ' : 'strings', f, c.at, c.len * 0.96, boss ? 0.06 : 0.09);
       // baixo em colcheias: tônica e quinta
       const step = a.tired ? 0.5 : 0.25;
       for (let t = c.at, i = 0; t < end; t += step, i++) note('bass', i % 4 === 2 ? low * 1.4983 : low, t, step * 0.8, 0.2);
       if (danger) { // arpejo nervoso dentro do acorde
-        for (let t = c.at, i = 0; t < end; t += 0.125, i++) note('pluck', triad[[0, 1, 2, 1][i % 4]] * 2, t, 0.08, 0.06);
+        for (let t = c.at, i = 0; t < end; t += 0.125, i++) note('pluck', triad[[0, 1, 2, 1][i % 4]] * 2, t, 0.08, boss ? 0.04 : 0.06);
       }
       if (a.streak > 0 && !a.tired) { // metais no contratempo
         for (let t = c.at + 0.25; t < end; t += a.streak === 2 ? 0.5 : 1) for (const f of triad) note('brass', f, t, 0.12, 0.075);
@@ -371,7 +372,6 @@ export async function renderArrangement(a: Arrangement): Promise<AudioBuffer> {
       if (a.elite) { // metais marcando cada troca de acorde
         for (const t of [c.at, c.at + 0.75]) if (t < end) for (const f of triad) note('brass', f / 2, t, 0.3, 0.12);
       }
-      if (boss) for (const f of triad) note('organ', f * 2, c.at, c.len * 0.96, 0.06);
     }
     // bateria
     for (let t = 0, i = 0; t < span - 0.001; t += 0.25, i++) {
