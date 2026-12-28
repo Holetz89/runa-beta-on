@@ -6,6 +6,7 @@ export interface Chapter {
   title: string;
   text: string[];
   goal: string; // o que falta para abrir
+  hint?: string; // como fazer (mostrado no diário)
   isOpen: (gs: GS) => boolean;
 }
 
@@ -39,7 +40,8 @@ export const CHAPTERS: Chapter[] = [
   },
   {
     title: 'Duas runas, um corpo',
-    goal: 'Faça uma fusão.',
+    goal: 'Faça uma fusão no Laboratório.',
+    hint: 'Tenha duas criaturas no nível 5 ou mais e guarde as duas no CRYO, dentro do Laboratório. Selecione o par e toque em Fundir Monstros. A fusão custa ouro, e o resultado volta ao nível 1.',
     isOpen: (gs) => gs.totalFusions >= 1,
     text: [
       'No caderno da família há uma página arrancada. Na de trás, a força do lápis deixou marca: duas runas sobrepostas.',

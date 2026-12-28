@@ -1111,7 +1111,7 @@ function TutorialModal({ onClose }: { onClose: () => void }) {
     { icon: 'fa-drumstick-bite', title: 'Alimente e Treine', text: 'No rancho, use Alimentar para restaurar fome/HP e Treinar para ganhar status. Cada ação custa ouro e energia.' },
     { icon: 'fa-bolt', title: 'Lute em Batalhas', text: 'Clique em Lutar para enfrentar inimigos selvagens. Vença para ganhar ouro e EXP. Continue lutando para inimigos mais fortes e recompensas maiores!' },
     { icon: 'fa-heart', title: 'Dê Carinho', text: 'Clique no seu monstro no canvas do rancho para dar carinho. Isso aumenta a felicidade (+5/dia). Monstros felizes obedecem melhor!' },
-    { icon: 'fa-snowflake', title: 'CRYO e Fusão', text: 'Congele monstros no CRYO para guardar. Selecione 2 no menu de Fusão para combiná-los. O resultado herda parte dos status dos pais, mas reinicia no nível 1.' },
+    { icon: 'fa-snowflake', title: 'CRYO e Fusão', text: 'Congele monstros no CRYO para guardar. Com dois monstros no nível 5 ou mais guardados, selecione os dois no Laboratório para fundi-los (custa ouro, até 2 fusões por dia). O resultado herda parte dos status dos pais, mas reinicia no nível 1.' },
     { icon: 'fa-bed', title: 'Descanse', text: 'Use Descansar para avançar o dia e restaurar energia. Cuidado: felicidade e fome diminuem ao descansar.' },
     { icon: 'fa-triangle-exclamation', title: 'Cuidado com a Morte', text: 'Se o HP do seu monstro zerar em batalha, ele morre permanentemente! Monstros muito tristes podem se recusar a obedecer.' },
   ];

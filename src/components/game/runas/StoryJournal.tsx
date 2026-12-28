@@ -36,6 +36,7 @@ export default function StoryJournal({ gs, onClose }: { gs: GS; onClose: () => v
               <p>As páginas ainda estão em branco.</p>
             )}
             {open < CHAPTERS.length && <p className="rr-journal-goal">Próxima página: {CHAPTERS[open].goal}</p>}
+            {CHAPTERS[open]?.hint && <p className="rr-journal-goal">{CHAPTERS[open].hint}</p>}
           </article>
         </div>
       </section>
