@@ -1,6 +1,4 @@
-// Dados de notas musicais compartilhados entre Opção C (Web Audio) e Opção A (Tone.js)
-// Mantidos isolados para que ambos os engines toquem exatamente as mesmas melodias,
-// permitindo comparação justa de qualidade de síntese/processamento.
+// Dados das notas musicais tocadas pelo engine adaptativo (musicEngineN.ts).
 
 const N: Record<string, number> = {
   C3: 130.81, D3: 146.83, E3: 164.81, F3: 174.61, G3: 196.00, A3: 220.00, B3: 246.94,
@@ -20,25 +18,13 @@ export interface Note {
   dur: number;
   type?: OscillatorType;
   vol?: number;
-  // Instrumento opcional: routing PER-NOTA para synth específico no Engine A (Tone.js).
-  // Engine C (Web Audio) ignora este campo e usa o `type` do oscilador.
-  // Valores reconhecidos pelo Engine A (musicEngineA.ts pickSynthForEvent):
-  //   'pluck'     → marimba (Tone.PluckSynth, decay curto percussivo)
-  //   'strings'   → strings orquestrais (PolySynth sawtooth, attack lento)
-  //   'organ'     → órgão (fatsine sustentado, rico em harmônicos)
-  //   'brass'     → metais (fatsawtooth + filtro lowpass, som de trompa)
-  //   'flute'     → flauta (fatsine breathy, attack suave, sustain alto)
-  //   'harmonica' → gaita (fattriangle + tremolo, warble de palheta)
-  // Se ausente → usa `type` (oscilador padrão: square/triangle/sawtooth/sine).
+  // Instrumento opcional por nota ('pluck', 'strings', 'organ', 'brass', 'flute', 'harmonica').
   instrument?: string;
-  // overlap: se true, esta nota toca simultaneamente com a anterior (não avança o tempo).
-  // Usado para acordes polifônicos no Engine A (Tone.js). Engine C (Web Audio) ignora.
-  // Ex: 3 notas de um acorde Am — a primeira tem dur=4.0, as outras 2 têm overlap=true
-  // e dur=4.0. Todas tocam ao mesmo tempo, mas só a primeira avança a timeline.
+  // Toca junto com a nota anterior (não avança o tempo) — usado em acordes.
   overlap?: boolean;
 }
 
-// Camadas extras (opcionais) para remasterização. Se ausentes, engines tocam só melody + bass.
+// Camadas extras (opcionais) além de melodia e baixo.
 interface TrackLayers {
   chords?: Note[];        // acordes de acompanhamento (polyphonic)
   counterMelody?: Note[]; // contramelodia (segunda voz)
@@ -46,228 +32,24 @@ interface TrackLayers {
 }
 
 // ===== RANCH (dia) — C maior, alegre (Pokémon Emerald) =====
-const RANCH_MELODY: Note[] = [
-  { freq: N.E4, dur: 0.25, type: 'triangle', vol: 0.3 }, { freq: N.G4, dur: 0.25, type: 'triangle', vol: 0.3 },
-  { freq: N.C5, dur: 0.5, type: 'triangle', vol: 0.3 }, { freq: N.B4, dur: 0.25, type: 'triangle', vol: 0.25 },
-  { freq: N.G4, dur: 0.25, type: 'triangle', vol: 0.25 }, { freq: N.A4, dur: 0.5, type: 'triangle', vol: 0.3 },
-  { freq: 0, dur: 0.25 }, { freq: N.F4, dur: 0.25, type: 'triangle', vol: 0.25 },
-  { freq: N.E4, dur: 0.5, type: 'triangle', vol: 0.3 }, { freq: N.D4, dur: 0.25, type: 'triangle', vol: 0.25 },
-  { freq: N.E4, dur: 0.25, type: 'triangle', vol: 0.25 }, { freq: N.G4, dur: 0.5, type: 'triangle', vol: 0.3 },
-  { freq: N.C5, dur: 0.5, type: 'triangle', vol: 0.3 }, { freq: N.B4, dur: 0.25, type: 'triangle', vol: 0.25 },
-  { freq: N.G4, dur: 0.25, type: 'triangle', vol: 0.25 }, { freq: N.E4, dur: 0.5, type: 'triangle', vol: 0.3 },
-  { freq: N.D4, dur: 0.25, type: 'triangle', vol: 0.3 }, { freq: N.F4, dur: 0.25, type: 'triangle', vol: 0.3 },
-  { freq: N.A4, dur: 0.5, type: 'triangle', vol: 0.3 }, { freq: N.G4, dur: 0.25, type: 'triangle', vol: 0.25 },
-  { freq: N.E4, dur: 0.25, type: 'triangle', vol: 0.25 }, { freq: N.F4, dur: 0.5, type: 'triangle', vol: 0.3 },
-  { freq: 0, dur: 0.25 }, { freq: N.D4, dur: 0.25, type: 'triangle', vol: 0.25 },
-  { freq: N.C4, dur: 0.5, type: 'triangle', vol: 0.3 }, { freq: N.E4, dur: 0.25, type: 'triangle', vol: 0.25 },
-  { freq: N.G4, dur: 0.25, type: 'triangle', vol: 0.25 }, { freq: N.C5, dur: 0.75, type: 'triangle', vol: 0.35 },
-  { freq: 0, dur: 0.25 }, { freq: N.G4, dur: 0.25, type: 'triangle', vol: 0.25 },
-  { freq: N.E4, dur: 0.5, type: 'triangle', vol: 0.3 },
-  { freq: N.G4, dur: 0.25, type: 'triangle', vol: 0.3 }, { freq: N.A4, dur: 0.25, type: 'triangle', vol: 0.3 },
-  { freq: N.B4, dur: 0.5, type: 'triangle', vol: 0.3 }, { freq: N.C5, dur: 0.25, type: 'triangle', vol: 0.3 },
-  { freq: N.D5, dur: 0.25, type: 'triangle', vol: 0.3 }, { freq: N.E5, dur: 0.5, type: 'triangle', vol: 0.35 },
-  { freq: 0, dur: 0.25 }, { freq: N.D5, dur: 0.25, type: 'triangle', vol: 0.3 },
-  { freq: N.C5, dur: 0.5, type: 'triangle', vol: 0.3 }, { freq: N.B4, dur: 0.25, type: 'triangle', vol: 0.25 },
-  { freq: N.A4, dur: 0.25, type: 'triangle', vol: 0.25 }, { freq: N.G4, dur: 0.5, type: 'triangle', vol: 0.3 },
-  { freq: N.F4, dur: 0.25, type: 'triangle', vol: 0.25 }, { freq: N.E4, dur: 0.25, type: 'triangle', vol: 0.25 },
-  { freq: N.D4, dur: 0.5, type: 'triangle', vol: 0.3 }, { freq: 0, dur: 0.5 },
-  { freq: N.C4, dur: 0.25, type: 'triangle', vol: 0.3 }, { freq: N.E4, dur: 0.25, type: 'triangle', vol: 0.3 },
-  { freq: N.G4, dur: 0.5, type: 'triangle', vol: 0.3 }, { freq: N.C5, dur: 0.5, type: 'triangle', vol: 0.35 },
-  { freq: N.B4, dur: 0.25, type: 'triangle', vol: 0.25 }, { freq: N.G4, dur: 0.25, type: 'triangle', vol: 0.25 },
-  { freq: N.E4, dur: 0.5, type: 'triangle', vol: 0.3 }, { freq: 0, dur: 0.5 },
-  // Coda — resolução suave (~4.75s) para alcançar 24s e casar com RANCH_BASS (24s)
-  { freq: N.G4, dur: 0.25, type: 'triangle', vol: 0.25 }, { freq: N.A4, dur: 0.25, type: 'triangle', vol: 0.25 },
-  { freq: N.B4, dur: 0.5, type: 'triangle', vol: 0.28 }, { freq: N.D5, dur: 0.25, type: 'triangle', vol: 0.3 },
-  { freq: N.C5, dur: 0.5, type: 'triangle', vol: 0.32 }, { freq: N.G4, dur: 0.25, type: 'triangle', vol: 0.25 },
-  { freq: N.E4, dur: 0.25, type: 'triangle', vol: 0.25 }, { freq: N.C5, dur: 1.5, type: 'triangle', vol: 0.35 },
-  { freq: 0, dur: 1.0 },
-];
-const RANCH_BASS: Note[] = [
-  // Pattern C-G-A-E-F-C-G-C (4s) repetido 6x = 24s para alinhar com RANCH_CHORDS (24s).
-  // ×1
-  { freq: N.C2, dur: 0.5, type: 'sine', vol: 0.2 }, { freq: N.G2, dur: 0.5, type: 'sine', vol: 0.2 },
-  { freq: N.A2, dur: 0.5, type: 'sine', vol: 0.2 }, { freq: N.E2, dur: 0.5, type: 'sine', vol: 0.2 },
-  { freq: N.F2, dur: 0.5, type: 'sine', vol: 0.2 }, { freq: N.C2, dur: 0.5, type: 'sine', vol: 0.2 },
-  { freq: N.G2, dur: 0.5, type: 'sine', vol: 0.2 }, { freq: N.C2, dur: 0.5, type: 'sine', vol: 0.2 },
-  // ×2
-  { freq: N.C2, dur: 0.5, type: 'sine', vol: 0.2 }, { freq: N.G2, dur: 0.5, type: 'sine', vol: 0.2 },
-  { freq: N.A2, dur: 0.5, type: 'sine', vol: 0.2 }, { freq: N.E2, dur: 0.5, type: 'sine', vol: 0.2 },
-  { freq: N.F2, dur: 0.5, type: 'sine', vol: 0.2 }, { freq: N.C2, dur: 0.5, type: 'sine', vol: 0.2 },
-  { freq: N.G2, dur: 0.5, type: 'sine', vol: 0.2 }, { freq: N.C2, dur: 0.5, type: 'sine', vol: 0.2 },
-  // ×3
-  { freq: N.C2, dur: 0.5, type: 'sine', vol: 0.2 }, { freq: N.G2, dur: 0.5, type: 'sine', vol: 0.2 },
-  { freq: N.A2, dur: 0.5, type: 'sine', vol: 0.2 }, { freq: N.E2, dur: 0.5, type: 'sine', vol: 0.2 },
-  { freq: N.F2, dur: 0.5, type: 'sine', vol: 0.2 }, { freq: N.C2, dur: 0.5, type: 'sine', vol: 0.2 },
-  { freq: N.G2, dur: 0.5, type: 'sine', vol: 0.2 }, { freq: N.C2, dur: 0.5, type: 'sine', vol: 0.2 },
-  // ×4
-  { freq: N.C2, dur: 0.5, type: 'sine', vol: 0.2 }, { freq: N.G2, dur: 0.5, type: 'sine', vol: 0.2 },
-  { freq: N.A2, dur: 0.5, type: 'sine', vol: 0.2 }, { freq: N.E2, dur: 0.5, type: 'sine', vol: 0.2 },
-  { freq: N.F2, dur: 0.5, type: 'sine', vol: 0.2 }, { freq: N.C2, dur: 0.5, type: 'sine', vol: 0.2 },
-  { freq: N.G2, dur: 0.5, type: 'sine', vol: 0.2 }, { freq: N.C2, dur: 0.5, type: 'sine', vol: 0.2 },
-  // ×5
-  { freq: N.C2, dur: 0.5, type: 'sine', vol: 0.2 }, { freq: N.G2, dur: 0.5, type: 'sine', vol: 0.2 },
-  { freq: N.A2, dur: 0.5, type: 'sine', vol: 0.2 }, { freq: N.E2, dur: 0.5, type: 'sine', vol: 0.2 },
-  { freq: N.F2, dur: 0.5, type: 'sine', vol: 0.2 }, { freq: N.C2, dur: 0.5, type: 'sine', vol: 0.2 },
-  { freq: N.G2, dur: 0.5, type: 'sine', vol: 0.2 }, { freq: N.C2, dur: 0.5, type: 'sine', vol: 0.2 },
-  // ×6
-  { freq: N.C2, dur: 0.5, type: 'sine', vol: 0.2 }, { freq: N.G2, dur: 0.5, type: 'sine', vol: 0.2 },
-  { freq: N.A2, dur: 0.5, type: 'sine', vol: 0.2 }, { freq: N.E2, dur: 0.5, type: 'sine', vol: 0.2 },
-  { freq: N.F2, dur: 0.5, type: 'sine', vol: 0.2 }, { freq: N.C2, dur: 0.5, type: 'sine', vol: 0.2 },
-  { freq: N.G2, dur: 0.5, type: 'sine', vol: 0.2 }, { freq: N.C2, dur: 0.5, type: 'sine', vol: 0.2 },
-];
-
 // ===== RANCH NIGHT — A menor, sereno =====
-const RANCH_NIGHT_MELODY: Note[] = [
-  { freq: N.A4, dur: 0.5, type: 'triangle', vol: 0.22 }, { freq: N.G4, dur: 0.25, type: 'triangle', vol: 0.2 },
-  { freq: N.E4, dur: 0.5, type: 'triangle', vol: 0.22 }, { freq: 0, dur: 0.25 },
-  { freq: N.F4, dur: 0.25, type: 'triangle', vol: 0.2 }, { freq: N.E4, dur: 0.5, type: 'triangle', vol: 0.22 },
-  { freq: N.D4, dur: 0.5, type: 'triangle', vol: 0.2 }, { freq: 0, dur: 0.5 },
-  { freq: N.C4, dur: 0.5, type: 'triangle', vol: 0.22 }, { freq: N.E4, dur: 0.25, type: 'triangle', vol: 0.2 },
-  { freq: N.A4, dur: 0.5, type: 'triangle', vol: 0.22 }, { freq: 0, dur: 0.25 },
-  { freq: N.G4, dur: 0.25, type: 'triangle', vol: 0.2 }, { freq: N.E4, dur: 0.75, type: 'triangle', vol: 0.22 },
-  { freq: 0, dur: 0.5 },
-  { freq: N.F4, dur: 0.5, type: 'triangle', vol: 0.22 }, { freq: N.A4, dur: 0.5, type: 'triangle', vol: 0.22 },
-  { freq: N.C5, dur: 0.5, type: 'triangle', vol: 0.25 }, { freq: N.B4, dur: 0.25, type: 'triangle', vol: 0.2 },
-  { freq: N.A4, dur: 0.5, type: 'triangle', vol: 0.22 }, { freq: 0, dur: 0.25 },
-  { freq: N.G4, dur: 0.5, type: 'triangle', vol: 0.2 }, { freq: N.E4, dur: 0.5, type: 'triangle', vol: 0.22 },
-  { freq: N.A4, dur: 1.0, type: 'triangle', vol: 0.25 }, { freq: 0, dur: 0.5 },
-  // Variação B — desenvolvimento em registro agudo (~6.0s)
-  { freq: N.A4, dur: 0.25, type: 'triangle', vol: 0.22 }, { freq: N.C5, dur: 0.25, type: 'triangle', vol: 0.22 },
-  { freq: N.E5, dur: 0.5, type: 'triangle', vol: 0.24 }, { freq: N.D5, dur: 0.25, type: 'triangle', vol: 0.22 },
-  { freq: N.C5, dur: 0.5, type: 'triangle', vol: 0.22 }, { freq: 0, dur: 0.25 },
-  { freq: N.B4, dur: 0.25, type: 'triangle', vol: 0.2 }, { freq: N.A4, dur: 0.5, type: 'triangle', vol: 0.22 },
-  { freq: N.G4, dur: 0.5, type: 'triangle', vol: 0.2 }, { freq: 0, dur: 0.5 },
-  { freq: N.F4, dur: 0.25, type: 'triangle', vol: 0.2 }, { freq: N.A4, dur: 0.25, type: 'triangle', vol: 0.22 },
-  { freq: N.C5, dur: 0.5, type: 'triangle', vol: 0.24 }, { freq: N.E5, dur: 0.5, type: 'triangle', vol: 0.25 },
-  { freq: N.D5, dur: 0.5, type: 'triangle', vol: 0.22 }, { freq: 0, dur: 0.25 },
-  // Resolução C — volta ao tônico Am (~6.75s)
-  { freq: N.C5, dur: 0.5, type: 'triangle', vol: 0.22 }, { freq: N.B4, dur: 0.25, type: 'triangle', vol: 0.2 },
-  { freq: N.A4, dur: 0.5, type: 'triangle', vol: 0.22 }, { freq: 0, dur: 0.25 },
-  { freq: N.G4, dur: 0.25, type: 'triangle', vol: 0.2 }, { freq: N.E4, dur: 0.5, type: 'triangle', vol: 0.22 },
-  { freq: N.A4, dur: 1.0, type: 'triangle', vol: 0.25 }, { freq: 0, dur: 0.5 },
-  { freq: N.A4, dur: 1.5, type: 'triangle', vol: 0.25 }, { freq: 0, dur: 0.75 },
-  { freq: N.A4, dur: 0.5, type: 'triangle', vol: 0.22 }, { freq: 0, dur: 0.25 },
-];
-const RANCH_NIGHT_BASS: Note[] = [
-  // Pattern A2-F2-C2-E2-A2-G2 (6s) repetido 4x = 24s.
-  // ×1
-  { freq: N.A2, dur: 1.0, type: 'sine', vol: 0.18 }, { freq: N.F2, dur: 1.0, type: 'sine', vol: 0.18 },
-  { freq: N.C2, dur: 1.0, type: 'sine', vol: 0.18 }, { freq: N.E2, dur: 1.0, type: 'sine', vol: 0.18 },
-  { freq: N.A2, dur: 1.0, type: 'sine', vol: 0.18 }, { freq: N.G2, dur: 1.0, type: 'sine', vol: 0.18 },
-  // ×2
-  { freq: N.A2, dur: 1.0, type: 'sine', vol: 0.18 }, { freq: N.F2, dur: 1.0, type: 'sine', vol: 0.18 },
-  { freq: N.C2, dur: 1.0, type: 'sine', vol: 0.18 }, { freq: N.E2, dur: 1.0, type: 'sine', vol: 0.18 },
-  { freq: N.A2, dur: 1.0, type: 'sine', vol: 0.18 }, { freq: N.G2, dur: 1.0, type: 'sine', vol: 0.18 },
-  // ×3
-  { freq: N.A2, dur: 1.0, type: 'sine', vol: 0.18 }, { freq: N.F2, dur: 1.0, type: 'sine', vol: 0.18 },
-  { freq: N.C2, dur: 1.0, type: 'sine', vol: 0.18 }, { freq: N.E2, dur: 1.0, type: 'sine', vol: 0.18 },
-  { freq: N.A2, dur: 1.0, type: 'sine', vol: 0.18 }, { freq: N.G2, dur: 1.0, type: 'sine', vol: 0.18 },
-  // ×4
-  { freq: N.A2, dur: 1.0, type: 'sine', vol: 0.18 }, { freq: N.F2, dur: 1.0, type: 'sine', vol: 0.18 },
-  { freq: N.C2, dur: 1.0, type: 'sine', vol: 0.18 }, { freq: N.E2, dur: 1.0, type: 'sine', vol: 0.18 },
-  { freq: N.A2, dur: 1.0, type: 'sine', vol: 0.18 }, { freq: N.G2, dur: 1.0, type: 'sine', vol: 0.18 },
-];
 // RANCH NIGHT — pad de acordes menor (sine, sustentado, 24s = 8 acordes × 3.0s)
 // Progressão Am-F-C-E-Am-G-Am-G (segue o baixo).
-const RANCH_NIGHT_CHORDS: Note[] = [
-  { freq: N.A3, dur: 3.0, type: 'sine', vol: 0.08 }, { freq: N.F3, dur: 3.0, type: 'sine', vol: 0.07 },
-  { freq: N.C3, dur: 3.0, type: 'sine', vol: 0.08 }, { freq: N.E3, dur: 3.0, type: 'sine', vol: 0.07 },
-  { freq: N.A3, dur: 3.0, type: 'sine', vol: 0.08 }, { freq: N.G3, dur: 3.0, type: 'sine', vol: 0.07 },
-  { freq: N.A3, dur: 3.0, type: 'sine', vol: 0.08 }, { freq: N.G3, dur: 3.0, type: 'sine', vol: 0.07 },
-];
 // RANCH NIGHT — contramelodia suave (triangle, 24s). Resposta serena à melodia.
-const RANCH_NIGHT_COUNTER: Note[] = [
-  { freq: 0, dur: 4.0 },
-  { freq: N.E5, dur: 0.5, type: 'triangle', vol: 0.11 }, { freq: N.C5, dur: 0.5, type: 'triangle', vol: 0.1 },
-  { freq: 0, dur: 3.0 },
-  { freq: N.A4, dur: 0.5, type: 'triangle', vol: 0.11 }, { freq: N.E5, dur: 0.5, type: 'triangle', vol: 0.1 },
-  { freq: 0, dur: 3.0 },
-  { freq: N.G5, dur: 0.5, type: 'triangle', vol: 0.12 }, { freq: N.E5, dur: 0.5, type: 'triangle', vol: 0.1 },
-  { freq: 0, dur: 3.0 },
-  { freq: N.A5, dur: 0.5, type: 'triangle', vol: 0.12 }, { freq: N.E5, dur: 0.5, type: 'triangle', vol: 0.1 },
-  { freq: 0, dur: 3.0 },
-  { freq: N.A4, dur: 1.0, type: 'triangle', vol: 0.13 }, { freq: 0, dur: 2.0 },
-  { freq: N.E5, dur: 0.5, type: 'triangle', vol: 0.11 }, { freq: 0, dur: 0.5 },
-];
-
 // ===== RANCH RAIN — A menor, calma/melancólica (chuva no rancho) =====
 // Referência: música de chuva do Terraria — lenta, espaçada, notas longas.
 // Tom: A menor. BPM lento (~60). Sem percussão — só melodia + baixo + acordes.
 // Melodia: notas longas e espaçadas (como ranch_night, mas mais triste).
 // Baixo: drone grave e contínuo (sustenta o clima melancólico).
-const RANCH_RAIN_MELODY: Note[] = [
-  { freq: N.A4, dur: 0.75, type: 'triangle', vol: 0.20 }, { freq: N.E4, dur: 0.5, type: 'triangle', vol: 0.18 },
-  { freq: N.C4, dur: 0.75, type: 'triangle', vol: 0.20 }, { freq: 0, dur: 0.5 },
-  { freq: N.B3, dur: 0.5, type: 'triangle', vol: 0.18 }, { freq: N.E4, dur: 0.75, type: 'triangle', vol: 0.20 },
-  { freq: N.A4, dur: 0.75, type: 'triangle', vol: 0.20 }, { freq: 0, dur: 0.5 },
-  { freq: N.G4, dur: 0.5, type: 'triangle', vol: 0.18 }, { freq: N.E4, dur: 0.75, type: 'triangle', vol: 0.20 },
-  { freq: N.F4, dur: 0.5, type: 'triangle', vol: 0.18 }, { freq: N.E4, dur: 0.5, type: 'triangle', vol: 0.18 },
-  { freq: N.D4, dur: 0.75, type: 'triangle', vol: 0.20 }, { freq: 0, dur: 0.5 },
-  { freq: N.C4, dur: 0.75, type: 'triangle', vol: 0.20 }, { freq: N.E4, dur: 0.5, type: 'triangle', vol: 0.18 },
-  { freq: N.A4, dur: 1.0, type: 'triangle', vol: 0.22 }, { freq: 0, dur: 0.75 },
-  // Frase D — variação em registro agudo (gotas mais altas, ~6.0s)
-  { freq: N.E5, dur: 0.75, type: 'triangle', vol: 0.20 }, { freq: N.C5, dur: 0.5, type: 'triangle', vol: 0.18 },
-  { freq: N.B4, dur: 0.5, type: 'triangle', vol: 0.18 }, { freq: N.E5, dur: 0.75, type: 'triangle', vol: 0.20 },
-  { freq: N.A5, dur: 0.75, type: 'triangle', vol: 0.22 }, { freq: 0, dur: 0.5 },
-  { freq: N.G5, dur: 0.5, type: 'triangle', vol: 0.18 }, { freq: N.E5, dur: 0.75, type: 'triangle', vol: 0.20 },
-  { freq: N.D5, dur: 0.5, type: 'triangle', vol: 0.18 }, { freq: 0, dur: 0.5 },
-  // Frase E — resolução suave de volta ao tônico Am (~6.5s)
-  { freq: N.C5, dur: 0.75, type: 'triangle', vol: 0.20 }, { freq: N.E5, dur: 0.5, type: 'triangle', vol: 0.18 },
-  { freq: N.A4, dur: 1.0, type: 'triangle', vol: 0.22 }, { freq: 0, dur: 0.75 },
-  { freq: N.A4, dur: 0.75, type: 'triangle', vol: 0.20 }, { freq: N.E4, dur: 0.5, type: 'triangle', vol: 0.18 },
-  { freq: N.A4, dur: 1.5, type: 'triangle', vol: 0.22 }, { freq: 0, dur: 0.75 },
-];
-const RANCH_RAIN_BASS: Note[] = [
-  // Drone grave contínuo — notas longas (2.0s cada) sustentam o clima.
-  // Pattern A2-F2-C2-E2-A2-G2 (12s) repetido 2x = 24s.
-  // ×1
-  { freq: N.A2, dur: 2.0, type: 'sine', vol: 0.16 }, { freq: N.F2, dur: 2.0, type: 'sine', vol: 0.15 },
-  { freq: N.C2, dur: 2.0, type: 'sine', vol: 0.16 }, { freq: N.E2, dur: 2.0, type: 'sine', vol: 0.15 },
-  { freq: N.A2, dur: 2.0, type: 'sine', vol: 0.16 }, { freq: N.G2, dur: 2.0, type: 'sine', vol: 0.15 },
-  // ×2
-  { freq: N.A2, dur: 2.0, type: 'sine', vol: 0.16 }, { freq: N.F2, dur: 2.0, type: 'sine', vol: 0.15 },
-  { freq: N.C2, dur: 2.0, type: 'sine', vol: 0.16 }, { freq: N.E2, dur: 2.0, type: 'sine', vol: 0.15 },
-  { freq: N.A2, dur: 2.0, type: 'sine', vol: 0.16 }, { freq: N.G2, dur: 2.0, type: 'sine', vol: 0.15 },
-];
 // RANCH RAIN — pad menor melancólico (sine, 24s = 8 acordes × 3.0s).
 // Progressão Am-F-C-E-Am-G-Am-G.
-const RANCH_RAIN_CHORDS: Note[] = [
-  { freq: N.A3, dur: 3.0, type: 'sine', vol: 0.07 }, { freq: N.F3, dur: 3.0, type: 'sine', vol: 0.06 },
-  { freq: N.C3, dur: 3.0, type: 'sine', vol: 0.07 }, { freq: N.E3, dur: 3.0, type: 'sine', vol: 0.06 },
-  { freq: N.A3, dur: 3.0, type: 'sine', vol: 0.07 }, { freq: N.G3, dur: 3.0, type: 'sine', vol: 0.06 },
-  { freq: N.A3, dur: 3.0, type: 'sine', vol: 0.07 }, { freq: N.G3, dur: 3.0, type: 'sine', vol: 0.06 },
-];
 // RANCH RAIN — contramelodia suave (triangle, 24s). Notas curtas espaçadas = gotas de chuva.
-const RANCH_RAIN_COUNTER: Note[] = [
-  { freq: 0, dur: 3.0 },
-  { freq: N.E5, dur: 0.5, type: 'triangle', vol: 0.10 }, { freq: N.C5, dur: 0.5, type: 'triangle', vol: 0.09 },
-  { freq: 0, dur: 2.0 },
-  { freq: N.B4, dur: 0.5, type: 'triangle', vol: 0.10 }, { freq: N.E5, dur: 0.5, type: 'triangle', vol: 0.09 },
-  { freq: 0, dur: 2.0 },
-  { freq: N.A4, dur: 0.5, type: 'triangle', vol: 0.10 }, { freq: N.E5, dur: 0.5, type: 'triangle', vol: 0.09 },
-  { freq: 0, dur: 2.0 },
-  { freq: N.G5, dur: 0.5, type: 'triangle', vol: 0.11 }, { freq: N.E5, dur: 0.5, type: 'triangle', vol: 0.09 },
-  { freq: 0, dur: 2.0 },
-  { freq: N.D5, dur: 0.5, type: 'triangle', vol: 0.10 }, { freq: N.A5, dur: 0.5, type: 'triangle', vol: 0.11 },
-  { freq: 0, dur: 2.0 },
-  { freq: N.E5, dur: 0.5, type: 'triangle', vol: 0.10 }, { freq: N.C5, dur: 0.5, type: 'triangle', vol: 0.09 },
-  { freq: 0, dur: 2.0 },
-  { freq: N.A4, dur: 1.0, type: 'triangle', vol: 0.12 }, { freq: 0, dur: 2.0 },
-];
-
-// ╔══════════════════════════════════════════════════════════╗
-// ║  RANCH SEASONAL — Outono / Inverno / Primavera            ║
-// ║  Verão (Summer) usa os tracks RANCH_SUMMER_* acima        ║
-// ║  (chave em TRACKS: 'ranch_summer', 'ranch_summer_night',  ║
-// ║   'ranch_summer_rain' — ver Task 0809-46).               ║
-// ╚══════════════════════════════════════════════════════════╝
+// ===== Estações: Outono / Inverno / Primavera =====
 
 // ===== RANCH AUTUMN (Outono, dia) — Lá menor, melancólico, tons âmbar quentes =====
 // Progressão: Am - F - C - G (i - VI - III - VII em Lá menor).
 // Tempo mais lento, notas longas e reflexivas (0.5-0.75s).
 // ===== RANCH AUTUMN — marimba (melodia), strings (chords), flute (counter) =====
-// FIX 0809-66: instrument override no Engine A (Tone.js) roteia para synths especiais.
-// Engine C (Web Audio) ignora o campo instrument e usa o type do oscilador.
 const RANCH_AUTUMN_MELODY: Note[] = [
   // REMASTER 0809-68A — Marimba (pluck) ANIMADA: notas curtas (0.25–0.5s), arpejos ascendentes/descendentes.
   // Clim outonal quente e LIVRE (era melancólico lento — agora brincalhão, como folhas caindo).
@@ -982,411 +764,18 @@ const RANCH_SPRING_RAIN_COUNTER: Note[] = [
 ];
 
 // ===== BATTLE — A menor, Undertale style =====
-const BATTLE_MELODY: Note[] = [
-  { freq: N.A4, dur: 0.125, type: 'square', vol: 0.2 }, { freq: N.C5, dur: 0.125, type: 'square', vol: 0.2 },
-  { freq: N.E5, dur: 0.125, type: 'square', vol: 0.2 }, { freq: N.A5, dur: 0.125, type: 'square', vol: 0.2 },
-  { freq: N.E5, dur: 0.125, type: 'square', vol: 0.2 }, { freq: N.C5, dur: 0.125, type: 'square', vol: 0.2 },
-  { freq: N.A4, dur: 0.25, type: 'square', vol: 0.22 }, { freq: 0, dur: 0.125 },
-  { freq: N.G4, dur: 0.125, type: 'square', vol: 0.2 }, { freq: N.B4, dur: 0.125, type: 'square', vol: 0.2 },
-  { freq: N.D5, dur: 0.125, type: 'square', vol: 0.2 }, { freq: N.G5, dur: 0.125, type: 'square', vol: 0.2 },
-  { freq: N.D5, dur: 0.125, type: 'square', vol: 0.2 }, { freq: N.B4, dur: 0.125, type: 'square', vol: 0.2 },
-  { freq: N.G4, dur: 0.25, type: 'square', vol: 0.22 }, { freq: 0, dur: 0.125 },
-  { freq: N.F4, dur: 0.125, type: 'square', vol: 0.2 }, { freq: N.A4, dur: 0.125, type: 'square', vol: 0.2 },
-  { freq: N.C5, dur: 0.125, type: 'square', vol: 0.2 }, { freq: N.F5, dur: 0.125, type: 'square', vol: 0.2 },
-  { freq: N.C5, dur: 0.125, type: 'square', vol: 0.2 }, { freq: N.A4, dur: 0.125, type: 'square', vol: 0.2 },
-  { freq: N.F4, dur: 0.25, type: 'square', vol: 0.22 }, { freq: 0, dur: 0.125 },
-  { freq: N.E4, dur: 0.125, type: 'square', vol: 0.2 }, { freq: N.G4, dur: 0.125, type: 'square', vol: 0.2 },
-  { freq: N.B4, dur: 0.125, type: 'square', vol: 0.2 }, { freq: N.E5, dur: 0.125, type: 'square', vol: 0.2 },
-  { freq: N.B4, dur: 0.125, type: 'square', vol: 0.2 }, { freq: N.G4, dur: 0.125, type: 'square', vol: 0.2 },
-  { freq: N.E4, dur: 0.25, type: 'square', vol: 0.22 }, { freq: 0, dur: 0.125 },
-  { freq: N.A4, dur: 0.25, type: 'square', vol: 0.25 }, { freq: N.C5, dur: 0.25, type: 'square', vol: 0.25 },
-  { freq: N.E5, dur: 0.5, type: 'square', vol: 0.28 }, { freq: N.D5, dur: 0.25, type: 'square', vol: 0.22 },
-  { freq: N.C5, dur: 0.25, type: 'square', vol: 0.22 }, { freq: N.B4, dur: 0.5, type: 'square', vol: 0.25 },
-  { freq: 0, dur: 0.25 },
-  { freq: N.A4, dur: 0.25, type: 'square', vol: 0.25 }, { freq: N.E4, dur: 0.25, type: 'square', vol: 0.22 },
-  { freq: N.A4, dur: 0.5, type: 'square', vol: 0.28 }, { freq: N.G4, dur: 0.25, type: 'square', vol: 0.22 },
-  { freq: N.F4, dur: 0.25, type: 'square', vol: 0.22 }, { freq: N.E4, dur: 0.5, type: 'square', vol: 0.25 },
-  { freq: 0, dur: 0.25 },
-  // Frase F — variação (novos arpejos, ~4.125s)
-  { freq: N.A4, dur: 0.125, type: 'square', vol: 0.22 }, { freq: N.E5, dur: 0.125, type: 'square', vol: 0.22 },
-  { freq: N.A5, dur: 0.125, type: 'square', vol: 0.24 }, { freq: N.E5, dur: 0.125, type: 'square', vol: 0.22 },
-  { freq: N.A4, dur: 0.25, type: 'square', vol: 0.24 }, { freq: 0, dur: 0.125 },
-  { freq: N.C5, dur: 0.125, type: 'square', vol: 0.22 }, { freq: N.E5, dur: 0.125, type: 'square', vol: 0.22 },
-  { freq: N.A5, dur: 0.125, type: 'square', vol: 0.24 }, { freq: N.E5, dur: 0.125, type: 'square', vol: 0.22 },
-  { freq: N.C5, dur: 0.25, type: 'square', vol: 0.24 }, { freq: 0, dur: 0.125 },
-  { freq: N.B4, dur: 0.125, type: 'square', vol: 0.22 }, { freq: N.D5, dur: 0.125, type: 'square', vol: 0.22 },
-  { freq: N.G5, dur: 0.125, type: 'square', vol: 0.24 }, { freq: N.D5, dur: 0.125, type: 'square', vol: 0.22 },
-  { freq: N.B4, dur: 0.25, type: 'square', vol: 0.24 }, { freq: 0, dur: 0.125 },
-  { freq: N.D5, dur: 0.125, type: 'square', vol: 0.22 }, { freq: N.F5, dur: 0.125, type: 'square', vol: 0.22 },
-  { freq: N.A5, dur: 0.125, type: 'square', vol: 0.24 }, { freq: N.F5, dur: 0.125, type: 'square', vol: 0.22 },
-  { freq: N.D5, dur: 0.25, type: 'square', vol: 0.24 }, { freq: 0, dur: 0.125 },
-  { freq: N.E5, dur: 0.5, type: 'square', vol: 0.26 }, { freq: 0, dur: 0.125 },
-  // Frase G — resolução final (~2.875s)
-  { freq: N.A4, dur: 0.25, type: 'square', vol: 0.25 }, { freq: N.C5, dur: 0.25, type: 'square', vol: 0.25 },
-  { freq: N.E5, dur: 0.5, type: 'square', vol: 0.28 }, { freq: N.D5, dur: 0.25, type: 'square', vol: 0.22 },
-  { freq: N.C5, dur: 0.25, type: 'square', vol: 0.22 }, { freq: N.B4, dur: 0.5, type: 'square', vol: 0.25 },
-  { freq: 0, dur: 0.25 },
-  { freq: N.A4, dur: 0.5, type: 'square', vol: 0.28 }, { freq: 0, dur: 0.125 },
-];
-const BATTLE_BASS: Note[] = [
-  // Pattern A2-A2-A2-A2-E2-E2-E2-E2 (1.0s) repetido 16x = 16s.
-  // ×1
-  { freq: N.A2, dur: 0.125, type: 'sawtooth', vol: 0.15 }, { freq: N.A2, dur: 0.125, type: 'sawtooth', vol: 0.15 },
-  { freq: N.A2, dur: 0.125, type: 'sawtooth', vol: 0.15 }, { freq: N.A2, dur: 0.125, type: 'sawtooth', vol: 0.15 },
-  { freq: N.E2, dur: 0.125, type: 'sawtooth', vol: 0.15 }, { freq: N.E2, dur: 0.125, type: 'sawtooth', vol: 0.15 },
-  { freq: N.E2, dur: 0.125, type: 'sawtooth', vol: 0.15 }, { freq: N.E2, dur: 0.125, type: 'sawtooth', vol: 0.15 },
-  // ×2
-  { freq: N.A2, dur: 0.125, type: 'sawtooth', vol: 0.15 }, { freq: N.A2, dur: 0.125, type: 'sawtooth', vol: 0.15 },
-  { freq: N.A2, dur: 0.125, type: 'sawtooth', vol: 0.15 }, { freq: N.A2, dur: 0.125, type: 'sawtooth', vol: 0.15 },
-  { freq: N.E2, dur: 0.125, type: 'sawtooth', vol: 0.15 }, { freq: N.E2, dur: 0.125, type: 'sawtooth', vol: 0.15 },
-  { freq: N.E2, dur: 0.125, type: 'sawtooth', vol: 0.15 }, { freq: N.E2, dur: 0.125, type: 'sawtooth', vol: 0.15 },
-  // ×3
-  { freq: N.A2, dur: 0.125, type: 'sawtooth', vol: 0.15 }, { freq: N.A2, dur: 0.125, type: 'sawtooth', vol: 0.15 },
-  { freq: N.A2, dur: 0.125, type: 'sawtooth', vol: 0.15 }, { freq: N.A2, dur: 0.125, type: 'sawtooth', vol: 0.15 },
-  { freq: N.E2, dur: 0.125, type: 'sawtooth', vol: 0.15 }, { freq: N.E2, dur: 0.125, type: 'sawtooth', vol: 0.15 },
-  { freq: N.E2, dur: 0.125, type: 'sawtooth', vol: 0.15 }, { freq: N.E2, dur: 0.125, type: 'sawtooth', vol: 0.15 },
-  // ×4
-  { freq: N.A2, dur: 0.125, type: 'sawtooth', vol: 0.15 }, { freq: N.A2, dur: 0.125, type: 'sawtooth', vol: 0.15 },
-  { freq: N.A2, dur: 0.125, type: 'sawtooth', vol: 0.15 }, { freq: N.A2, dur: 0.125, type: 'sawtooth', vol: 0.15 },
-  { freq: N.E2, dur: 0.125, type: 'sawtooth', vol: 0.15 }, { freq: N.E2, dur: 0.125, type: 'sawtooth', vol: 0.15 },
-  { freq: N.E2, dur: 0.125, type: 'sawtooth', vol: 0.15 }, { freq: N.E2, dur: 0.125, type: 'sawtooth', vol: 0.15 },
-  // ×5
-  { freq: N.A2, dur: 0.125, type: 'sawtooth', vol: 0.15 }, { freq: N.A2, dur: 0.125, type: 'sawtooth', vol: 0.15 },
-  { freq: N.A2, dur: 0.125, type: 'sawtooth', vol: 0.15 }, { freq: N.A2, dur: 0.125, type: 'sawtooth', vol: 0.15 },
-  { freq: N.E2, dur: 0.125, type: 'sawtooth', vol: 0.15 }, { freq: N.E2, dur: 0.125, type: 'sawtooth', vol: 0.15 },
-  { freq: N.E2, dur: 0.125, type: 'sawtooth', vol: 0.15 }, { freq: N.E2, dur: 0.125, type: 'sawtooth', vol: 0.15 },
-  // ×6
-  { freq: N.A2, dur: 0.125, type: 'sawtooth', vol: 0.15 }, { freq: N.A2, dur: 0.125, type: 'sawtooth', vol: 0.15 },
-  { freq: N.A2, dur: 0.125, type: 'sawtooth', vol: 0.15 }, { freq: N.A2, dur: 0.125, type: 'sawtooth', vol: 0.15 },
-  { freq: N.E2, dur: 0.125, type: 'sawtooth', vol: 0.15 }, { freq: N.E2, dur: 0.125, type: 'sawtooth', vol: 0.15 },
-  { freq: N.E2, dur: 0.125, type: 'sawtooth', vol: 0.15 }, { freq: N.E2, dur: 0.125, type: 'sawtooth', vol: 0.15 },
-  // ×7
-  { freq: N.A2, dur: 0.125, type: 'sawtooth', vol: 0.15 }, { freq: N.A2, dur: 0.125, type: 'sawtooth', vol: 0.15 },
-  { freq: N.A2, dur: 0.125, type: 'sawtooth', vol: 0.15 }, { freq: N.A2, dur: 0.125, type: 'sawtooth', vol: 0.15 },
-  { freq: N.E2, dur: 0.125, type: 'sawtooth', vol: 0.15 }, { freq: N.E2, dur: 0.125, type: 'sawtooth', vol: 0.15 },
-  { freq: N.E2, dur: 0.125, type: 'sawtooth', vol: 0.15 }, { freq: N.E2, dur: 0.125, type: 'sawtooth', vol: 0.15 },
-  // ×8
-  { freq: N.A2, dur: 0.125, type: 'sawtooth', vol: 0.15 }, { freq: N.A2, dur: 0.125, type: 'sawtooth', vol: 0.15 },
-  { freq: N.A2, dur: 0.125, type: 'sawtooth', vol: 0.15 }, { freq: N.A2, dur: 0.125, type: 'sawtooth', vol: 0.15 },
-  { freq: N.E2, dur: 0.125, type: 'sawtooth', vol: 0.15 }, { freq: N.E2, dur: 0.125, type: 'sawtooth', vol: 0.15 },
-  { freq: N.E2, dur: 0.125, type: 'sawtooth', vol: 0.15 }, { freq: N.E2, dur: 0.125, type: 'sawtooth', vol: 0.15 },
-  // ×9
-  { freq: N.A2, dur: 0.125, type: 'sawtooth', vol: 0.15 }, { freq: N.A2, dur: 0.125, type: 'sawtooth', vol: 0.15 },
-  { freq: N.A2, dur: 0.125, type: 'sawtooth', vol: 0.15 }, { freq: N.A2, dur: 0.125, type: 'sawtooth', vol: 0.15 },
-  { freq: N.E2, dur: 0.125, type: 'sawtooth', vol: 0.15 }, { freq: N.E2, dur: 0.125, type: 'sawtooth', vol: 0.15 },
-  { freq: N.E2, dur: 0.125, type: 'sawtooth', vol: 0.15 }, { freq: N.E2, dur: 0.125, type: 'sawtooth', vol: 0.15 },
-  // ×10
-  { freq: N.A2, dur: 0.125, type: 'sawtooth', vol: 0.15 }, { freq: N.A2, dur: 0.125, type: 'sawtooth', vol: 0.15 },
-  { freq: N.A2, dur: 0.125, type: 'sawtooth', vol: 0.15 }, { freq: N.A2, dur: 0.125, type: 'sawtooth', vol: 0.15 },
-  { freq: N.E2, dur: 0.125, type: 'sawtooth', vol: 0.15 }, { freq: N.E2, dur: 0.125, type: 'sawtooth', vol: 0.15 },
-  { freq: N.E2, dur: 0.125, type: 'sawtooth', vol: 0.15 }, { freq: N.E2, dur: 0.125, type: 'sawtooth', vol: 0.15 },
-  // ×11
-  { freq: N.A2, dur: 0.125, type: 'sawtooth', vol: 0.15 }, { freq: N.A2, dur: 0.125, type: 'sawtooth', vol: 0.15 },
-  { freq: N.A2, dur: 0.125, type: 'sawtooth', vol: 0.15 }, { freq: N.A2, dur: 0.125, type: 'sawtooth', vol: 0.15 },
-  { freq: N.E2, dur: 0.125, type: 'sawtooth', vol: 0.15 }, { freq: N.E2, dur: 0.125, type: 'sawtooth', vol: 0.15 },
-  { freq: N.E2, dur: 0.125, type: 'sawtooth', vol: 0.15 }, { freq: N.E2, dur: 0.125, type: 'sawtooth', vol: 0.15 },
-  // ×12
-  { freq: N.A2, dur: 0.125, type: 'sawtooth', vol: 0.15 }, { freq: N.A2, dur: 0.125, type: 'sawtooth', vol: 0.15 },
-  { freq: N.A2, dur: 0.125, type: 'sawtooth', vol: 0.15 }, { freq: N.A2, dur: 0.125, type: 'sawtooth', vol: 0.15 },
-  { freq: N.E2, dur: 0.125, type: 'sawtooth', vol: 0.15 }, { freq: N.E2, dur: 0.125, type: 'sawtooth', vol: 0.15 },
-  { freq: N.E2, dur: 0.125, type: 'sawtooth', vol: 0.15 }, { freq: N.E2, dur: 0.125, type: 'sawtooth', vol: 0.15 },
-  // ×13
-  { freq: N.A2, dur: 0.125, type: 'sawtooth', vol: 0.15 }, { freq: N.A2, dur: 0.125, type: 'sawtooth', vol: 0.15 },
-  { freq: N.A2, dur: 0.125, type: 'sawtooth', vol: 0.15 }, { freq: N.A2, dur: 0.125, type: 'sawtooth', vol: 0.15 },
-  { freq: N.E2, dur: 0.125, type: 'sawtooth', vol: 0.15 }, { freq: N.E2, dur: 0.125, type: 'sawtooth', vol: 0.15 },
-  { freq: N.E2, dur: 0.125, type: 'sawtooth', vol: 0.15 }, { freq: N.E2, dur: 0.125, type: 'sawtooth', vol: 0.15 },
-  // ×14
-  { freq: N.A2, dur: 0.125, type: 'sawtooth', vol: 0.15 }, { freq: N.A2, dur: 0.125, type: 'sawtooth', vol: 0.15 },
-  { freq: N.A2, dur: 0.125, type: 'sawtooth', vol: 0.15 }, { freq: N.A2, dur: 0.125, type: 'sawtooth', vol: 0.15 },
-  { freq: N.E2, dur: 0.125, type: 'sawtooth', vol: 0.15 }, { freq: N.E2, dur: 0.125, type: 'sawtooth', vol: 0.15 },
-  { freq: N.E2, dur: 0.125, type: 'sawtooth', vol: 0.15 }, { freq: N.E2, dur: 0.125, type: 'sawtooth', vol: 0.15 },
-  // ×15
-  { freq: N.A2, dur: 0.125, type: 'sawtooth', vol: 0.15 }, { freq: N.A2, dur: 0.125, type: 'sawtooth', vol: 0.15 },
-  { freq: N.A2, dur: 0.125, type: 'sawtooth', vol: 0.15 }, { freq: N.A2, dur: 0.125, type: 'sawtooth', vol: 0.15 },
-  { freq: N.E2, dur: 0.125, type: 'sawtooth', vol: 0.15 }, { freq: N.E2, dur: 0.125, type: 'sawtooth', vol: 0.15 },
-  { freq: N.E2, dur: 0.125, type: 'sawtooth', vol: 0.15 }, { freq: N.E2, dur: 0.125, type: 'sawtooth', vol: 0.15 },
-  // ×16
-  { freq: N.A2, dur: 0.125, type: 'sawtooth', vol: 0.15 }, { freq: N.A2, dur: 0.125, type: 'sawtooth', vol: 0.15 },
-  { freq: N.A2, dur: 0.125, type: 'sawtooth', vol: 0.15 }, { freq: N.A2, dur: 0.125, type: 'sawtooth', vol: 0.15 },
-  { freq: N.E2, dur: 0.125, type: 'sawtooth', vol: 0.15 }, { freq: N.E2, dur: 0.125, type: 'sawtooth', vol: 0.15 },
-  { freq: N.E2, dur: 0.125, type: 'sawtooth', vol: 0.15 }, { freq: N.E2, dur: 0.125, type: 'sawtooth', vol: 0.15 },
-];
-
 // ===== BOSS — A menor, frenético, grave + tambor percussivo =====
 // Rework (Task 9.6-1+2): tema mais frenético de boss de RPG clássico — ostinato
 // motor, tensão cromática (G#4 leading tone), pausas dramáticas e clímax crescente.
-const BOSS_MELODY: Note[] = [
-  // Section A — driving ostinato Am (A4-E4 alternation, chromatic Gs4 leading tone)
-  { freq: N.A4, dur: 0.125, type: 'square', vol: 0.24 }, { freq: N.E4, dur: 0.125, type: 'square', vol: 0.22 },
-  { freq: N.A4, dur: 0.125, type: 'square', vol: 0.24 }, { freq: N.Gs4, dur: 0.125, type: 'square', vol: 0.22 },
-  { freq: N.A4, dur: 0.125, type: 'square', vol: 0.26 }, { freq: N.B4, dur: 0.125, type: 'square', vol: 0.24 },
-  { freq: N.C5, dur: 0.125, type: 'square', vol: 0.26 }, { freq: N.B4, dur: 0.125, type: 'square', vol: 0.24 },
-  { freq: N.A4, dur: 0.25, type: 'square', vol: 0.28 }, { freq: 0, dur: 0.125 },
-  // Section B — descending chromatic tension (E5→E4 via D5-C5-B4-A4-G4-F4)
-  { freq: N.E5, dur: 0.125, type: 'square', vol: 0.26 }, { freq: N.D5, dur: 0.125, type: 'square', vol: 0.24 },
-  { freq: N.C5, dur: 0.125, type: 'square', vol: 0.24 }, { freq: N.B4, dur: 0.125, type: 'square', vol: 0.22 },
-  { freq: N.A4, dur: 0.125, type: 'square', vol: 0.24 }, { freq: N.G4, dur: 0.125, type: 'square', vol: 0.22 },
-  { freq: N.F4, dur: 0.25, type: 'square', vol: 0.26 }, { freq: N.E4, dur: 0.25, type: 'square', vol: 0.24 },
-  // Section C — rising climax Am (A4-C5-E5-A5 + chromatic Gs5→A5 + E5 sustain)
-  { freq: N.A4, dur: 0.125, type: 'square', vol: 0.24 }, { freq: N.C5, dur: 0.125, type: 'square', vol: 0.26 },
-  { freq: N.E5, dur: 0.125, type: 'square', vol: 0.28 }, { freq: N.A5, dur: 0.25, type: 'square', vol: 0.32 },
-  { freq: N.Gs5, dur: 0.125, type: 'square', vol: 0.28 }, { freq: N.A5, dur: 0.25, type: 'square', vol: 0.32 },
-  { freq: N.E5, dur: 0.25, type: 'square', vol: 0.28 }, { freq: 0, dur: 0.125 },
-  // Section D — final frantic burst (A4-E5 ostinato + sustained A4 final hit)
-  { freq: N.A4, dur: 0.125, type: 'square', vol: 0.26 }, { freq: N.E5, dur: 0.125, type: 'square', vol: 0.28 },
-  { freq: N.A4, dur: 0.125, type: 'square', vol: 0.26 }, { freq: N.E5, dur: 0.125, type: 'square', vol: 0.28 },
-  { freq: N.A4, dur: 0.5, type: 'square', vol: 0.34 }, { freq: 0, dur: 0.25 },
-  // Section E — desenvolvimento modal (C5-E5-G5 + descend) [NOVO — 0809-47]
-  { freq: N.C5, dur: 0.125, type: 'square', vol: 0.26 }, { freq: N.E5, dur: 0.125, type: 'square', vol: 0.28 },
-  { freq: N.G5, dur: 0.25, type: 'square', vol: 0.30 },
-  { freq: N.E5, dur: 0.125, type: 'square', vol: 0.26 }, { freq: N.C5, dur: 0.125, type: 'square', vol: 0.24 },
-  { freq: N.A4, dur: 0.25, type: 'square', vol: 0.28 }, { freq: 0, dur: 0.125 },
-  // Section F — variação ostinato com Fs4 [NOVO — 0809-47]
-  { freq: N.A4, dur: 0.125, type: 'square', vol: 0.26 }, { freq: N.E4, dur: 0.125, type: 'square', vol: 0.24 },
-  { freq: N.A4, dur: 0.125, type: 'square', vol: 0.26 }, { freq: N.Fs4, dur: 0.125, type: 'square', vol: 0.24 },
-  { freq: N.A4, dur: 0.125, type: 'square', vol: 0.28 }, { freq: N.E5, dur: 0.125, type: 'square', vol: 0.26 },
-  { freq: N.A5, dur: 0.25, type: 'square', vol: 0.32 }, { freq: 0, dur: 0.125 },
-  // Section G — descida cromática D5-C5-B4 [NOVO — 0809-47]
-  { freq: N.D5, dur: 0.125, type: 'square', vol: 0.26 }, { freq: N.C5, dur: 0.125, type: 'square', vol: 0.24 },
-  { freq: N.B4, dur: 0.25, type: 'square', vol: 0.22 },
-  { freq: N.A4, dur: 0.125, type: 'square', vol: 0.24 }, { freq: N.E4, dur: 0.125, type: 'square', vol: 0.22 },
-  { freq: N.A4, dur: 0.25, type: 'square', vol: 0.28 }, { freq: 0, dur: 0.25 },
-  // Section H — arpejo Am ascendente + coda [NOVO — 0809-47]
-  { freq: N.A4, dur: 0.125, type: 'square', vol: 0.24 }, { freq: N.C5, dur: 0.125, type: 'square', vol: 0.26 },
-  { freq: N.E5, dur: 0.125, type: 'square', vol: 0.28 }, { freq: N.A5, dur: 0.375, type: 'square', vol: 0.34 },
-  { freq: N.E5, dur: 0.125, type: 'square', vol: 0.26 }, { freq: N.C5, dur: 0.125, type: 'square', vol: 0.24 },
-  { freq: N.A4, dur: 0.5, type: 'square', vol: 0.32 },
-  { freq: N.A4, dur: 0.125, type: 'square', vol: 0.28 }, { freq: N.E5, dur: 0.125, type: 'square', vol: 0.30 },
-  { freq: N.A5, dur: 1.5, type: 'square', vol: 0.36 },
-  { freq: N.E5, dur: 0.5, type: 'square', vol: 0.30 },
-  { freq: N.A4, dur: 2.0, type: 'square', vol: 0.34 },
-];
 // Camadas extras do BOSS (Engine C) — preenchem o som que antes era só melody+bass.
-const BOSS_CHORDS: Note[] = [
-  // Power chords Am-G-Am-F, sustentados por 0.5s cada (8 pares)
-  { freq: N.A3, dur: 0.5, type: 'sine', vol: 0.10 }, { freq: N.E4, dur: 0.5, type: 'sine', vol: 0.09 },
-  { freq: N.A3, dur: 0.5, type: 'sine', vol: 0.10 }, { freq: N.E4, dur: 0.5, type: 'sine', vol: 0.09 },
-  { freq: N.G3, dur: 0.5, type: 'sine', vol: 0.10 }, { freq: N.D4, dur: 0.5, type: 'sine', vol: 0.09 },
-  { freq: N.G3, dur: 0.5, type: 'sine', vol: 0.10 }, { freq: N.D4, dur: 0.5, type: 'sine', vol: 0.09 },
-  { freq: N.A3, dur: 0.5, type: 'sine', vol: 0.10 }, { freq: N.E4, dur: 0.5, type: 'sine', vol: 0.09 },
-  { freq: N.A3, dur: 0.5, type: 'sine', vol: 0.10 }, { freq: N.E4, dur: 0.5, type: 'sine', vol: 0.09 },
-  { freq: N.F3, dur: 0.5, type: 'sine', vol: 0.10 }, { freq: N.C4, dur: 0.5, type: 'sine', vol: 0.09 },
-  { freq: N.F3, dur: 0.5, type: 'sine', vol: 0.10 }, { freq: N.C4, dur: 0.5, type: 'sine', vol: 0.09 },
-];
-const BOSS_COUNTER: Note[] = [
-  // Arpejos rápidos (16ths) — 24 notas equiparando com tunnel counter.
-  // Frase 1 — arpejo Am subindo (A4-C5-E5-A5-E5-C5)
-  { freq: N.A4, dur: 0.125, type: 'sawtooth', vol: 0.10 },
-  { freq: N.C5, dur: 0.125, type: 'sawtooth', vol: 0.11 },
-  { freq: N.E5, dur: 0.125, type: 'sawtooth', vol: 0.11 },
-  { freq: N.A5, dur: 0.125, type: 'sawtooth', vol: 0.12 },
-  { freq: N.E5, dur: 0.125, type: 'sawtooth', vol: 0.10 },
-  { freq: N.C5, dur: 0.125, type: 'sawtooth', vol: 0.10 },
-  // Frase 2 — arpejo G (G4-B4-D5-G5-D5-B4)
-  { freq: N.G4, dur: 0.125, type: 'sawtooth', vol: 0.10 },
-  { freq: N.B4, dur: 0.125, type: 'sawtooth', vol: 0.11 },
-  { freq: N.D5, dur: 0.125, type: 'sawtooth', vol: 0.11 },
-  { freq: N.G5, dur: 0.125, type: 'sawtooth', vol: 0.12 },
-  { freq: N.D5, dur: 0.125, type: 'sawtooth', vol: 0.10 },
-  { freq: N.B4, dur: 0.125, type: 'sawtooth', vol: 0.10 },
-  // Frase 3 — arpejo F (F4-A4-C5-F5-C5-A4)
-  { freq: N.F4, dur: 0.125, type: 'sawtooth', vol: 0.10 },
-  { freq: N.A4, dur: 0.125, type: 'sawtooth', vol: 0.11 },
-  { freq: N.C5, dur: 0.125, type: 'sawtooth', vol: 0.11 },
-  { freq: N.F5, dur: 0.125, type: 'sawtooth', vol: 0.12 },
-  { freq: N.C5, dur: 0.125, type: 'sawtooth', vol: 0.10 },
-  { freq: N.A4, dur: 0.125, type: 'sawtooth', vol: 0.10 },
-  // Frase 4 — clímax Am (A4-E5-A5-E5-A4 + sustain)
-  { freq: N.A4, dur: 0.125, type: 'sawtooth', vol: 0.11 },
-  { freq: N.E5, dur: 0.125, type: 'sawtooth', vol: 0.12 },
-  { freq: N.A5, dur: 0.25, type: 'sawtooth', vol: 0.13 },
-  { freq: N.E5, dur: 0.125, type: 'sawtooth', vol: 0.11 },
-  { freq: N.A4, dur: 0.125, type: 'sawtooth', vol: 0.10 },
-  { freq: N.A4, dur: 0.5, type: 'sawtooth', vol: 0.09 },
-];
-const BOSS_PERC: Note[] = [
-  // 2 compassos: double kick + snare, 16 eventos
-  { freq: 40, dur: 0.08, type: 'sine', vol: 0.18, instrument: 'kick' },
-  { freq: 40, dur: 0.08, type: 'sine', vol: 0.16, instrument: 'kick' },
-  { freq: 0, dur: 0.0625 },
-  { freq: 200, dur: 0.06, type: 'square', vol: 0.12, instrument: 'snare' },
-  { freq: 0, dur: 0.0625 },
-  { freq: 40, dur: 0.08, type: 'sine', vol: 0.18, instrument: 'kick' },
-  { freq: 0, dur: 0.0625 },
-  { freq: 200, dur: 0.06, type: 'square', vol: 0.12, instrument: 'snare' },
-  { freq: 40, dur: 0.08, type: 'sine', vol: 0.18, instrument: 'kick' },
-  { freq: 40, dur: 0.08, type: 'sine', vol: 0.16, instrument: 'kick' },
-  { freq: 0, dur: 0.0625 },
-  { freq: 200, dur: 0.06, type: 'square', vol: 0.12, instrument: 'snare' },
-  { freq: 0, dur: 0.0625 },
-  { freq: 40, dur: 0.08, type: 'sine', vol: 0.18, instrument: 'kick' },
-  { freq: 200, dur: 0.06, type: 'square', vol: 0.12, instrument: 'snare' },
-  { freq: 0, dur: 0.0625 },
-];
-const BOSS_BASS: Note[] = [
-  // Driving bass ostinato (Task 9.6-1+2) — A1 pedal + E1 alternation, then C2-D2-E2
-  // tension → A1 resolve. Low octaves (A1/E1/C2/D2/E2) for epic RPG boss feel.
-  { freq: N.A1, dur: 0.125, type: 'sawtooth', vol: 0.22 }, { freq: N.A1, dur: 0.125, type: 'sawtooth', vol: 0.20 },
-  { freq: N.E1, dur: 0.125, type: 'sawtooth', vol: 0.20 }, { freq: N.A1, dur: 0.125, type: 'sawtooth', vol: 0.22 },
-  { freq: N.A1, dur: 0.125, type: 'sawtooth', vol: 0.22 }, { freq: N.A1, dur: 0.125, type: 'sawtooth', vol: 0.20 },
-  { freq: N.E1, dur: 0.125, type: 'sawtooth', vol: 0.20 }, { freq: N.A1, dur: 0.125, type: 'sawtooth', vol: 0.22 },
-  { freq: N.C2, dur: 0.125, type: 'sawtooth', vol: 0.22 }, { freq: N.D2, dur: 0.125, type: 'sawtooth', vol: 0.22 },
-  { freq: N.E2, dur: 0.125, type: 'sawtooth', vol: 0.24 }, { freq: N.A1, dur: 0.25, type: 'sawtooth', vol: 0.26 },
-];
-
 // ===== TUNNEL — A menor, combo/sequência (rajadas de colcheias) =====
-const TUNNEL_MELODY: Note[] = [
-  { freq: N.A4, dur: 0.125, type: 'square', vol: 0.2 }, { freq: N.C5, dur: 0.125, type: 'square', vol: 0.2 },
-  { freq: N.E5, dur: 0.125, type: 'square', vol: 0.2 }, { freq: N.A5, dur: 0.125, type: 'square', vol: 0.2 },
-  { freq: N.E5, dur: 0.125, type: 'square', vol: 0.22 }, { freq: N.C5, dur: 0.125, type: 'square', vol: 0.22 },
-  { freq: N.A4, dur: 0.125, type: 'square', vol: 0.22 }, { freq: N.E5, dur: 0.125, type: 'square', vol: 0.22 },
-  { freq: N.A5, dur: 0.125, type: 'square', vol: 0.24 }, { freq: N.E5, dur: 0.125, type: 'square', vol: 0.24 },
-  { freq: N.C5, dur: 0.125, type: 'square', vol: 0.22 }, { freq: N.A4, dur: 0.125, type: 'square', vol: 0.22 },
-  { freq: 0, dur: 0.125 },
-  { freq: N.G4, dur: 0.125, type: 'square', vol: 0.2 }, { freq: N.B4, dur: 0.125, type: 'square', vol: 0.2 },
-  { freq: N.D5, dur: 0.125, type: 'square', vol: 0.2 }, { freq: N.G5, dur: 0.125, type: 'square', vol: 0.2 },
-  { freq: N.D5, dur: 0.125, type: 'square', vol: 0.22 }, { freq: N.B4, dur: 0.125, type: 'square', vol: 0.22 },
-  { freq: N.G4, dur: 0.125, type: 'square', vol: 0.22 }, { freq: N.D5, dur: 0.125, type: 'square', vol: 0.22 },
-  { freq: N.G5, dur: 0.125, type: 'square', vol: 0.24 }, { freq: N.D5, dur: 0.125, type: 'square', vol: 0.24 },
-  { freq: N.B4, dur: 0.125, type: 'square', vol: 0.22 }, { freq: N.G4, dur: 0.125, type: 'square', vol: 0.22 },
-  { freq: 0, dur: 0.125 },
-  { freq: N.F4, dur: 0.125, type: 'square', vol: 0.2 }, { freq: N.A4, dur: 0.125, type: 'square', vol: 0.2 },
-  { freq: N.C5, dur: 0.125, type: 'square', vol: 0.2 }, { freq: N.F5, dur: 0.125, type: 'square', vol: 0.2 },
-  { freq: N.C5, dur: 0.125, type: 'square', vol: 0.22 }, { freq: N.A4, dur: 0.125, type: 'square', vol: 0.22 },
-  { freq: N.F4, dur: 0.125, type: 'square', vol: 0.22 }, { freq: N.C5, dur: 0.125, type: 'square', vol: 0.22 },
-  { freq: N.F5, dur: 0.125, type: 'square', vol: 0.24 }, { freq: N.C5, dur: 0.125, type: 'square', vol: 0.24 },
-  { freq: N.A4, dur: 0.125, type: 'square', vol: 0.22 }, { freq: N.F4, dur: 0.125, type: 'square', vol: 0.22 },
-  { freq: 0, dur: 0.125 },
-  { freq: N.E4, dur: 0.125, type: 'square', vol: 0.2 }, { freq: N.G4, dur: 0.125, type: 'square', vol: 0.2 },
-  { freq: N.B4, dur: 0.125, type: 'square', vol: 0.2 }, { freq: N.E5, dur: 0.125, type: 'square', vol: 0.2 },
-  { freq: N.B4, dur: 0.125, type: 'square', vol: 0.22 }, { freq: N.G4, dur: 0.125, type: 'square', vol: 0.22 },
-  { freq: N.E4, dur: 0.125, type: 'square', vol: 0.22 }, { freq: N.B4, dur: 0.125, type: 'square', vol: 0.22 },
-  { freq: N.E5, dur: 0.125, type: 'square', vol: 0.24 }, { freq: N.B4, dur: 0.125, type: 'square', vol: 0.24 },
-  { freq: N.G4, dur: 0.125, type: 'square', vol: 0.22 }, { freq: N.A4, dur: 0.125, type: 'square', vol: 0.26 },
-  { freq: 0, dur: 0.25 },
-];
-const TUNNEL_BASS: Note[] = [
-  { freq: N.A2, dur: 0.125, type: 'sawtooth', vol: 0.15 }, { freq: N.A2, dur: 0.125, type: 'sawtooth', vol: 0.15 },
-  { freq: N.A2, dur: 0.125, type: 'sawtooth', vol: 0.15 }, { freq: N.A2, dur: 0.125, type: 'sawtooth', vol: 0.15 },
-  { freq: N.E2, dur: 0.125, type: 'sawtooth', vol: 0.15 }, { freq: N.E2, dur: 0.125, type: 'sawtooth', vol: 0.15 },
-  { freq: N.E2, dur: 0.125, type: 'sawtooth', vol: 0.15 }, { freq: N.E2, dur: 0.125, type: 'sawtooth', vol: 0.15 },
-];
 // Camadas extras do TUNNEL (Engine C) — preenchem o som que antes era só melody+bass.
-const TUNNEL_CHORDS: Note[] = [
-  // Progressão Am-G-F-E, 1s por acorde (4 acordes = 4s)
-  { freq: N.A3, dur: 1.0, type: 'sine', vol: 0.09 }, { freq: N.E4, dur: 1.0, type: 'sine', vol: 0.08 },
-  { freq: N.G3, dur: 1.0, type: 'sine', vol: 0.09 }, { freq: N.D4, dur: 1.0, type: 'sine', vol: 0.08 },
-  { freq: N.F3, dur: 1.0, type: 'sine', vol: 0.09 }, { freq: N.C4, dur: 1.0, type: 'sine', vol: 0.08 },
-  { freq: N.E3, dur: 1.0, type: 'sine', vol: 0.09 }, { freq: N.B3, dur: 1.0, type: 'sine', vol: 0.08 },
-];
-const TUNNEL_COUNTER: Note[] = [
-  // Harpa (triangle) — arpejos densos, 24 notas
-  { freq: N.E5, dur: 0.125, type: 'triangle', vol: 0.13 },
-  { freq: N.A5, dur: 0.125, type: 'triangle', vol: 0.15 },
-  { freq: N.E5, dur: 0.125, type: 'triangle', vol: 0.13 },
-  { freq: N.C5, dur: 0.125, type: 'triangle', vol: 0.11 },
-  { freq: N.E5, dur: 0.125, type: 'triangle', vol: 0.13 },
-  { freq: N.A5, dur: 0.125, type: 'triangle', vol: 0.15 },
-  { freq: N.E5, dur: 0.125, type: 'triangle', vol: 0.13 },
-  { freq: N.C5, dur: 0.125, type: 'triangle', vol: 0.11 },
-  { freq: N.D5, dur: 0.125, type: 'triangle', vol: 0.13 },
-  { freq: N.G5, dur: 0.125, type: 'triangle', vol: 0.15 },
-  { freq: N.D5, dur: 0.125, type: 'triangle', vol: 0.13 },
-  { freq: N.B4, dur: 0.125, type: 'triangle', vol: 0.11 },
-  { freq: N.D5, dur: 0.125, type: 'triangle', vol: 0.13 },
-  { freq: N.G5, dur: 0.125, type: 'triangle', vol: 0.15 },
-  { freq: N.D5, dur: 0.125, type: 'triangle', vol: 0.13 },
-  { freq: N.B4, dur: 0.125, type: 'triangle', vol: 0.11 },
-  { freq: N.C5, dur: 0.125, type: 'triangle', vol: 0.13 },
-  { freq: N.F5, dur: 0.125, type: 'triangle', vol: 0.15 },
-  { freq: N.C5, dur: 0.125, type: 'triangle', vol: 0.13 },
-  { freq: N.A4, dur: 0.125, type: 'triangle', vol: 0.11 },
-  { freq: N.E5, dur: 0.125, type: 'triangle', vol: 0.13 },
-  { freq: N.A5, dur: 0.125, type: 'triangle', vol: 0.17 },
-  { freq: N.E5, dur: 0.125, type: 'triangle', vol: 0.13 },
-  { freq: N.A5, dur: 0.25, type: 'triangle', vol: 0.17 },
-  { freq: 0, dur: 0.25 },
-];
-const TUNNEL_PERC: Note[] = [
-  // Marcha militar: kick steady + snare no contratempo, 16 eventos
-  { freq: 50, dur: 0.08, type: 'sine', vol: 0.17, instrument: 'kick' },
-  { freq: 0, dur: 0.0625 },
-  { freq: 200, dur: 0.05, type: 'square', vol: 0.11, instrument: 'snare' },
-  { freq: 0, dur: 0.0625 },
-  { freq: 50, dur: 0.08, type: 'sine', vol: 0.17, instrument: 'kick' },
-  { freq: 0, dur: 0.0625 },
-  { freq: 200, dur: 0.05, type: 'square', vol: 0.11, instrument: 'snare' },
-  { freq: 0, dur: 0.0625 },
-  { freq: 50, dur: 0.08, type: 'sine', vol: 0.17, instrument: 'kick' },
-  { freq: 0, dur: 0.0625 },
-  { freq: 200, dur: 0.05, type: 'square', vol: 0.11, instrument: 'snare' },
-  { freq: 0, dur: 0.0625 },
-  { freq: 50, dur: 0.08, type: 'sine', vol: 0.17, instrument: 'kick' },
-  { freq: 0, dur: 0.0625 },
-  { freq: 200, dur: 0.05, type: 'square', vol: 0.11, instrument: 'snare' },
-  { freq: 0, dur: 0.0625 },
-  { freq: 50, dur: 0.08, type: 'sine', vol: 0.17, instrument: 'kick' },
-  { freq: 0, dur: 0.0625 },
-  { freq: 200, dur: 0.05, type: 'square', vol: 0.11, instrument: 'snare' },
-  { freq: 0, dur: 0.0625 },
-  { freq: 50, dur: 0.08, type: 'sine', vol: 0.17, instrument: 'kick' },
-  { freq: 0, dur: 0.0625 },
-  { freq: 200, dur: 0.05, type: 'square', vol: 0.11, instrument: 'snare' },
-  { freq: 0, dur: 0.0625 },
-  { freq: 50, dur: 0.08, type: 'sine', vol: 0.17, instrument: 'kick' },
-  { freq: 0, dur: 0.0625 },
-  { freq: 200, dur: 0.05, type: 'square', vol: 0.11, instrument: 'snare' },
-  { freq: 0, dur: 0.0625 },
-];
-
 // ===== TITLE — C# menor, atmosférico (Terraria cave) =====
-const TITLE_MELODY: Note[] = [
-  { freq: N.Cs4, dur: 0.75, type: 'triangle', vol: 0.18 }, { freq: N.E4, dur: 0.75, type: 'triangle', vol: 0.18 },
-  { freq: N.Gs4, dur: 0.75, type: 'triangle', vol: 0.2 }, { freq: N.Cs5, dur: 0.75, type: 'triangle', vol: 0.22 },
-  { freq: N.E4, dur: 0.75, type: 'triangle', vol: 0.18 }, { freq: N.Gs4, dur: 0.75, type: 'triangle', vol: 0.2 },
-  { freq: N.B4, dur: 0.75, type: 'triangle', vol: 0.2 }, { freq: N.E4, dur: 0.75, type: 'triangle', vol: 0.18 },
-  { freq: N.A4, dur: 0.75, type: 'triangle', vol: 0.2 }, { freq: N.Cs5, dur: 0.75, type: 'triangle', vol: 0.22 },
-  { freq: N.E5, dur: 0.75, type: 'triangle', vol: 0.22 }, { freq: N.Cs5, dur: 0.75, type: 'triangle', vol: 0.2 },
-  { freq: N.B4, dur: 0.75, type: 'triangle', vol: 0.2 }, { freq: N.Gs4, dur: 0.75, type: 'triangle', vol: 0.2 },
-  { freq: N.E4, dur: 0.75, type: 'triangle', vol: 0.18 }, { freq: N.Cs4, dur: 1.5, type: 'triangle', vol: 0.2 },
-  { freq: N.Gs4, dur: 1.0, type: 'triangle', vol: 0.22 }, { freq: N.B4, dur: 1.0, type: 'triangle', vol: 0.22 },
-  { freq: N.Cs5, dur: 1.0, type: 'triangle', vol: 0.25 }, { freq: N.E5, dur: 2.0, type: 'triangle', vol: 0.25 },
-  { freq: N.Cs5, dur: 1.0, type: 'triangle', vol: 0.22 }, { freq: N.B4, dur: 1.0, type: 'triangle', vol: 0.2 },
-  { freq: N.Gs4, dur: 2.0, type: 'triangle', vol: 0.2 }, { freq: 0, dur: 1.0 },
-];
-const TITLE_BASS: Note[] = [
-  { freq: N.Cs2, dur: 3.0, type: 'sine', vol: 0.15 }, { freq: N.Gs2, dur: 3.0, type: 'sine', vol: 0.12 },
-  { freq: N.A2, dur: 3.0, type: 'sine', vol: 0.15 }, { freq: N.E2, dur: 3.0, type: 'sine', vol: 0.12 },
-];
-
 // ===== VICTORY — fanfarra curta de vitória em batalha (C maior, ascendente) =====
 // Tocada como stinger de ~1.5s quando o inimigo morre (antes de retomar/desligar o BGM)
-export const VICTORY_FANFARE: Note[] = [
-  { freq: N.C5, dur: 0.12, type: 'square', vol: 0.18 },
-  { freq: N.E5, dur: 0.12, type: 'square', vol: 0.18 },
-  { freq: N.G5, dur: 0.12, type: 'square', vol: 0.2 },
-  { freq: N.C6, dur: 0.25, type: 'square', vol: 0.22 },
-  { freq: N.G5, dur: 0.12, type: 'square', vol: 0.18 },
-  { freq: N.C6, dur: 0.5, type: 'square', vol: 0.24 },
-];
 
 // ===== DEATH — A menor, lento e melancólico (para modais de morte) =====
 // Tocado quando o modal de morte aparece (combate ou velhice).
-const DEATH_MELODY: Note[] = [
-  { freq: N.A4, dur: 1.0, type: 'triangle', vol: 0.18 }, { freq: N.G4, dur: 0.5, type: 'triangle', vol: 0.16 },
-  { freq: N.F4, dur: 0.75, type: 'triangle', vol: 0.18 }, { freq: N.E4, dur: 0.5, type: 'triangle', vol: 0.16 },
-  { freq: N.D4, dur: 1.25, type: 'triangle', vol: 0.2 }, { freq: 0, dur: 0.5 },
-  { freq: N.C4, dur: 1.0, type: 'triangle', vol: 0.18 }, { freq: N.E4, dur: 0.5, type: 'triangle', vol: 0.16 },
-  { freq: N.A3, dur: 1.5, type: 'triangle', vol: 0.2 }, { freq: 0, dur: 1.0 },
-  { freq: N.A4, dur: 0.75, type: 'triangle', vol: 0.16 }, { freq: N.C5, dur: 0.75, type: 'triangle', vol: 0.18 },
-  { freq: N.B4, dur: 1.0, type: 'triangle', vol: 0.16 }, { freq: N.A4, dur: 1.5, type: 'triangle', vol: 0.2 },
-  { freq: 0, dur: 1.0 },
-];
-const DEATH_BASS: Note[] = [
-  { freq: N.A2, dur: 2.0, type: 'sine', vol: 0.12 }, { freq: N.F2, dur: 2.0, type: 'sine', vol: 0.1 },
-  { freq: N.E2, dur: 2.0, type: 'sine', vol: 0.12 }, { freq: N.A2, dur: 2.0, type: 'sine', vol: 0.1 },
-];
-
 // ===== LIST-0609-BATCH3: ELEMENTAL BOSS — derivado do BOSS mas com instrumentação mais suave =====
 // Diferenças vs BOSS original:
 //   - Melodia em `triangle` (em vez de `square`) — som mais macio, menos agressivo
@@ -1536,126 +925,15 @@ export type TrackName = 'ranch_summer' | 'ranch_summer_night' | 'ranch_summer_ra
 // Mantêm as mesmas temáticas das melodias originais, mas com novos instrumentos/camadas.
 
 // RANCH — acordes C-G-Am-F (I-V-vi-IV), contramelodia em triangle suave, percussão leve
-const RANCH_CHORDS: Note[] = [
-  { freq: N.C4, dur: 2.0, type: 'sine', vol: 0.08, instrument: 'sine' },
-  { freq: N.E4, dur: 2.0, type: 'sine', vol: 0.06, instrument: 'sine' },
-  { freq: N.G4, dur: 2.0, type: 'sine', vol: 0.06, instrument: 'sine' },
-  { freq: N.A3, dur: 2.0, type: 'sine', vol: 0.08, instrument: 'sine' },
-  { freq: N.C4, dur: 2.0, type: 'sine', vol: 0.06, instrument: 'sine' },
-  { freq: N.E4, dur: 2.0, type: 'sine', vol: 0.06, instrument: 'sine' },
-  { freq: N.F3, dur: 2.0, type: 'sine', vol: 0.08, instrument: 'sine' },
-  { freq: N.A3, dur: 2.0, type: 'sine', vol: 0.06, instrument: 'sine' },
-  { freq: N.C4, dur: 2.0, type: 'sine', vol: 0.06, instrument: 'sine' },
-  { freq: N.G3, dur: 2.0, type: 'sine', vol: 0.08, instrument: 'sine' },
-  { freq: N.B3, dur: 2.0, type: 'sine', vol: 0.06, instrument: 'sine' },
-  { freq: N.D4, dur: 2.0, type: 'sine', vol: 0.06, instrument: 'sine' },
-];
-const RANCH_COUNTER: Note[] = [
-  { freq: 0, dur: 4.0 },
-  { freq: N.G5, dur: 0.5, type: 'triangle', vol: 0.12, instrument: 'triangle' },
-  { freq: N.E5, dur: 0.5, type: 'triangle', vol: 0.1, instrument: 'triangle' },
-  { freq: 0, dur: 3.0 },
-  { freq: N.A5, dur: 0.5, type: 'triangle', vol: 0.12, instrument: 'triangle' },
-  { freq: N.G5, dur: 0.5, type: 'triangle', vol: 0.1, instrument: 'triangle' },
-  { freq: 0, dur: 3.0 },
-];
-const RANCH_PERC: Note[] = [
-  { freq: 80, dur: 0.15, type: 'sine', vol: 0.06, instrument: 'sine' },
-  { freq: 0, dur: 0.5 }, { freq: 0, dur: 0.5 }, { freq: 0, dur: 0.5 },
-  { freq: 200, dur: 0.05, type: 'square', vol: 0.03, instrument: 'square' },
-  { freq: 0, dur: 0.5 }, { freq: 0, dur: 0.5 },
-  { freq: 80, dur: 0.15, type: 'sine', vol: 0.06, instrument: 'sine' },
-  { freq: 0, dur: 0.5 }, { freq: 0, dur: 0.5 }, { freq: 0, dur: 0.5 },
-  { freq: 200, dur: 0.05, type: 'square', vol: 0.03, instrument: 'square' },
-  { freq: 0, dur: 0.5 }, { freq: 0, dur: 0.5 },
-];
-
 // BATTLE — acordes Am-G-F-E (i-VII-VI-V), contramelodia agressiva, percussão rápida
-const BATTLE_CHORDS: Note[] = [
-  { freq: N.A3, dur: 1.0, type: 'sawtooth', vol: 0.06, instrument: 'sawtooth' },
-  { freq: N.E4, dur: 1.0, type: 'sawtooth', vol: 0.05, instrument: 'sawtooth' },
-  { freq: N.G3, dur: 1.0, type: 'sawtooth', vol: 0.06, instrument: 'sawtooth' },
-  { freq: N.D4, dur: 1.0, type: 'sawtooth', vol: 0.05, instrument: 'sawtooth' },
-  { freq: N.F3, dur: 1.0, type: 'sawtooth', vol: 0.06, instrument: 'sawtooth' },
-  { freq: N.A3, dur: 1.0, type: 'sawtooth', vol: 0.05, instrument: 'sawtooth' },
-  { freq: N.E3, dur: 1.0, type: 'sawtooth', vol: 0.06, instrument: 'sawtooth' },
-  { freq: N.B3, dur: 1.0, type: 'sawtooth', vol: 0.05, instrument: 'sawtooth' },
-];
-const BATTLE_PERC: Note[] = [
-  { freq: 60, dur: 0.1, type: 'sine', vol: 0.1, instrument: 'sine' },
-  { freq: 0, dur: 0.25 },
-  { freq: 250, dur: 0.04, type: 'square', vol: 0.05, instrument: 'square' },
-  { freq: 0, dur: 0.25 },
-  { freq: 60, dur: 0.1, type: 'sine', vol: 0.1, instrument: 'sine' },
-  { freq: 0, dur: 0.25 },
-  { freq: 250, dur: 0.04, type: 'square', vol: 0.05, instrument: 'square' },
-  { freq: 0, dur: 0.25 },
-];
-
 // BOSS_PERC e TUNNEL_COUNTER densificados foram definidos acima (linhas ~211, ~283)
 // junto com BOSS_CHORDS, BOSS_COUNTER, TUNNEL_CHORDS, TUNNEL_PERC.
 // As versões parcas originais foram removidas para evitar duplicação de declaração.
 
 // TITLE — acordes C#m-A-E-G#m, contramelodia atmosférica
-const TITLE_CHORDS: Note[] = [
-  { freq: N.Cs3, dur: 3.0, type: 'sine', vol: 0.07, instrument: 'sine' },
-  { freq: N.E3, dur: 3.0, type: 'sine', vol: 0.06, instrument: 'sine' },
-  { freq: N.Gs3, dur: 3.0, type: 'sine', vol: 0.06, instrument: 'sine' },
-  { freq: N.A2, dur: 3.0, type: 'sine', vol: 0.07, instrument: 'sine' },
-  { freq: N.Cs3, dur: 3.0, type: 'sine', vol: 0.06, instrument: 'sine' },
-  { freq: N.E3, dur: 3.0, type: 'sine', vol: 0.06, instrument: 'sine' },
-  { freq: N.E2, dur: 3.0, type: 'sine', vol: 0.07, instrument: 'sine' },
-  { freq: N.Gs2, dur: 3.0, type: 'sine', vol: 0.06, instrument: 'sine' },
-];
-
 // DEATH — acordes Am-F-E-Am, contramelodia descendente triste
-const DEATH_CHORDS: Note[] = [
-  { freq: N.A3, dur: 2.0, type: 'sine', vol: 0.07, instrument: 'sine' },
-  { freq: N.C4, dur: 2.0, type: 'sine', vol: 0.05, instrument: 'sine' },
-  { freq: N.E4, dur: 2.0, type: 'sine', vol: 0.05, instrument: 'sine' },
-  { freq: N.F3, dur: 2.0, type: 'sine', vol: 0.07, instrument: 'sine' },
-  { freq: N.A3, dur: 2.0, type: 'sine', vol: 0.05, instrument: 'sine' },
-  { freq: N.C4, dur: 2.0, type: 'sine', vol: 0.05, instrument: 'sine' },
-  { freq: N.E3, dur: 2.0, type: 'sine', vol: 0.07, instrument: 'sine' },
-  { freq: N.Gs3, dur: 2.0, type: 'sine', vol: 0.05, instrument: 'sine' },
-  { freq: N.B3, dur: 2.0, type: 'sine', vol: 0.05, instrument: 'sine' },
-  { freq: N.A3, dur: 2.0, type: 'sine', vol: 0.07, instrument: 'sine' },
-  { freq: N.C4, dur: 2.0, type: 'sine', vol: 0.05, instrument: 'sine' },
-  { freq: N.E4, dur: 2.0, type: 'sine', vol: 0.05, instrument: 'sine' },
-];
-
 // TITLE_COUNTER — contramelodia suave para a tela de título (triangle, tonalidade maior)
-const TITLE_COUNTER: Note[] = [
-  { freq: N.E5, dur: 1.0, type: 'triangle', vol: 0.10 },
-  { freq: N.D5, dur: 0.5, type: 'triangle', vol: 0.08 },
-  { freq: N.C5, dur: 1.5, type: 'triangle', vol: 0.10 },
-  { freq: N.G4, dur: 1.0, type: 'triangle', vol: 0.08 },
-  { freq: N.A4, dur: 0.5, type: 'triangle', vol: 0.08 },
-  { freq: N.C5, dur: 1.5, type: 'triangle', vol: 0.10 },
-  { freq: N.E5, dur: 1.0, type: 'triangle', vol: 0.08 },
-  { freq: N.G5, dur: 2.0, type: 'triangle', vol: 0.10 },
-  { freq: N.F5, dur: 1.0, type: 'triangle', vol: 0.08 },
-  { freq: N.E5, dur: 0.5, type: 'triangle', vol: 0.08 },
-  { freq: N.D5, dur: 1.5, type: 'triangle', vol: 0.10 },
-  { freq: N.C5, dur: 2.0, type: 'triangle', vol: 0.10 },
-  { freq: N.G4, dur: 1.0, type: 'triangle', vol: 0.08 },
-  { freq: N.E5, dur: 1.0, type: 'triangle', vol: 0.08 },
-  { freq: N.D5, dur: 0.5, type: 'triangle', vol: 0.08 },
-  { freq: N.C5, dur: 5.0, type: 'triangle', vol: 0.10 },
-];
-
 // DEATH_COUNTER — contramelodia sombria para a tela de morte (triangle, tonalidade menor)
-const DEATH_COUNTER: Note[] = [
-  { freq: N.A4, dur: 2.0, type: 'triangle', vol: 0.08 },
-  { freq: N.G4, dur: 2.0, type: 'triangle', vol: 0.06 },
-  { freq: N.F4, dur: 2.0, type: 'triangle', vol: 0.06 },
-  { freq: N.E4, dur: 2.0, type: 'triangle', vol: 0.08 },
-  { freq: N.D4, dur: 2.0, type: 'triangle', vol: 0.06 },
-  { freq: N.C4, dur: 2.0, type: 'triangle', vol: 0.06 },
-  { freq: N.B3, dur: 2.0, type: 'triangle', vol: 0.08 },
-  { freq: N.A3, dur: 2.0, type: 'triangle', vol: 0.06 },
-];
-
 // Helper: repete um array de notas N vezes para estender a duração.
 // Usado para padronizar durações de tracks (boss=24s, tunnel=16s, etc.).
 // Cada camada (melody/bass/chords/counter/perc) é repetida independentemente
@@ -1666,39 +944,8 @@ const rep = (arr: Note[], n: number): Note[] => {
   return out;
 };
 
-export const TRACKS: Record<TrackName, { melody: Note[]; bass: Note[] } & TrackLayers> = {
-  ranch_summer: { melody: RANCH_MELODY, bass: RANCH_BASS, chords: RANCH_CHORDS, counterMelody: RANCH_COUNTER, percussion: RANCH_PERC },
-  ranch_summer_night: { melody: RANCH_NIGHT_MELODY, bass: RANCH_NIGHT_BASS, chords: RANCH_NIGHT_CHORDS, counterMelody: RANCH_NIGHT_COUNTER },
-  ranch_summer_rain: { melody: RANCH_RAIN_MELODY, bass: RANCH_RAIN_BASS, chords: RANCH_RAIN_CHORDS, counterMelody: RANCH_RAIN_COUNTER },
-  // --- Seasonal ranch tracks (Task 0809-20) ---
-  ranch_autumn: { melody: RANCH_AUTUMN_MELODY, bass: RANCH_AUTUMN_BASS, chords: RANCH_AUTUMN_CHORDS, counterMelody: RANCH_AUTUMN_COUNTER },
-  ranch_autumn_night: { melody: RANCH_AUTUMN_NIGHT_MELODY, bass: RANCH_AUTUMN_NIGHT_BASS, chords: RANCH_AUTUMN_NIGHT_CHORDS, counterMelody: RANCH_AUTUMN_NIGHT_COUNTER },
-  ranch_autumn_rain: { melody: RANCH_AUTUMN_RAIN_MELODY, bass: RANCH_AUTUMN_RAIN_BASS, chords: RANCH_AUTUMN_RAIN_CHORDS, counterMelody: RANCH_AUTUMN_RAIN_COUNTER },
-  ranch_winter: { melody: RANCH_WINTER_MELODY, bass: RANCH_WINTER_BASS, chords: RANCH_WINTER_CHORDS, counterMelody: RANCH_WINTER_COUNTER },
-  ranch_winter_night: { melody: RANCH_WINTER_NIGHT_MELODY, bass: RANCH_WINTER_NIGHT_BASS, chords: RANCH_WINTER_NIGHT_CHORDS, counterMelody: RANCH_WINTER_NIGHT_COUNTER },
-  ranch_winter_rain: { melody: RANCH_WINTER_RAIN_MELODY, bass: RANCH_WINTER_RAIN_BASS, chords: RANCH_WINTER_RAIN_CHORDS, counterMelody: RANCH_WINTER_RAIN_COUNTER },
-  ranch_spring: { melody: RANCH_SPRING_MELODY, bass: RANCH_SPRING_BASS, chords: RANCH_SPRING_CHORDS, counterMelody: RANCH_SPRING_COUNTER },
-  ranch_spring_night: { melody: RANCH_SPRING_NIGHT_MELODY, bass: RANCH_SPRING_NIGHT_BASS, chords: RANCH_SPRING_NIGHT_CHORDS, counterMelody: RANCH_SPRING_NIGHT_COUNTER },
-  ranch_spring_rain: { melody: RANCH_SPRING_RAIN_MELODY, bass: RANCH_SPRING_RAIN_BASS, chords: RANCH_SPRING_RAIN_CHORDS, counterMelody: RANCH_SPRING_RAIN_COUNTER },
-  // Padronizado: boss=24s, tunnel=16s, death=16s, elemental_boss=24s (0809-46)
-  // rep() estende arrays curtos ao alvo; .slice() corta arrays longos ao alvo.
-  battle: { melody: BATTLE_MELODY, bass: BATTLE_BASS, chords: BATTLE_CHORDS, percussion: BATTLE_PERC },
-  boss: { melody: BOSS_MELODY, bass: rep(BOSS_BASS, 15), chords: rep(BOSS_CHORDS, 3), counterMelody: rep(BOSS_COUNTER, 7), percussion: rep(BOSS_PERC, 22) },
-  tunnel: { melody: TUNNEL_MELODY, bass: rep(TUNNEL_BASS, 16), chords: rep(TUNNEL_CHORDS, 2), counterMelody: rep(TUNNEL_COUNTER, 5), percussion: rep(TUNNEL_PERC, 9) },
-  title: { melody: TITLE_MELODY, bass: TITLE_BASS, chords: TITLE_CHORDS, counterMelody: TITLE_COUNTER },
-  death: { melody: DEATH_MELODY, bass: rep(DEATH_BASS, 2), chords: DEATH_CHORDS.slice(0, 8), counterMelody: DEATH_COUNTER },
-  elemental_boss: { melody: ELEMENTAL_BOSS_MELODY, bass: ELEMENTAL_BOSS_BASS, chords: ELEMENTAL_BOSS_CHORDS.slice(0, 8), counterMelody: ELEMENTAL_BOSS_COUNTER },
-};
 
-// ╔══════════════════════════════════════════════════════════╗
-// ║  TRACKS REMASTER (Engine A / Tone.js)                      ║
-// ║  Composições RECREADAS do zero com 4 instrumentos por      ║
-// ║  trilha, aproveitando FMSynth (piano/brass), AMSynth       ║
-// ║  (strings/pad), PluckSynth (harpa/violão), MonoSynth       ║
-// ║  (baixo) e MembraneSynth/NoiseSynth (percussão).           ║
-// ║  Roteamento por type: triangle→piano, square→brass,        ║
-// ║  sawtooth→strings, sine→pad.                               ║
-// ╚══════════════════════════════════════════════════════════╝
+// ===== Estações: Outono / Inverno / Primavera =====
 
 // ===== RANCH REMASTER — C maior, alegre e sereno, piano + baixo + pad suave =====
 // Removido: sawtooth (era o som irritante), percussão chiada, notas rápidas.

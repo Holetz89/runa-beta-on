@@ -51,13 +51,13 @@ import {
 } from './ui';
 import { SFX, initSoundState, toggleSound, isSoundEnabled, startHeartbeatLoop, stopHeartbeatLoop, setSfxVolume } from './sound';
 import { generateRandomName } from './names';
-import { Music, setMusicEngine, setMusicVolume, unlockMobileAudio, type TrackName } from './music';
+import { Music, setMusicVolume, unlockMobileAudio, type TrackName } from './music';
 import { ACHIEVEMENTS, checkAchievements, type AchievementContext, type Achievement } from './achievements';
 import { maybeResetQuests, updateQuestProgress, claimQuest, maybeResetWeeklyQuests, updateWeeklyQuestProgress, claimWeeklyQuest, maybeResetMonthlyQuests, updateMonthlyQuestProgress, claimMonthlyQuest, getWeekNumber, isQuestComplete, type QuestType, type Quest } from './quests';
 import { RARITIES } from './rarity';
 import { getShopItem, applyItemEffect, getDynamicCost } from './shop';
 import { type RanchEvent, type EventEffectResult, RANCH_EVENTS, applyEventEffect } from './events';
-import { loadSettings, updateSetting, setSetting, type GameSettings, DEFAULT_SETTINGS, type MusicEngineKind } from './settings';
+import { loadSettings, updateSetting, setSetting, type GameSettings, DEFAULT_SETTINGS } from './settings';
 import { pixelEffects, PixelEffectLayer } from './pixelEffects';
 import { getAvailableNormalRoutes, getAvailableElementalRoutes, getLegendaryRoutes, getRaidRoutes, FORGOTTEN_REALM_ALPHA_REQUIREMENT, BATTLE_ROUTES } from './battleRoutes';
 import { getBiomeForRoute } from './combatBiomes';
@@ -722,7 +722,6 @@ export default function RunaRancher() {
     if (!s.animationsEnabled) document.body.classList.add('rr-no-animations');
     if (!s.tooltipsEnabled) document.body.classList.add('rr-no-tooltips');
     // apply audio settings: engine + volumes
-    setMusicEngine(s.musicEngine);
     setMusicVolume(s.musicVolume);
     setSfxVolume(s.sfxVolume);
     // Verifica se existe auto-save (só no client — evita hydration mismatch)
@@ -818,10 +817,7 @@ export default function RunaRancher() {
   // ===== Settings change handler =====
   const handleSettingChange = useCallback((key: string, value: boolean | number | string) => {
     let updated: GameSettings;
-    if (key === 'musicEngine') {
-      updated = setSetting('musicEngine', value as MusicEngineKind);
-      setMusicEngine(value as MusicEngineKind);
-    } else if (key === 'musicVolume') {
+    if (key === 'musicVolume') {
       const v = Math.max(0, Math.min(1, value as number));
       updated = setSetting('musicVolume', v);
       setMusicVolume(v);

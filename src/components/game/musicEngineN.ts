@@ -1,11 +1,10 @@
-// Engine de música ADAPTATIVA (protótipo) — Web Audio puro.
+// Engine de música adaptativa — Web Audio puro.
 // Cada arranjo é renderizado UMA vez (OfflineAudioContext) e depois só toca em loop.
 // Rancho: cada estação tem sua assinatura e variações (noite, chuva, vida, energia, fome).
 // Combate: variações de vida, energia, sequência (streak), elite e chefe.
 // A troca de variação faz crossfade mantendo a posição da música.
 import { isSoundEnabled } from './sound';
 import { REMASTER_TRACKS, type Note, type TrackName } from './musicData';
-import { buildLane } from './musicEngineC';
 import { BATTLE_THEME, BATTLE_CHORDS, BOSS_THEME, BOSS_CHORDS, ornament } from './battleTheme';
 
 export type MusicMood = 'normal' | 'hurt' | 'tired' | 'hungry';
@@ -23,6 +22,24 @@ const SEASONS: Record<Season, { night: Instrument; hurt: Instrument; tired: Inst
   winter: { night: 'bell',  hurt: 'organ',     tired: 'bell' },
   spring: { night: 'flute', hurt: 'harmonica', tired: 'flute' },
 };
+
+// Posiciona as notas no tempo (notas `overlap` soam junto da anterior).
+function buildLane(notes: Note[]): { events: { note: Note; time: number }[]; duration: number } {
+  const events: { note: Note; time: number }[] = [];
+  let t = 0;
+  let groupStart = 0;
+  for (const note of notes) {
+    if (note.freq > 0) {
+      // overlap: toca na posição da última nota não-overlap (acorde simultâneo)
+      events.push({ note, time: note.overlap ? groupStart : t });
+    }
+    if (!note.overlap) {
+      groupStart = t;
+      t += Math.max(0.001, note.dur);
+    }
+  }
+  return { events, duration: t };
+}
 
 const RATE = 24000; // mono e 24 kHz: gera bem mais rápido no celular
 const TAIL = 2.5;

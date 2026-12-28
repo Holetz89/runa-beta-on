@@ -2011,39 +2011,6 @@ function SettingsSlider({ label, desc, value, onChange, icon, color }: { label: 
 }
 
 // Botão de seleção de engine de música (segmented control)
-function SettingsEngineSelector({ value, onChange }: { value: 'classic' | 'tonejs' | 'adaptive'; onChange: (v: 'classic' | 'tonejs' | 'adaptive') => void }) {
-  // Tone.js primeiro — é o padrão recomendado. Clássico (Web Audio puro) é a alternativa leve.
-  const options: { id: 'classic' | 'tonejs' | 'adaptive'; label: string; desc: string }[] = [
-    { id: 'tonejs', label: 'Tone.js', desc: 'Reverb + eco (rico)' },
-    { id: 'classic', label: 'Classico', desc: 'Web Audio puro (leve)' },
-    { id: 'adaptive', label: 'Adaptativo', desc: 'Em teste: reage ao monstro' },
-  ];
-  return (
-    <div className="rr-settings-row">
-      <div className="flex items-center gap-3 flex-1">
-        <i className="fas fa-music" style={{ color: 'var(--rr-a)', width: 20, textAlign: 'center', fontSize: 14 }}></i>
-        <div className="flex-1">
-          <p className="rr-font-cinzel text-sm font-bold" style={{ color: 'var(--rr-t)' }}>Engine de Musica</p>
-          <p className="text-xs" style={{ color: 'var(--rr-m)' }}>Sintetizador usado para a BGM</p>
-          <div className="rr-segmented mt-1">
-            {options.map((o) => (
-              <button
-                key={o.id}
-                className={`rr-segmented-btn ${value === o.id ? 'active' : ''}`}
-                onClick={() => onChange(o.id)}
-                aria-pressed={value === o.id}
-              >
-                <span className="rr-font-cinzel text-xs font-bold">{o.label}</span>
-                <span className="text-[10px]" style={{ color: value === o.id ? 'var(--rr-t)' : 'var(--rr-m)' }}>{o.desc}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 interface SettingsModalProps {
   onSave?: () => void;
   onLoad?: () => void;
@@ -2055,7 +2022,6 @@ interface SettingsModalProps {
     animationsEnabled: boolean;
     tooltipsEnabled: boolean;
     pixelEffectsEnabled: boolean;
-    musicEngine: 'classic' | 'tonejs' | 'adaptive';
     musicVolume: number;
     sfxVolume: number;
   };
@@ -2117,10 +2083,6 @@ function SettingsModal({
             value={settings.soundEnabled}
             onChange={() => onChange('soundEnabled', !settings.soundEnabled)}
             icon="fa-volume-high"
-          />
-          <SettingsEngineSelector
-            value={settings.musicEngine}
-            onChange={(v) => onChange('musicEngine', v)}
           />
           <SettingsSlider
             label="Volume da Musica"

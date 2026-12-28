@@ -1,8 +1,6 @@
 // Sistema de Configurações do Runa Rancher
 // Persistido em localStorage (não em save) — preferências do jogador
 
-export type MusicEngineKind = 'classic' | 'tonejs';
-
 export interface GameSettings {
   soundEnabled: boolean;
   randomEventsEnabled: boolean;
@@ -12,7 +10,6 @@ export interface GameSettings {
   // v0.37: Efeitos pixel art (fogos, dano flutuante, cura, etc.)
   pixelEffectsEnabled: boolean;
   // Áudio:
-  musicEngine: MusicEngineKind; // 'classic' | 'tonejs' | 'adaptive' (protótipo)
   musicVolume: number; // 0..1
   sfxVolume: number; // 0..1
 }
@@ -26,8 +23,6 @@ export const DEFAULT_SETTINGS: GameSettings = {
   animationsEnabled: true,
   tooltipsEnabled: true,
   pixelEffectsEnabled: true,
-  // Padrão: Tone.js — engine rico (reverb + eco). Clássico (Web Audio puro) é a opção alternativa.
-  musicEngine: 'tonejs',
   musicVolume: 0.5,
   sfxVolume: 0.6,
 };
@@ -59,7 +54,7 @@ export function updateSetting(key: keyof GameSettings, value: boolean): GameSett
   return current;
 }
 
-// setSetting genérico (qualquer tipo) para musicEngine/musicVolume/sfxVolume
+// setSetting genérico (qualquer tipo) para musicVolume/sfxVolume
 export function setSetting<T extends keyof GameSettings>(key: T, value: GameSettings[T]): GameSettings {
   const current = loadSettings();
   current[key] = value;
