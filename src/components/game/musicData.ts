@@ -1,5 +1,7 @@
 // Dados das notas musicais tocadas pelo engine adaptativo (musicEngineN.ts).
 
+import { TITLE_THEME } from './titleTheme';
+
 const N: Record<string, number> = {
   C3: 130.81, D3: 146.83, E3: 164.81, F3: 174.61, G3: 196.00, A3: 220.00, B3: 246.94,
   C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.00, A4: 440.00, B4: 493.88,
@@ -1835,77 +1837,6 @@ const RM_TUNNEL_PERC: Note[] = [
   { freq: 0, dur: 2.0 },
 ];
 
-// ===== TITLE REMASTER — A menor, acolhedor e fluido (flauta + órgão) =====
-// Task 0809-68B: remaster com FLAUTA na melodia e ÓRGÃO nos acordes.
-// Ritmo ~20% mais rápido que versão anterior (não tão lento/dirge) — mais movimento,
-// sensação de boas-vindas. Mantém tonalidade Am, saltos ascendentes (E4→A4→C5→E5) uplifting.
-const RM_TITLE_MELODY: Note[] = [
-  // Frase A — tema principal (flauta, E4→A4, colcheias fluidas)
-  { freq: N.E4, dur: 0.2, type: 'triangle', vol: 0.26, instrument: 'flute' }, { freq: N.A4, dur: 0.2, type: 'triangle', vol: 0.24, instrument: 'flute' },
-  { freq: N.C5, dur: 0.2, type: 'triangle', vol: 0.22, instrument: 'flute' }, { freq: N.E4, dur: 0.2, type: 'triangle', vol: 0.20, instrument: 'flute' },
-  { freq: N.A4, dur: 0.2, type: 'triangle', vol: 0.24, instrument: 'flute' }, { freq: N.E4, dur: 0.2, type: 'triangle', vol: 0.22, instrument: 'flute' },
-  { freq: N.C5, dur: 0.4, type: 'triangle', vol: 0.28, instrument: 'flute' }, { freq: N.E4, dur: 0.2, type: 'triangle', vol: 0.22, instrument: 'flute' },
-  // Frase B — resposta (G→E→A)
-  { freq: N.G4, dur: 0.2, type: 'triangle', vol: 0.24, instrument: 'flute' }, { freq: N.E4, dur: 0.2, type: 'triangle', vol: 0.22, instrument: 'flute' },
-  { freq: N.A4, dur: 0.4, type: 'triangle', vol: 0.26, instrument: 'flute' }, { freq: N.B4, dur: 0.2, type: 'triangle', vol: 0.24, instrument: 'flute' },
-  { freq: N.G4, dur: 0.2, type: 'triangle', vol: 0.22, instrument: 'flute' }, { freq: N.E4, dur: 0.2, type: 'triangle', vol: 0.20, instrument: 'flute' },
-  { freq: N.A4, dur: 0.4, type: 'triangle', vol: 0.26, instrument: 'flute' }, { freq: 0, dur: 0.2 },
-  // Frase C — ponte (descendo, mas com movimento)
-  { freq: N.C5, dur: 0.2, type: 'triangle', vol: 0.24, instrument: 'flute' }, { freq: N.B4, dur: 0.2, type: 'triangle', vol: 0.22, instrument: 'flute' },
-  { freq: N.A4, dur: 0.2, type: 'triangle', vol: 0.22, instrument: 'flute' }, { freq: N.G4, dur: 0.2, type: 'triangle', vol: 0.20, instrument: 'flute' },
-  { freq: N.F4, dur: 0.2, type: 'triangle', vol: 0.22, instrument: 'flute' }, { freq: N.E4, dur: 0.2, type: 'triangle', vol: 0.20, instrument: 'flute' },
-  { freq: N.D4, dur: 0.4, type: 'triangle', vol: 0.22, instrument: 'flute' }, { freq: 0, dur: 0.2 },
-  // Frase D — clímax (E5 salto, notas fluidas)
-  { freq: N.E4, dur: 0.2, type: 'triangle', vol: 0.24, instrument: 'flute' }, { freq: N.A4, dur: 0.2, type: 'triangle', vol: 0.26, instrument: 'flute' },
-  { freq: N.C5, dur: 0.2, type: 'triangle', vol: 0.28, instrument: 'flute' }, { freq: N.E5, dur: 0.4, type: 'triangle', vol: 0.30, instrument: 'flute' },
-  { freq: N.A4, dur: 0.2, type: 'triangle', vol: 0.24, instrument: 'flute' }, { freq: N.C5, dur: 0.2, type: 'triangle', vol: 0.26, instrument: 'flute' },
-  { freq: N.E5, dur: 0.4, type: 'triangle', vol: 0.30, instrument: 'flute' }, { freq: N.A4, dur: 0.4, type: 'triangle', vol: 0.26, instrument: 'flute' },
-  { freq: 0, dur: 0.4 },
-  // Frase E — variação (arpejo Am, movimento fluido)
-  { freq: N.A4, dur: 0.4, type: 'triangle', vol: 0.22, instrument: 'flute' }, { freq: N.C5, dur: 0.4, type: 'triangle', vol: 0.24, instrument: 'flute' },
-  { freq: N.E5, dur: 0.4, type: 'triangle', vol: 0.26, instrument: 'flute' }, { freq: N.A4, dur: 0.4, type: 'triangle', vol: 0.22, instrument: 'flute' },
-  { freq: N.G4, dur: 0.4, type: 'triangle', vol: 0.22, instrument: 'flute' }, { freq: N.E4, dur: 0.4, type: 'triangle', vol: 0.20, instrument: 'flute' },
-  { freq: N.A4, dur: 0.8, type: 'triangle', vol: 0.26, instrument: 'flute' },
-  { freq: 0, dur: 0.4 },
-  // Frase F — resolução final (movimento contínuo, não lento)
-  { freq: N.E4, dur: 0.4, type: 'triangle', vol: 0.22, instrument: 'flute' }, { freq: N.A4, dur: 0.4, type: 'triangle', vol: 0.24, instrument: 'flute' },
-  { freq: N.E4, dur: 0.8, type: 'triangle', vol: 0.22, instrument: 'flute' }, { freq: N.E4, dur: 1.6, type: 'triangle', vol: 0.26, instrument: 'flute' },
-];
-const RM_TITLE_BASS: Note[] = [
-  // Progressão Am-F-C-G (~6.4s) — notas mais curtas p/ movimento
-  { freq: N.A1, dur: 0.8, type: 'sine', vol: 0.20 }, { freq: N.A2, dur: 0.8, type: 'sine', vol: 0.16 },
-  { freq: N.F2, dur: 0.8, type: 'sine', vol: 0.18 }, { freq: N.A2, dur: 0.8, type: 'sine', vol: 0.16 },
-  { freq: N.C2, dur: 0.8, type: 'sine', vol: 0.18 }, { freq: N.G2, dur: 0.8, type: 'sine', vol: 0.16 },
-  { freq: N.E2, dur: 0.8, type: 'sine', vol: 0.20 }, { freq: N.A2, dur: 0.8, type: 'sine', vol: 0.16 },
-  // Variação Dm-Am-C-G (~6.4s) [NOVO — 0809-47]
-  { freq: N.D2, dur: 0.8, type: 'sine', vol: 0.18 }, { freq: N.A2, dur: 0.8, type: 'sine', vol: 0.16 },
-  { freq: N.F2, dur: 0.8, type: 'sine', vol: 0.18 }, { freq: N.A2, dur: 0.8, type: 'sine', vol: 0.16 },
-  { freq: N.C2, dur: 0.8, type: 'sine', vol: 0.18 }, { freq: N.G2, dur: 0.8, type: 'sine', vol: 0.16 },
-  { freq: N.E2, dur: 0.8, type: 'sine', vol: 0.18 }, { freq: N.A2, dur: 0.8, type: 'sine', vol: 0.16 },
-  // Resolução Am-Em-Am (~9.6s) [NOVO — 0809-47]
-  { freq: N.A1, dur: 1.6, type: 'sine', vol: 0.22 }, { freq: N.E2, dur: 1.6, type: 'sine', vol: 0.18 },
-  { freq: N.A1, dur: 1.6, type: 'sine', vol: 0.20 }, { freq: N.E2, dur: 1.6, type: 'sine', vol: 0.16 },
-  { freq: N.A1, dur: 1.6, type: 'sine', vol: 0.22 }, { freq: N.A2, dur: 1.6, type: 'sine', vol: 0.18 },
-];
-const RM_TITLE_CHORDS: Note[] = [
-  // Pad de órgão (fatsine sustentado, caloroso) — progressão Am-F-C-G-Am-Em-Am
-  // Engine A: instrument 'organ' → órgão (fatsine 3 osc detuned). Engine C: sawtooth fallback.
-  { freq: N.A2, dur: 1.6, type: 'sawtooth', vol: 0.08, instrument: 'organ' }, { freq: N.E3, dur: 1.6, type: 'sawtooth', vol: 0.07, instrument: 'organ' },
-  { freq: N.F2, dur: 1.6, type: 'sawtooth', vol: 0.08, instrument: 'organ' }, { freq: N.A3, dur: 1.6, type: 'sawtooth', vol: 0.07, instrument: 'organ' },
-  { freq: N.C3, dur: 1.6, type: 'sawtooth', vol: 0.08, instrument: 'organ' }, { freq: N.G3, dur: 1.6, type: 'sawtooth', vol: 0.07, instrument: 'organ' },
-  { freq: N.E2, dur: 1.6, type: 'sawtooth', vol: 0.08, instrument: 'organ' }, { freq: N.B3, dur: 1.6, type: 'sawtooth', vol: 0.07, instrument: 'organ' },
-];
-const RM_TITLE_COUNTER: Note[] = [
-  // Contramelodia suave em registro médio — flauta ecoando a melodia principal
-  { freq: N.C4, dur: 1.6, type: 'triangle', vol: 0.10, instrument: 'flute' },
-  { freq: N.E4, dur: 1.6, type: 'triangle', vol: 0.10, instrument: 'flute' },
-  { freq: N.A3, dur: 1.6, type: 'triangle', vol: 0.09, instrument: 'flute' },
-  { freq: N.C4, dur: 1.6, type: 'triangle', vol: 0.10, instrument: 'flute' },
-  { freq: N.G3, dur: 1.6, type: 'triangle', vol: 0.09, instrument: 'flute' },
-  { freq: N.E4, dur: 1.6, type: 'triangle', vol: 0.10, instrument: 'flute' },
-  { freq: N.B3, dur: 1.6, type: 'triangle', vol: 0.09, instrument: 'flute' },
-  { freq: N.A3, dur: 1.6, type: 'triangle', vol: 0.10, instrument: 'flute' },
-];
 
 // ===== DEATH REMASTER — A menor, melancólico mas com movimento (flauta + órgão) =====
 // Task 0809-68B: remaster com FLAUTA na melodia e ÓRGÃO nos acordes.
@@ -1979,7 +1910,7 @@ export const REMASTER_TRACKS: Record<TrackName, { melody: Note[]; bass: Note[] }
   battle: { melody: rep(RM_BATTLE_MELODY, 2), bass: RM_BATTLE_BASS, chords: RM_BATTLE_CHORDS, percussion: RM_BATTLE_PERC },
   boss: { melody: rep(RM_BOSS_MELODY, 2), bass: RM_BOSS_BASS, chords: RM_BOSS_CHORDS, counterMelody: rep(RM_BOSS_COUNTER, 4), percussion: RM_BOSS_PERC },
   tunnel: { melody: rep(RM_TUNNEL_MELODY, 2), bass: RM_TUNNEL_BASS, chords: RM_TUNNEL_CHORDS, counterMelody: rep(RM_TUNNEL_COUNTER, 5), percussion: RM_TUNNEL_PERC },
-  title: { melody: RM_TITLE_MELODY, bass: RM_TITLE_BASS, chords: RM_TITLE_CHORDS, counterMelody: RM_TITLE_COUNTER },
+  title: TITLE_THEME,
   death: { melody: RM_DEATH_MELODY, bass: RM_DEATH_BASS, chords: RM_DEATH_CHORDS, counterMelody: RM_DEATH_COUNTER },
   // LIST-0609-BATCH3: elemental_boss reusa os mesmos arrays do TRACKS (eles já
   // foram escritos em estilo remaster — triangle + sine + counterMelody suave).
