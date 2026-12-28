@@ -37,3 +37,27 @@ export const BATTLE_CHORDS: Chord[] = PROGRESSION.split(' ').map((name, i) => {
   const root = SEMI[name.replace('m', '')];
   return { at: i * 2, len: 2, root, tones: [0, name.endsWith('m') ? 3 : 4, 7].map((d) => (root + d) % 12) };
 });
+
+// Variação de sequência: mais NOTAS (bordaduras dentro do acorde), não só andamento.
+// Nível 1 floreia o fim das notas longas; nível 2 transforma notas médias e longas em figuras.
+export function ornament(level: 1 | 2): Note[] {
+  const out: Note[] = [];
+  let time = 0;
+  for (const note of BATTLE_THEME.melody) {
+    const chord = BATTLE_CHORDS[Math.floor(time / 2 + 1e-6) % BATTLE_CHORDS.length];
+    time += note.dur;
+    // notas do acorde em duas oitavas ao redor da nota
+    const near = chord.tones.flatMap((pc) => [3, 4, 5, 6].map((o) => 440 * Math.pow(2, (pc - 9) / 12 + (o - 4))));
+    const up = Math.min(...near.filter((f) => f > note.freq * 1.03));
+    const down = Math.max(...near.filter((f) => f < note.freq * 0.97));
+    const add = (freq: number, dur: number, vol = note.vol) => out.push({ ...note, freq, dur, vol });
+    if (level === 1 && note.dur >= 0.75) {
+      add(note.freq, note.dur - 0.25);
+      add(up, 0.125); add(note.freq, 0.125);
+    } else if (level === 2 && note.dur >= 0.5) {
+      const figure = [note.freq, up, note.freq, down];
+      for (let i = 0; i < Math.round(note.dur / 0.125); i++) add(figure[i % 4], 0.125, (note.vol || 0.2) * (i % 4 ? 0.8 : 1));
+    } else add(note.freq, note.dur);
+  }
+  return out;
+}

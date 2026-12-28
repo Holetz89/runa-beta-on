@@ -6,7 +6,7 @@
 import { isSoundEnabled } from './sound';
 import { REMASTER_TRACKS, type Note, type TrackName } from './musicData';
 import { buildLane } from './musicEngineC';
-import { BATTLE_THEME, BATTLE_CHORDS } from './battleTheme';
+import { BATTLE_THEME, BATTLE_CHORDS, ornament } from './battleTheme';
 
 export type MusicMood = 'normal' | 'hurt' | 'tired' | 'hungry';
 export interface CombatMusic { hurt: boolean; tired: boolean; streak: 0 | 1 | 2; elite: boolean }
@@ -266,7 +266,9 @@ function nature(ctx: BaseAudioContext, out: AudioNode, season: Season, night: bo
 }
 
 export async function renderArrangement(a: Arrangement): Promise<AudioBuffer> {
-  const theme = a.base === 'battle'; // tema próprio, com acordes definidos
+  const theme = a.base === 'battle' || a.base === 'tunnel'; // tema próprio, com acordes definidos
+  // Sequência: o túnel (5+) sempre usa a versão com mais notas.
+  const level = a.base === 'tunnel' ? 2 : a.streak;
   const track = theme ? BATTLE_THEME : REMASTER_TRACKS[a.base];
   const season = (/^ranch_([a-z]+)/.exec(a.base)?.[1] || null) as Season | null;
   const combat = COMBAT.has(a.base);
@@ -336,10 +338,14 @@ export async function renderArrangement(a: Arrangement): Promise<AudioBuffer> {
   };
 
   if (harmony) {
-    const lead = a.tired ? force('organ') : a.hurt ? force('strings') : own('brass');
-    lane(track.melody, lead, a.tired ? 0.65 : theme ? 0.85 : 0.72); // melodia um pouco atrás, para o resto aparecer
+    // Perigo: vida baixa, e sempre contra elite (mini-boss) e chefe.
+    const danger = a.hurt || a.elite || boss;
+    const lead = a.tired ? force('organ') : danger ? force('strings') : own('brass');
+    const solo = theme && level > 0 && !a.tired ? ornament(level as 1 | 2) : track.melody;
+    if (danger && !a.hurt && !a.tired) lane(solo, force('brass'), 0.35); // mantém o solo presente
+    lane(solo, lead, a.tired ? 0.65 : theme ? 0.85 : 0.72); // melodia um pouco atrás, para o resto aparecer
     if (theme && !a.tired) {
-      lane(track.melody, force('harmonica'), 0.3); // encorpa o solo
+      lane(solo, force('harmonica'), 0.3); // encorpa o solo
       lane(track.counterMelody, force('strings'), 1);
     }
     if (a.streak === 2) lane(track.melody, force('brass'), 0.45, { octave: -1 });
@@ -356,7 +362,7 @@ export async function renderArrangement(a: Arrangement): Promise<AudioBuffer> {
       // baixo em colcheias: tônica e quinta
       const step = a.tired ? 0.5 : 0.25;
       for (let t = c.at, i = 0; t < end; t += step, i++) note('bass', i % 4 === 2 ? low * 1.4983 : low, t, step * 0.8, 0.2);
-      if (a.hurt) { // arpejo nervoso dentro do acorde
+      if (danger) { // arpejo nervoso dentro do acorde
         for (let t = c.at, i = 0; t < end; t += 0.125, i++) note('pluck', triad[[0, 1, 2, 1][i % 4]] * 2, t, 0.08, 0.06);
       }
       if (a.streak > 0 && !a.tired) { // metais no contratempo
@@ -497,8 +503,9 @@ function start() {
   buffer(a).then((buf) => {
     if (id !== request || paused || !isSoundEnabled()) return;
     const now = c.currentTime;
-    // Mesmo tema: continua do mesmo ponto da música (crossfade).
-    const sameTheme = playing?.base === a.base;
+    // Mesmo tema: continua do mesmo ponto da música (crossfade). Túnel é variação da batalha.
+    const themeName = a.base === 'tunnel' ? 'battle' : a.base;
+    const sameTheme = playing?.base === themeName;
     const pos = sameTheme && playing ? (((now - playing.startedAt) / playing.duration) % 1) * buf.duration : 0;
     const fade = sameTheme ? FADE : 0.3;
     fadeOut(fade);
@@ -510,7 +517,7 @@ function start() {
     gain.gain.linearRampToValueAtTime(1, now + fade);
     src.connect(gain); gain.connect(master!);
     src.start(now, pos);
-    playing = { key, base: a.base, src, gain, startedAt: now - pos, duration: buf.duration };
+    playing = { key, base: themeName, src, gain, startedAt: now - pos, duration: buf.duration };
     // Deixa o tema de batalha pronto enquanto o jogador está no rancho.
     if (a.base.startsWith('ranch_')) {
       setTimeout(() => { buffer(arrangementFor('battle', 'normal')).catch(() => {}); }, 4000);
