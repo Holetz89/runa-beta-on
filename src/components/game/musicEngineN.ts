@@ -1,25 +1,44 @@
 // Engine de música ADAPTATIVA (protótipo) — Web Audio puro.
 // Cada arranjo é renderizado UMA vez (OfflineAudioContext) e depois só toca em loop.
-// No rancho, um tema por estação ganha variações (noite, chuva, vida baixa, cansaço, fome);
-// a troca faz crossfade mantendo a posição da música.
+// Rancho: cada estação tem sua assinatura e variações (noite, chuva, vida, energia, fome).
+// Combate: variações de vida, energia, sequência (streak), elite e chefe.
+// A troca de variação faz crossfade mantendo a posição da música.
 import { isSoundEnabled } from './sound';
 import { REMASTER_TRACKS, type Note, type TrackName } from './musicData';
 import { buildLane } from './musicEngineC';
 
 export type MusicMood = 'normal' | 'hurt' | 'tired' | 'hungry';
-export interface Arrangement { base: TrackName; night: boolean; rain: boolean; mood: MusicMood }
-type Instrument = 'flute' | 'strings' | 'organ' | 'brass' | 'harmonica' | 'pluck' | 'bass';
+export interface CombatMusic { hurt: boolean; tired: boolean; streak: 0 | 1 | 2; elite: boolean }
+export interface Arrangement extends CombatMusic { base: TrackName; night: boolean; rain: boolean; mood: MusicMood }
+type Instrument = 'flute' | 'strings' | 'organ' | 'brass' | 'harmonica' | 'pluck' | 'bass' | 'bell';
+type Season = 'summer' | 'autumn' | 'winter' | 'spring';
+
+const CALM: CombatMusic = { hurt: false, tired: false, streak: 0, elite: false };
+const COMBAT = new Set<TrackName>(['battle', 'tunnel', 'boss', 'elemental_boss']);
+// Quem conduz a melodia em cada estação.
+const SEASONS: Record<Season, { night: Instrument; hurt: Instrument; tired: Instrument }> = {
+  summer: { night: 'flute', hurt: 'flute',     tired: 'organ' },
+  autumn: { night: 'harmonica', hurt: 'strings', tired: 'harmonica' },
+  winter: { night: 'bell',  hurt: 'organ',     tired: 'bell' },
+  spring: { night: 'flute', hurt: 'harmonica', tired: 'flute' },
+};
 
 const RATE = 32000;
 const TAIL = 2.5;
 const FADE = 1.6;
 
-export function arrangementFor(track: TrackName, mood: MusicMood): Arrangement {
+export function arrangementFor(track: TrackName, mood: MusicMood, combat: CombatMusic = CALM): Arrangement {
+  const calm = { night: false, rain: false, mood: 'normal' as MusicMood, ...CALM };
   const m = /^(ranch_[a-z]+?)(_night|_rain)?$/.exec(track);
-  if (!m) return { base: track, night: false, rain: false, mood: 'normal' };
-  return { base: m[1] as TrackName, night: m[2] === '_night', rain: m[2] === '_rain', mood };
+  if (m) return { ...calm, base: m[1] as TrackName, night: m[2] === '_night', rain: m[2] === '_rain', mood };
+  if (COMBAT.has(track)) {
+    const boss = track === 'boss' || track === 'elemental_boss';
+    return { ...calm, ...combat, elite: combat.elite && !boss, base: track };
+  }
+  return { ...calm, base: track };
 }
-const keyOf = (a: Arrangement) => `${a.base}|${a.night ? 'n' : ''}${a.rain ? 'r' : ''}|${a.mood}`;
+const keyOf = (a: Arrangement) =>
+  `${a.base}|${a.night ? 'n' : ''}${a.rain ? 'r' : ''}|${a.mood}|${a.hurt ? 'h' : ''}${a.tired ? 't' : ''}${a.elite ? 'e' : ''}${a.streak}`;
 
 // ===== Instrumentos =====
 const waves = new WeakMap<BaseAudioContext, Record<string, PeriodicWave>>();
@@ -76,6 +95,18 @@ function lfo(ctx: BaseAudioContext, t: number, stop: number, rate: number, depth
 }
 
 function playNote(ctx: BaseAudioContext, out: AudioNode, inst: Instrument, freq: number, t: number, dur: number, vol: number) {
+  if (inst === 'bell') { // sino: parciais inarmônicos com cauda longa
+    for (const [mult, amp, decay] of [[1, 1, 0.5], [2.76, 0.4, 0.22], [5.4, 0.18, 0.08]]) {
+      if (freq * mult >= ctx.sampleRate / 2) continue;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(vol * amp * 0.9, t + 0.005);
+      g.gain.setTargetAtTime(0, t + 0.005, decay);
+      osc(ctx, freq * mult, t, t + 2.2, 'sine').connect(g);
+      g.connect(out);
+    }
+    return;
+  }
   if (inst === 'pluck') { // marimba: fundamental + 4º harmônico que some rápido
     for (const [mult, amp, decay] of [[1, 1, 0.16], [3.95, 0.35, 0.03]]) {
       if (freq * mult >= ctx.sampleRate / 2) continue;
@@ -164,21 +195,60 @@ function minorizer(track: { melody: Note[]; bass: Note[] }): (f: number) => numb
   return (f) => ([4, 9, 11].includes(degree(f)) ? f / Math.pow(2, 1 / 12) : f);
 }
 
+// Natureza de cada estação (dia / noite).
+function nature(ctx: BaseAudioContext, out: AudioNode, season: Season, night: boolean, loop: number) {
+  const blip = (t: number, from: number, to: number, len: number, vol: number, type: OscillatorType = 'sine') => {
+    const g = env(ctx, t, len, vol, 0.01, 0.8, 0.05);
+    const o = osc(ctx, from, t, t + len + 0.2, type);
+    o.frequency.exponentialRampToValueAtTime(to, t + len);
+    o.connect(g); g.connect(out);
+  };
+  const wind = (t: number, len: number, freq: number, vol: number) => {
+    const n = noiseSource(ctx);
+    const f = filter(ctx, 'bandpass', freq, 1.2);
+    f.frequency.setValueAtTime(freq, t);
+    f.frequency.linearRampToValueAtTime(freq * 1.8, t + len / 2);
+    f.frequency.linearRampToValueAtTime(freq, t + len);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(vol, t + len / 2);
+    g.gain.linearRampToValueAtTime(0, t + len);
+    n.connect(f); f.connect(g); g.connect(out);
+    n.start(t); n.stop(t + len);
+  };
+  if (season === 'summer') {
+    if (night) for (let t = 1; t < loop - 0.5; t += 2.7) for (let i = 0; i < 4; i++) blip(t + i * 0.07, 4200, 4150, 0.03, 0.01); // grilos
+    else for (let t = 5; t < loop - 1; t += 11) for (let i = 0; i < 3; i++) blip(t + i * 0.16, 2200, 2900, 0.07, 0.018); // pássaros
+  } else if (season === 'spring') {
+    if (night) for (let t = 2; t < loop - 0.6; t += 3.4) for (let i = 0; i < 3; i++) blip(t + i * 0.18, 260, 190, 0.09, 0.03, 'triangle'); // sapos
+    else for (let t = 1.5; t < loop - 1; t += 3.8) for (let i = 0; i < 4; i++) blip(t + i * 0.11, 3200 - i * 150, 2400, 0.06, 0.02); // passarinhos
+  } else if (season === 'autumn') {
+    for (let t = 1; t < loop - 3; t += 7) wind(t, 2.8, 500, 0.05); // vento nas folhas
+    if (night) for (let t = 4; t < loop - 2; t += 9) { blip(t, 392, 370, 0.25, 0.05); blip(t + 0.45, 370, 340, 0.6, 0.05); } // coruja
+  } else {
+    for (let t = 0.5; t < loop - 4; t += 6) wind(t, 4, 320, night ? 0.09 : 0.05); // vento frio
+  }
+}
+
 export async function renderArrangement(a: Arrangement): Promise<AudioBuffer> {
   const track = REMASTER_TRACKS[a.base];
-  const isRanch = a.base.startsWith('ranch_');
+  const season = (/^ranch_([a-z]+)/.exec(a.base)?.[1] || null) as Season | null;
+  const combat = COMBAT.has(a.base);
+  const boss = a.base === 'boss' || a.base === 'elemental_boss';
   const mood = a.mood;
-  const tempo = mood === 'tired' ? 0.72 : mood === 'hurt' ? 0.8 : mood === 'hungry' ? 0.92 : a.night ? 0.84 : 1;
+  let tempo = mood === 'tired' ? 0.72 : mood === 'hurt' ? 0.8 : mood === 'hungry' ? 0.92 : a.night ? 0.84 : 1;
+  if (combat) tempo = [1, 1.06, 1.12][a.streak] * (a.hurt ? 0.88 : a.tired ? 0.86 : 1);
   const melody = buildLane(track.melody);
   const loop = melody.duration / tempo;
   const Offline = window.OfflineAudioContext || (window as any).webkitOfflineAudioContext;
   const ctx: OfflineAudioContext = new Offline(2, Math.ceil((loop + TAIL) * RATE), RATE);
 
   // Mestre: filtro de ambiente + reverb
-  const tone = filter(ctx, 'lowpass', mood === 'tired' ? 1800 : a.rain ? 2600 : a.night ? 3200 : 9000);
+  const tone = filter(ctx, 'lowpass',
+    mood === 'tired' || a.tired ? 1900 : a.rain ? 2600 : a.night ? 3200 : 9000);
   tone.connect(ctx.destination);
   const reverb = ctx.createConvolver();
-  const irLen = Math.floor(RATE * (a.night || mood === 'hurt' ? 2.4 : 1.4));
+  const irLen = Math.floor(RATE * (a.night || mood === 'hurt' || boss || season === 'winter' ? 2.4 : 1.4));
   const ir = ctx.createBuffer(2, irLen, RATE);
   for (let ch = 0; ch < 2; ch++) {
     const d = ir.getChannelData(ch);
@@ -186,18 +256,18 @@ export async function renderArrangement(a: Arrangement): Promise<AudioBuffer> {
   }
   reverb.buffer = ir;
   const wet = ctx.createGain();
-  wet.gain.value = a.night ? 0.35 : 0.2;
+  wet.gain.value = a.night ? 0.35 : combat ? 0.14 : 0.2;
   reverb.connect(wet); wet.connect(tone);
   const bus = ctx.createGain();
   bus.connect(tone); bus.connect(reverb);
 
-  const minor = mood === 'hurt' ? minorizer(track) : (f: number) => f;
+  const minor = mood === 'hurt' || a.hurt ? minorizer(track) : (f: number) => f;
 
   const lane = (
     notes: Note[] | undefined,
     pick: (n: Note) => Instrument,
     gain: number,
-    opts: { staccato?: boolean; out?: AudioNode } = {},
+    opts: { staccato?: boolean; octave?: number } = {},
   ) => {
     if (!notes) return;
     const built = buildLane(notes);
@@ -207,43 +277,72 @@ export async function renderArrangement(a: Arrangement): Promise<AudioBuffer> {
         const at = shift + ev.time;
         if (at >= melody.duration - 0.001) break;
         const dur = (ev.note.dur / tempo) * (opts.staccato ? 0.4 : 0.92);
-        playNote(ctx, opts.out || bus, pick(ev.note), minor(ev.note.freq), at / tempo, dur, (ev.note.vol || 0.2) * gain);
+        const freq = minor(ev.note.freq) * Math.pow(2, opts.octave || 0);
+        playNote(ctx, bus, pick(ev.note), freq, at / tempo, dur, (ev.note.vol || 0.2) * gain);
       }
     }
   };
   const own = (fallback: Instrument) => (n: Note) => (n.instrument as Instrument) || fallback;
   const force = (i: Instrument) => () => i;
-
-  const leadPick = mood === 'tired' ? force('organ')
-    : mood === 'hurt' ? force('flute')
-    : mood === 'hungry' ? force('pluck')
-    : a.night ? force('flute') : own('flute');
-  lane(track.melody, leadPick, mood === 'tired' ? 0.75 : mood === 'hungry' ? 1.2 : 1, { staccato: mood === 'hungry' });
-  lane(track.bass, force('bass'), a.night ? 0.8 : 1);
-  lane(track.chords, a.night || mood !== 'normal' ? force('strings') : own('strings'), mood === 'tired' ? 0.9 : 1.2);
-  if (mood === 'normal') lane(track.counterMelody, a.night ? force('pluck') : own('harmonica'), a.night ? 0.8 : 1);
-
-  if (mood === 'hungry') { // "barriga roncando": metal grave no fim de cada 8s
-    for (let t = 6; t < loop - 1; t += 8) {
-      playNote(ctx, bus, 'brass', 73.4, t, 0.25, 0.14);
-      playNote(ctx, bus, 'brass', 69.3, t + 0.3, 0.6, 0.14);
-    }
-  }
-  if (mood === 'hurt') { // batimento cardíaco
-    for (let t = 0; t < loop - 0.4; t += 1.2) { hit(ctx, tone, t, 50, 0.32); hit(ctx, tone, t + 0.28, 50, 0.2); }
-  } else if (mood !== 'tired' && !a.night && track.percussion) {
+  // Percussão da faixa (bumbo/caixa/prato).
+  const drums = (gain: number, kickOnly = false) => {
+    if (!track.percussion) return;
     const per = buildLane(track.percussion);
     for (let shift = 0; per.duration > 0 && shift < melody.duration - 0.001; shift += per.duration) {
       for (const ev of per.events) {
         if (shift + ev.time >= melody.duration - 0.001) break;
-        hit(ctx, bus, (shift + ev.time) / tempo, ev.note.freq, (ev.note.vol || 0.1) * 2);
+        if (kickOnly && ev.note.freq >= 100) continue;
+        hit(ctx, bus, (shift + ev.time) / tempo, ev.note.freq, (ev.note.vol || 0.1) * gain);
       }
     }
-  }
-  if (isRanch && a.night) { // grilos
-    for (let t = 1; t < loop - 0.5; t += 2.7) {
-      for (let i = 0; i < 4; i++) playNote(ctx, bus, 'pluck', 4200, t + i * 0.07, 0.04, 0.012);
+  };
+
+  if (combat) {
+    const lead = a.tired ? force('organ') : a.hurt ? force('strings') : own('brass');
+    lane(track.melody, lead, a.tired ? 0.8 : 1);
+    lane(track.bass, force('bass'), 1);
+    lane(track.chords, own('strings'), 1.1);
+    if (!a.tired) lane(track.counterMelody, own('harmonica'), a.hurt ? 0.6 : 1);
+    drums(a.tired ? 1.2 : 2, a.tired || a.hurt);
+    const beat = 0.5 / tempo; // uma nota musical de 0,5 = um tempo
+    if (a.hurt) { // cordas em ostinato: urgência
+      const root = minor(track.bass.find((n) => n.freq > 0)?.freq || 110) * 4;
+      for (let t = 0, i = 0; t < loop - 0.1; t += beat / 2, i++) playNote(ctx, bus, 'strings', i % 2 ? root * 1.0595 : root, t, beat / 3, 0.05);
     }
+    if (a.streak > 0 && !a.tired) { // pratos cada vez mais rápidos
+      for (let t = 0; t < loop - 0.1; t += beat / a.streak) hit(ctx, bus, t, 800, 0.07);
+    }
+    if (a.streak === 2) lane(track.melody, force('brass'), 0.55, { octave: -1 });
+    if (a.elite) { // tambores de guerra + metais graves
+      for (let t = 0; t < loop - 0.5; t += beat * 4) {
+        hit(ctx, tone, t, 50, 0.45); hit(ctx, tone, t + beat * 1.5, 50, 0.3); hit(ctx, tone, t + beat * 2, 50, 0.4);
+      }
+      lane(track.bass, force('brass'), 0.7, { octave: 1 });
+    }
+    if (boss) { // tímpano e coro
+      for (let t = 0; t < loop - 0.5; t += beat * 8) { hit(ctx, tone, t, 50, 0.6); hit(ctx, tone, t + beat * 7, 50, 0.35); hit(ctx, tone, t + beat * 7.5, 50, 0.45); }
+      lane(track.chords, force('organ'), 0.8, { octave: 1 });
+    }
+  } else {
+    const sig = season ? SEASONS[season] : null;
+    const leadPick = mood === 'tired' ? force(sig?.tired || 'organ')
+      : mood === 'hurt' ? force(sig?.hurt || 'flute')
+      : mood === 'hungry' ? force('pluck')
+      : a.night ? force(sig?.night || 'flute') : own('flute');
+    lane(track.melody, leadPick, mood === 'tired' ? 0.75 : mood === 'hungry' ? 1.2 : 1, { staccato: mood === 'hungry' });
+    lane(track.bass, force('bass'), a.night ? 0.8 : 1);
+    lane(track.chords, a.night || mood !== 'normal' ? force('strings') : own('strings'), mood === 'tired' ? 0.9 : 1.2);
+    if (mood === 'normal') lane(track.counterMelody, a.night ? force('pluck') : own('harmonica'), a.night ? 0.8 : 1);
+    // Inverno: sinos marcando os acordes.
+    if (season === 'winter' && mood === 'normal') lane(track.chords, force('bell'), 0.6, { octave: 2 });
+    if (mood === 'hungry') { // "barriga roncando": metal grave no fim de cada 8s
+      for (let t = 6; t < loop - 1; t += 8) {
+        playNote(ctx, bus, 'brass', 73.4, t, 0.25, 0.14);
+        playNote(ctx, bus, 'brass', 69.3, t + 0.3, 0.6, 0.14);
+      }
+    }
+    if (mood !== 'tired' && mood !== 'hurt' && !a.night) drums(2);
+    if (season && !a.rain) nature(ctx, bus, season, a.night, loop);
   }
   if (a.rain) { // chuva: ruído suave + gotas
     const n = noiseSource(ctx);
@@ -283,6 +382,8 @@ let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
 let volume = 0.4;
 let mood: MusicMood = 'normal';
+let combat: CombatMusic = CALM;
+let timer: number | null = null;
 let current: TrackName | null = null;
 let playing: { key: string; base: string; src: AudioBufferSourceNode; gain: GainNode; startedAt: number; duration: number } | null = null;
 let request = 0;
@@ -308,7 +409,7 @@ function buffer(a: Arrangement): Promise<AudioBuffer> {
   let p = cache.get(key);
   if (p) cache.delete(key); else p = renderArrangement(a);
   cache.set(key, p);
-  if (cache.size > 3) cache.delete(cache.keys().next().value as string); // limita a memória
+  if (cache.size > 4) cache.delete(cache.keys().next().value as string); // limita a memória
   p.catch(() => cache.delete(key));
   return p;
 }
@@ -324,11 +425,17 @@ function fadeOut(seconds: number) {
   playing = null;
 }
 
+// Espera um instante: a faixa e o estado da batalha chegam em chamadas separadas.
 function apply() {
+  if (timer !== null) clearTimeout(timer);
+  timer = window.setTimeout(() => { timer = null; start(); }, 60);
+}
+
+function start() {
   const c = getCtx();
   if (!c || !master || !current || paused || !isSoundEnabled()) return;
   if (c.state === 'suspended') c.resume().catch(() => {});
-  const a = arrangementFor(current, mood);
+  const a = arrangementFor(current, mood, combat);
   const key = keyOf(a);
   const id = ++request;
   if (playing?.key === key) return;
@@ -359,6 +466,7 @@ function apply() {
 
 function halt() {
   request++;
+  if (timer !== null) { clearTimeout(timer); timer = null; }
   fadeOut(0.15);
 }
 
@@ -377,6 +485,11 @@ export const MusicEngineN = {
     if (next === mood) return;
     mood = next;
     if (current?.startsWith('ranch_')) apply();
+  },
+  setCombat(next: CombatMusic) {
+    if (next.hurt === combat.hurt && next.tired === combat.tired && next.streak === combat.streak && next.elite === combat.elite) return;
+    combat = next;
+    if (current && COMBAT.has(current)) apply();
   },
   unlock() {
     const c = getCtx();

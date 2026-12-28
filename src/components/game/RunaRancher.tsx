@@ -2237,6 +2237,15 @@ export default function RunaRancher() {
     : moodMon.hunger < 30 ? 'hungry'
     : 'normal';
   useEffect(() => { Music.setMood(musicMood); }, [musicMood]);
+  // Combate: vida, energia, sequência e elite (a faixa já distingue o chefe).
+  const fight = gsRef.current.battle;
+  const fightHurt = !!fight && !fight.done && fight.player.hp < fight.player.maxHp * 0.3;
+  const fightTired = !!fight && !fight.done && fight.player.energy < 25;
+  const fightStreak = !fight ? 0 : fight.streak >= 5 ? 2 : fight.streak >= 3 ? 1 : 0;
+  const fightElite = !!fight && !fight.isBoss && fight.enemy?.form === 2;
+  useEffect(() => {
+    Music.setCombat({ hurt: fightHurt, tired: fightTired, streak: fightStreak, elite: fightElite });
+  }, [fightHurt, fightTired, fightStreak, fightElite]);
 
   // EXP ganha na masmorra vira nível ao sair dela (por qualquer caminho).
   const activeScreen = gsRef.current.screen;

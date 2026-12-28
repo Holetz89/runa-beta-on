@@ -5,7 +5,7 @@
 import { isSoundEnabled } from './sound';
 import { MusicEngineC } from './musicEngineC';
 import { MusicEngineA, unlockAudioSync } from './musicEngineA';
-import { MusicEngineN, type MusicMood } from './musicEngineN';
+import { MusicEngineN, type MusicMood, type CombatMusic } from './musicEngineN';
 import type { Note, TrackName } from './musicData';
 
 export type { TrackName } from './musicData';
@@ -83,6 +83,7 @@ export const Music = {
   },
   // Estado do monstro (só o modo Adaptativo usa).
   setMood(mood: MusicMood) { MusicEngineN.setMood(mood); },
+  setCombat(state: CombatMusic) { MusicEngineN.setCombat(state); },
   pause() { getActive().pause(); },
   resume() { getActive().resume(); },
   isPlaying(): boolean { return getActive().isPlaying(); },
