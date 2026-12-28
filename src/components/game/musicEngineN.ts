@@ -6,7 +6,7 @@
 import { isSoundEnabled } from './sound';
 import { REMASTER_TRACKS, type Note, type TrackName } from './musicData';
 import { buildLane } from './musicEngineC';
-import { BATTLE_THEME, BATTLE_CHORDS, ornament } from './battleTheme';
+import { BATTLE_THEME, BATTLE_CHORDS, BOSS_THEME, BOSS_CHORDS, ornament } from './battleTheme';
 
 export type MusicMood = 'normal' | 'hurt' | 'tired' | 'hungry';
 export interface CombatMusic { hurt: boolean; tired: boolean; streak: 0 | 1 | 2; elite: boolean }
@@ -266,10 +266,11 @@ function nature(ctx: BaseAudioContext, out: AudioNode, season: Season, night: bo
 }
 
 export async function renderArrangement(a: Arrangement): Promise<AudioBuffer> {
-  const theme = a.base === 'battle' || a.base === 'tunnel'; // tema próprio, com acordes definidos
+  const battleTheme = a.base === 'battle' || a.base === 'tunnel';
+  const theme = battleTheme || a.base === 'boss'; // temas próprios, com acordes definidos
   // Sequência: o túnel (5+) sempre usa a versão com mais notas.
   const level = a.base === 'tunnel' ? 2 : a.streak;
-  const track = theme ? BATTLE_THEME : REMASTER_TRACKS[a.base];
+  const track = battleTheme ? BATTLE_THEME : theme ? BOSS_THEME : REMASTER_TRACKS[a.base];
   const season = (/^ranch_([a-z]+)/.exec(a.base)?.[1] || null) as Season | null;
   const combat = COMBAT.has(a.base);
   const boss = a.base === 'boss' || a.base === 'elemental_boss';
@@ -278,7 +279,7 @@ export async function renderArrangement(a: Arrangement): Promise<AudioBuffer> {
   // Chefe corre mais que a sequência e desacelera menos.
   if (combat) tempo = (boss ? 1.18 : [1, 1.06, 1.12][a.streak]) * (a.hurt ? (boss ? 0.94 : 0.88) : a.tired ? 0.86 : 1);
   const melody = buildLane(track.melody);
-  const harmony = theme ? { length: 32, chords: BATTLE_CHORDS } : combat ? harmonize(track) : null;
+  const harmony = theme ? { length: 32, chords: battleTheme ? BATTLE_CHORDS : BOSS_CHORDS } : combat ? harmonize(track) : null;
   const span = harmony ? harmony.length : melody.duration; // duração em tempo musical
   const loop = span / tempo;
   const Offline = window.OfflineAudioContext || (window as any).webkitOfflineAudioContext;
@@ -342,10 +343,10 @@ export async function renderArrangement(a: Arrangement): Promise<AudioBuffer> {
     // Perigo: vida baixa, e sempre contra elite (mini-boss) e chefe.
     const danger = a.hurt || a.elite || boss;
     const lead = a.tired ? force('organ') : boss ? force('brass') : danger ? force('strings') : own('brass');
-    const solo = theme && level > 0 && !a.tired ? ornament(level as 1 | 2) : track.melody;
+    const solo = battleTheme && level > 0 && !a.tired ? ornament(level as 1 | 2) : track.melody;
     if (danger && !boss && !a.hurt && !a.tired) lane(solo, force('brass'), 0.35); // mantém o solo presente
     lane(solo, lead, a.tired ? 0.65 : theme ? 0.85 : 0.72); // melodia um pouco atrás, para o resto aparecer
-    if (theme && !a.tired) {
+    if (battleTheme && !a.tired) {
       lane(solo, force('harmonica'), 0.3); // encorpa o solo
       lane(track.counterMelody, force('strings'), 1);
     }

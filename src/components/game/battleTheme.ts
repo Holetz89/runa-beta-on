@@ -33,10 +33,11 @@ export const BATTLE_THEME = {
   percussion: undefined as Note[] | undefined,
 };
 
-export const BATTLE_CHORDS: Chord[] = PROGRESSION.split(' ').map((name, i) => {
+const chordList = (progression: string): Chord[] => progression.split(' ').map((name, i) => {
   const root = SEMI[name.replace('m', '')];
   return { at: i * 2, len: 2, root, tones: [0, name.endsWith('m') ? 3 : 4, 7].map((d) => (root + d) % 12) };
 });
+export const BATTLE_CHORDS = chordList(PROGRESSION);
 
 // Variação de sequência: mais NOTAS (bordaduras dentro do acorde), não só andamento.
 // Nível 1 floreia o fim das notas longas; nível 2 transforma notas médias e longas em figuras.
@@ -61,3 +62,23 @@ export function ornament(level: 1 | 2): Note[] {
   }
   return out;
 }
+
+// ===== Tema de chefe: Mi menor, motivo martelado com trítono (ameaça) =====
+const BOSS_MELODY = `
+  E4:.25 E4:.25 B4:.75 A#4:.25 B4:.25 G4:.25   E4:.25 G4:.25 B4:.5 E5:1
+  C5:.25 C5:.25 G5:.75 F#5:.25 E5:.25 C5:.25   D#5:.75 F#5:.25 B4:1
+  E4:.25 E4:.25 B4:.75 A#4:.25 B4:.25 G4:.25   E4:.25 G4:.25 B4:.5 E5:.5 G5:.5
+  E5:.75 G5:.25 C6:.5 G5:.5                    F#5:.5 A5:.5 D5:.5 F#5:.5
+  A5:1 E5:.5 C5:.5                             G5:1 B4:.5 E5:.5
+  F5:1 C5:.5 A4:.5                             D#5:.5 F#5:.5 B5:1
+  C6:.75 B5:.25 A5:.5 E5:.5                    G5:.75 E5:.25 C5:.5 E5:.5
+  F#5:.25 D#5:.25 F#5:.25 B5:.25 A5:.5 F#5:.5  D#5:.25 E5:.25 F#5:.25 G5:.25 F#5:.25 D#5:.25 B4:.5
+`;
+export const BOSS_THEME = {
+  melody: line(BOSS_MELODY, 0.28),
+  counterMelody: undefined as Note[] | undefined,
+  bass: line('E2:2', 0.2),
+  chords: undefined as Note[] | undefined,
+  percussion: undefined as Note[] | undefined,
+};
+export const BOSS_CHORDS = chordList('Em Em C B Em Em C D Am Em F B Am C B B');
