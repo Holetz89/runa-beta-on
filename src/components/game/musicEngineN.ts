@@ -23,7 +23,7 @@ const SEASONS: Record<Season, { night: Instrument; hurt: Instrument; tired: Inst
   spring: { night: 'flute', hurt: 'harmonica', tired: 'flute' },
 };
 
-const RATE = 32000;
+const RATE = 24000; // mono e 24 kHz: gera bem mais rápido no celular
 const TAIL = 2.5;
 const FADE = 1.6;
 
@@ -195,6 +195,40 @@ function minorizer(track: { melody: Note[]; bass: Note[] }): (f: number) => numb
   return (f) => ([4, 9, 11].includes(degree(f)) ? f / Math.pow(2, 1 / 12) : f);
 }
 
+// ===== Harmonia de combate =====
+// As faixas originais de batalha têm baixo, acordes e percussão com durações diferentes
+// da melodia, então saíam de sincronia. Aqui o acompanhamento nasce da própria melodia,
+// numa grade única de compassos.
+const CHORD = 2; // segundos (musicais) por acorde
+export interface Chord { at: number; len: number; root: number; tones: number[] } // tones: classes de altura
+const freqOf = (pc: number, octave: number) => 440 * Math.pow(2, (pc - 9) / 12 + (octave - 4));
+
+export function harmonize(track: { melody: Note[]; bass: Note[] }): { length: number; chords: Chord[] } {
+  const melody = buildLane(track.melody);
+  const length = Math.max(CHORD, Math.round(melody.duration * 2) / 2);
+  const tonic = pitchClass(track.bass.find((n) => n.freq > 0)?.freq || 110);
+  // Acordes da escala menor (i, III, iv, v, V, VI, VII).
+  const options = [[0, 3, 7], [3, 7, 10], [5, 8, 0], [7, 10, 2], [7, 11, 2], [8, 0, 3], [10, 2, 5]]
+    .map((c) => c.map((d) => (d + tonic) % 12));
+  const chords: Chord[] = [];
+  for (let at = 0; at < length - 0.01; at += CHORD) {
+    const len = Math.min(CHORD, length - at);
+    let best = options[0], top = -Infinity;
+    options.forEach((tones, i) => {
+      let score = i === 0 ? (at === 0 ? 1 : 0.15) : 0;
+      for (const ev of melody.events) {
+        const overlap = Math.min(at + len, ev.time + ev.note.dur) - Math.max(at, ev.time);
+        if (overlap <= 0 || ev.note.freq <= 0) continue;
+        const strong = Math.abs(ev.time % 0.5) < 0.01 ? 1.5 : 1;
+        score += overlap * strong * (tones.includes(pitchClass(ev.note.freq)) ? 1 : -0.6);
+      }
+      if (score > top) { top = score; best = tones; }
+    });
+    chords.push({ at, len, root: best[0], tones: best });
+  }
+  return { length, chords };
+}
+
 // Natureza de cada estação (dia / noite).
 function nature(ctx: BaseAudioContext, out: AudioNode, season: Season, night: boolean, loop: number) {
   const blip = (t: number, from: number, to: number, len: number, vol: number, type: OscillatorType = 'sine') => {
@@ -239,9 +273,11 @@ export async function renderArrangement(a: Arrangement): Promise<AudioBuffer> {
   let tempo = mood === 'tired' ? 0.72 : mood === 'hurt' ? 0.8 : mood === 'hungry' ? 0.92 : a.night ? 0.84 : 1;
   if (combat) tempo = [1, 1.06, 1.12][a.streak] * (a.hurt ? 0.88 : a.tired ? 0.86 : 1);
   const melody = buildLane(track.melody);
-  const loop = melody.duration / tempo;
+  const harmony = combat ? harmonize(track) : null;
+  const span = harmony ? harmony.length : melody.duration; // duração em tempo musical
+  const loop = span / tempo;
   const Offline = window.OfflineAudioContext || (window as any).webkitOfflineAudioContext;
-  const ctx: OfflineAudioContext = new Offline(2, Math.ceil((loop + TAIL) * RATE), RATE);
+  const ctx: OfflineAudioContext = new Offline(1, Math.ceil((loop + TAIL) * RATE), RATE);
 
   // Mestre: filtro de ambiente + reverb
   const tone = filter(ctx, 'lowpass',
@@ -249,8 +285,8 @@ export async function renderArrangement(a: Arrangement): Promise<AudioBuffer> {
   tone.connect(ctx.destination);
   const reverb = ctx.createConvolver();
   const irLen = Math.floor(RATE * (a.night || mood === 'hurt' || boss || season === 'winter' ? 2.4 : 1.4));
-  const ir = ctx.createBuffer(2, irLen, RATE);
-  for (let ch = 0; ch < 2; ch++) {
+  const ir = ctx.createBuffer(1, irLen, RATE);
+  for (let ch = 0; ch < 1; ch++) {
     const d = ir.getChannelData(ch);
     for (let i = 0; i < irLen; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / irLen, 3);
   }
@@ -272,10 +308,10 @@ export async function renderArrangement(a: Arrangement): Promise<AudioBuffer> {
     if (!notes) return;
     const built = buildLane(notes);
     if (built.duration <= 0) return;
-    for (let shift = 0; shift < melody.duration - 0.001; shift += built.duration) {
+    for (let shift = 0; shift < span - 0.001; shift += built.duration) {
       for (const ev of built.events) {
         const at = shift + ev.time;
-        if (at >= melody.duration - 0.001) break;
+        if (at >= span - 0.001) break;
         const dur = (ev.note.dur / tempo) * (opts.staccato ? 0.4 : 0.92);
         const freq = minor(ev.note.freq) * Math.pow(2, opts.octave || 0);
         playNote(ctx, bus, pick(ev.note), freq, at / tempo, dur, (ev.note.vol || 0.2) * gain);
@@ -297,31 +333,43 @@ export async function renderArrangement(a: Arrangement): Promise<AudioBuffer> {
     }
   };
 
-  if (combat) {
+  if (harmony) {
     const lead = a.tired ? force('organ') : a.hurt ? force('strings') : own('brass');
-    lane(track.melody, lead, a.tired ? 0.8 : 1);
-    lane(track.bass, force('bass'), 1);
-    lane(track.chords, own('strings'), 1.1);
-    if (!a.tired) lane(track.counterMelody, own('harmonica'), a.hurt ? 0.6 : 1);
-    drums(a.tired ? 1.2 : 2, a.tired || a.hurt);
-    const beat = 0.5 / tempo; // uma nota musical de 0,5 = um tempo
-    if (a.hurt) { // cordas em ostinato: urgência
-      const root = minor(track.bass.find((n) => n.freq > 0)?.freq || 110) * 4;
-      for (let t = 0, i = 0; t < loop - 0.1; t += beat / 2, i++) playNote(ctx, bus, 'strings', i % 2 ? root * 1.0595 : root, t, beat / 3, 0.05);
-    }
-    if (a.streak > 0 && !a.tired) { // pratos cada vez mais rápidos
-      for (let t = 0; t < loop - 0.1; t += beat / a.streak) hit(ctx, bus, t, 800, 0.07);
-    }
-    if (a.streak === 2) lane(track.melody, force('brass'), 0.55, { octave: -1 });
-    if (a.elite) { // tambores de guerra + metais graves
-      for (let t = 0; t < loop - 0.5; t += beat * 4) {
-        hit(ctx, tone, t, 50, 0.45); hit(ctx, tone, t + beat * 1.5, 50, 0.3); hit(ctx, tone, t + beat * 2, 50, 0.4);
+    lane(track.melody, lead, a.tired ? 0.65 : 0.72); // melodia um pouco atrás, para o resto aparecer
+    if (a.streak === 2) lane(track.melody, force('brass'), 0.45, { octave: -1 });
+
+    // Tudo abaixo usa a mesma grade: 1 tempo = 0,5 s musical.
+    const at = (m: number) => m / tempo;
+    const note = (inst: Instrument, freq: number, start: number, dur: number, vol: number) =>
+      playNote(ctx, bus, inst, freq, at(start), dur / tempo, vol);
+    for (const c of harmony.chords) {
+      const triad = c.tones.map((pc) => freqOf(pc, pc < c.root ? 4 : 3));
+      const low = freqOf(c.root, c.root >= 7 ? 1 : 2);
+      const end = c.at + c.len - 0.001;
+      for (const f of triad) note(a.tired ? 'organ' : 'strings', f, c.at, c.len * 0.96, boss ? 0.11 : 0.09);
+      // baixo em colcheias: tônica e quinta
+      const step = a.tired ? 0.5 : 0.25;
+      for (let t = c.at, i = 0; t < end; t += step, i++) note('bass', i % 4 === 2 ? low * 1.4983 : low, t, step * 0.8, 0.2);
+      if (a.hurt) { // arpejo nervoso dentro do acorde
+        for (let t = c.at, i = 0; t < end; t += 0.125, i++) note('pluck', triad[[0, 1, 2, 1][i % 4]] * 2, t, 0.08, 0.06);
       }
-      lane(track.bass, force('brass'), 0.7, { octave: 1 });
+      if (a.streak > 0 && !a.tired) { // metais no contratempo
+        for (let t = c.at + 0.25; t < end; t += a.streak === 2 ? 0.5 : 1) for (const f of triad) note('brass', f, t, 0.12, 0.075);
+      }
+      if (a.elite) { // metais marcando cada troca de acorde
+        for (const t of [c.at, c.at + 0.75]) if (t < end) for (const f of triad) note('brass', f / 2, t, 0.3, 0.12);
+      }
+      if (boss) for (const f of triad) note('organ', f * 2, c.at, c.len * 0.96, 0.06);
     }
-    if (boss) { // tímpano e coro
-      for (let t = 0; t < loop - 0.5; t += beat * 8) { hit(ctx, tone, t, 50, 0.6); hit(ctx, tone, t + beat * 7, 50, 0.35); hit(ctx, tone, t + beat * 7.5, 50, 0.45); }
-      lane(track.chords, force('organ'), 0.8, { octave: 1 });
+    // bateria
+    for (let t = 0, i = 0; t < span - 0.001; t += 0.25, i++) {
+      const pos = i % 8; // compasso de 4 tempos
+      if (pos === 0 || pos === 4) hit(ctx, bus, at(t), 60, a.tired ? 0.3 : 0.42);
+      if ((pos === 2 || pos === 6) && !a.tired) hit(ctx, bus, at(t), 200, 0.26);
+      if (!a.tired) hit(ctx, bus, at(t), 800, pos % 2 ? 0.07 : 0.11);
+      if (a.streak > 0 && !a.tired) hit(ctx, bus, at(t + 0.125), 800, a.streak === 2 ? 0.1 : 0.05);
+      if (a.elite && (pos === 3 || pos === 7)) hit(ctx, tone, at(t), 60, 0.35);
+      if (boss && i % 16 >= 14) hit(ctx, tone, at(t), 60, 0.45); // virada de tímpano
     }
   } else {
     const sig = season ? SEASONS[season] : null;
@@ -361,9 +409,9 @@ export async function renderArrangement(a: Arrangement): Promise<AudioBuffer> {
   const full = await ctx.startRendering();
   // Loop sem emenda: a cauda (reverb/release) volta para o começo.
   const length = Math.round(loop * RATE);
-  const out = new AudioBuffer({ numberOfChannels: 2, length, sampleRate: RATE });
+  const out = new AudioBuffer({ numberOfChannels: 1, length, sampleRate: RATE });
   let peak = 0;
-  for (let ch = 0; ch < 2; ch++) {
+  for (let ch = 0; ch < 1; ch++) {
     const src = full.getChannelData(ch);
     const dst = out.getChannelData(ch);
     dst.set(src.subarray(0, length));
@@ -372,7 +420,7 @@ export async function renderArrangement(a: Arrangement): Promise<AudioBuffer> {
   }
   if (peak > 0) {
     const k = 0.8 / peak;
-    for (let ch = 0; ch < 2; ch++) { const d = out.getChannelData(ch); for (let i = 0; i < length; i++) d[i] *= k; }
+    for (let ch = 0; ch < 1; ch++) { const d = out.getChannelData(ch); for (let i = 0; i < length; i++) d[i] *= k; }
   }
   return out;
 }
