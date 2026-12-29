@@ -2252,9 +2252,11 @@ export default function RunaRancher() {
   // Chefe perdendo vida: a música sobe um degrau em 66% e outro em 33%.
   const foeLife = fight && !fight.done && (fight.isBoss || fight.isElementalBoss) && fight.enemy ? fight.enemy.hp / fight.enemy.maxHp : 1;
   const fightPhase = foeLife <= 0.33 ? 2 : foeLife <= 0.66 ? 1 : 0;
+  const fightOver = !!fight && !!fight.done;
   useEffect(() => {
+    if (fightOver) return; // luta encerrada: segue como estava até trocar de música
     Music.setCombat({ hurt: fightHurt, tired: fightTired, streak: fightStreak, elite: fightElite, phase: fightPhase });
-  }, [fightHurt, fightTired, fightStreak, fightElite, fightPhase]);
+  }, [fightHurt, fightTired, fightStreak, fightElite, fightPhase, fightOver]);
 
   // EXP ganha na masmorra vira nível ao sair dela (por qualquer caminho).
   const activeScreen = gsRef.current.screen;

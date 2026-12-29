@@ -311,10 +311,10 @@ export async function renderArrangement(a: Arrangement, section = 0): Promise<{ 
 
   // Mestre: filtro de ambiente + reverb
   const tone = filter(ctx, 'lowpass',
-    mood === 'tired' || a.tired ? 1900 : a.rain ? 2600 : a.night ? 3200 : 9000);
+    mood === 'tired' || a.tired ? (boss ? 5500 : 1900) : a.rain ? 2600 : a.night ? 3200 : 9000);
   tone.connect(ctx.destination);
   const reverb = ctx.createConvolver();
-  const irLen = Math.floor(RATE * (a.night || mood === 'hurt' || boss || season === 'winter' ? 2.4 : 1.4));
+  const irLen = Math.floor(RATE * (a.night || mood === 'hurt' || season === 'winter' ? 2.4 : boss ? 1.1 : 1.4));
   const ir = ctx.createBuffer(1, irLen, RATE);
   for (let ch = 0; ch < 1; ch++) {
     const d = ir.getChannelData(ch);
@@ -322,7 +322,7 @@ export async function renderArrangement(a: Arrangement, section = 0): Promise<{ 
   }
   reverb.buffer = ir;
   const wet = ctx.createGain();
-  wet.gain.value = a.night ? 0.35 : combat ? 0.14 : 0.2;
+  wet.gain.value = a.night ? 0.35 : boss ? 0.08 : combat ? 0.14 : 0.2;
   reverb.connect(wet); wet.connect(tone);
   const bus = ctx.createGain();
   bus.connect(tone); bus.connect(reverb);
@@ -370,10 +370,11 @@ export async function renderArrangement(a: Arrangement, section = 0): Promise<{ 
   if (harmony) {
     // Perigo: vida baixa, e sempre contra elite (mini-boss) e chefe.
     const danger = a.hurt || a.elite || boss;
-    const lead = a.tired ? force('organ') : boss ? force('brass') : danger ? force('strings') : own('brass');
+    const lead = boss ? force('brass') : a.tired ? force('organ') : danger ? force('strings') : own('brass');
     const solo = battleTheme && level > 0 && !a.tired ? ornament(level as 1 | 2) : track.melody;
     if (danger && !boss && !a.hurt && !a.tired) lane(solo, force('brass'), 0.35); // mantém o solo presente
-    lane(solo, lead, a.tired ? 0.65 : theme ? 0.85 : 0.72); // melodia um pouco atrás, para o resto aparecer
+    lane(solo, lead, boss ? 1.1 : a.tired ? 0.65 : theme ? 0.85 : 0.72); // no chefe a melodia vai à frente
+    if (boss) lane(solo, force('pluck'), 0.45, { octave: 1, staccato: true }); // contorno agudo da melodia
     if (battleTheme && !a.tired) {
       lane(solo, force('harmonica'), 0.3); // encorpa o solo
       lane(track.counterMelody, force('strings'), 1);
@@ -388,7 +389,8 @@ export async function renderArrangement(a: Arrangement, section = 0): Promise<{ 
       const triad = c.tones.map((pc) => freqOf(pc, pc < c.root ? 4 : 3));
       const low = freqOf(c.root, c.root >= 7 ? 1 : 2);
       const end = c.at + c.len - 0.001;
-      for (const f of triad) note(a.tired ? 'organ' : 'strings', f, c.at, c.len * 0.96, boss ? 0.06 : 0.09);
+      // no chefe o acorde é curto e baixo, para não encobrir a melodia
+      for (const f of triad) note(a.tired && !boss ? 'organ' : 'strings', f, c.at, c.len * (boss ? 0.5 : 0.96), boss ? 0.035 : 0.09);
       // baixo em colcheias: tônica e quinta
       const step = a.tired ? 0.5 : 0.25;
       for (let t = c.at, i = 0; t < end; t += step, i++) note('bass', i % 4 === 2 ? low * 1.4983 : low, t, step * 0.8, 0.2);
@@ -409,6 +411,27 @@ export async function renderArrangement(a: Arrangement, section = 0): Promise<{ 
         for (const t of [c.at, c.at + 0.75]) if (t < end) for (const f of triad) note('brass', f / 2, t, 0.3, 0.12);
       }
     }
+    if (boss && a.hurt) { // vida baixa contra o chefe: guitarra abafada em colcheias
+      const drive = ctx.createWaveShaper();
+      const curve = new Float32Array(1024);
+      for (let i = 0; i < curve.length; i++) curve[i] = Math.tanh((i / 511.5 - 1) * 6);
+      drive.curve = curve;
+      const cab = filter(ctx, 'lowpass', 2600);
+      const amp = ctx.createGain();
+      amp.gain.value = 0.11;
+      drive.connect(cab); cab.connect(amp); amp.connect(bus);
+      for (const c of harmony.chords) {
+        const root = freqOf(c.root, c.root >= 7 ? 1 : 2);
+        for (let t = c.at, i = 0; t < c.at + c.len - 0.001; t += 0.25, i++) {
+          if (!inside(t)) continue;
+          const at = (t - from) / tempo;
+          const dur = (i % 4 === 0 ? 0.22 : 0.11) / tempo; // acento no início de cada tempo duplo
+          const g = env(ctx, at, dur, 0.6, 0.005, 0.7, 0.04);
+          g.connect(drive);
+          for (const f of [root, root * 1.4983, root * 2]) osc(ctx, f, at, at + dur + 0.1, 'sawtooth').connect(g);
+        }
+      }
+    }
     // bateria
     for (let t = 0, i = 0; t < span - 0.001; t += 0.25, i++) {
       const pos = i % 8; // compasso de 4 tempos
@@ -417,6 +440,10 @@ export async function renderArrangement(a: Arrangement, section = 0): Promise<{ 
       if (!a.tired) beat(bus, t, 800, pos % 2 ? 0.07 : 0.11);
       if (a.streak > 0 && !a.tired) beat(bus, t + 0.125, 800, a.streak === 2 ? 0.1 : 0.05);
       if (a.elite && (pos === 3 || pos === 7)) beat(tone, t, 60, 0.35);
+      if (boss && a.hurt) { // bumbo duplo e caixa mais forte
+        beat(bus, t + 0.125, 60, 0.26);
+        if (pos === 2 || pos === 6) beat(bus, t, 200, 0.22);
+      }
       if (boss && i % (a.phase === 2 ? 8 : 16) >= (a.phase === 2 ? 6 : 14)) beat(tone, t, 60, 0.45); // virada de tímpano
       if (a.phase >= 1 && !a.tired) beat(bus, t + 0.125, 800, 0.08); // prato em dobro
       if (a.phase >= 1 && (pos === 3 || pos === 7)) beat(bus, t, 60, 0.3); // bumbo sincopado
