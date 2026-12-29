@@ -1336,6 +1336,9 @@ body.rr-vignette-red::after { animation: rr-heartbeat 1.8s ease-in-out infinite;
 .rr-shop-focus p { height:auto !important; min-height:0 !important; overflow:visible !important; display:block !important; -webkit-line-clamp:unset !important; white-space:normal !important; font-size:14px !important; line-height:1.5 !important; margin-top:8px; }
 .rr-shop-focus button { min-height:40px; }
 
+/* AUTO: pause, skip e A/D/M quadrados; o botão "Auto" ocupa o resto da largura */
+.rr-auto-bar .rr-auto-sq { flex: none !important; width: 34px; height: 34px; }
+
 /* AUTO no computador (mouse): barra compacta, só do tamanho dos botões, com os ícones em quadrados */
 @media (hover: hover) and (pointer: fine) {
   .rr-auto-bar { right: auto !important; left: 50% !important; transform: translateX(-50%); gap: 4px !important; padding: 3px !important; }
