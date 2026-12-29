@@ -28,7 +28,7 @@ export function gE(m: { element: ElementKey; fusionData: FusionData | null }): E
 // Inverte APENAS o hue no espaço HSL — preserva saturação e luminosidade.
 // Substitui a antiga inversão RGB (255-r) que quebrava tons claros/escuros.
 // Exemplos: #FF4500 (Ignis, laranja) → #00B4FF (azul-ciano, mesmo tom de luz).
-function invertHue(hex: string): string {
+export function invertHue(hex: string): string {
   if (!hex || hex.length < 7) return hex;
   const r = parseInt(hex.slice(1, 3), 16) / 255;
   const g = parseInt(hex.slice(3, 5), 16) / 255;

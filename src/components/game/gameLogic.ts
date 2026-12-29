@@ -1,6 +1,6 @@
 import type { Monster, Enemy, ElementKey, FormIndex, TempBuffs } from './types';
 import { EL, EXCL_PAIRS, EXCL_NAMES, ELEMENT_LIST } from './data';
-import { gBE, mFD, fN, makeFormKey } from './monsterDraw';
+import { gBE, gE, bh, invertHue, mFD, fN, makeFormKey } from './monsterDraw';
 import { rollRarity, applyRarityBonus, type Rarity } from './rarity';
 import { generateWildName } from './names';
 import { learnSkill as learnSkillForLevel } from './skills';
@@ -715,11 +715,6 @@ export function fuseMonsters(f1: Monster, f2: Monster, day: number, catalyst?: {
   const exclChance = EXCL_FUSION_CHANCE + (luckyBonus ? LUCKY_AMULET_FUSION_BONUS : 0);
   const isExcl = isExclPair && (hasCatalyst || (!isCatalystGated && Math.random() < exclChance));
   const fd = mFD(e1, e2);
-  // Brincadeira: 10% de o filho nascer com o corpo do primeiro pai e a cor inteira do segundo.
-  // Exclusivas ficam de fora (têm desenho e cores próprios).
-  if (!isExcl && e1 !== e2 && Math.random() < 0.1) {
-    Object.assign(fd, { color: EL[e2].color, color2: EL[e2].color2, color3: EL[e2].color3, swapped: true });
-  }
   if (isExcl) {
     // usa chave sortida para casar com EXCL_NAMES (independente da ordem F1/F2)
     const [a, b] = [e1, e2].sort();
@@ -827,6 +822,24 @@ export function fuseMonsters(f1: Monster, f2: Monster, day: number, catalyst?: {
   }
   // ===== Task 1E: Shiny — 1% de chance em toda fusão =====
   const shiny = Math.random() < 0.01;
+  // ===== Cor do filho =====
+  // Pai cromático passa a cor que se vê nele; os outros passam a cor do elemento do corpo.
+  // Se o próprio filho nascer cromático, parte das cores normais (senão a inversão se anularia).
+  // Exclusivas ficam de fora (têm desenho e cores próprios).
+  if (!isExcl) {
+    const tones = (p: Monster, el: ElementKey) => {
+      if (shiny || !p.shiny) return EL[el];
+      const seen = gE(p);
+      return { color: invertHue(seen.color), color2: invertHue(seen.color2), color3: invertHue(seen.color3) };
+    };
+    const c1 = tones(f1, e1);
+    const c2 = tones(f2, e2);
+    Object.assign(fd, { color: bh(c1.color, c2.color, 0.5), color2: bh(c1.color2, c2.color2, 0.5), color3: bh(c1.color3, c2.color3, 0.5) });
+    // Brincadeira: 10% de o filho nascer com o corpo do primeiro pai e a cor inteira do segundo.
+    if (c1.color !== c2.color && Math.random() < 0.1) {
+      Object.assign(fd, { color: c2.color, color2: c2.color2, color3: c2.color3, swapped: true });
+    }
+  }
   // ===== Task 2-a: Variante do filho (herdada dos pais) =====
   // Se o resultado for forma 0 ou 1, herda variante do pai 1 (50%) ou pai 2 (50%).
   // Se o resultado for forma 2 (fusão exclusiva) ou 3 (lendária), fica 'a' (sem variante).
