@@ -43,6 +43,7 @@ export interface ElementInfo {
 
 export interface FusionData extends ElementInfo {
   isFusion: boolean;
+  swapped?: boolean; // nasceu com a cor inteira do segundo pai
 }
 
 export interface MonsterStats {

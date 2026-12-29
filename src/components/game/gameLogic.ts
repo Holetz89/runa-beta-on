@@ -1,5 +1,5 @@
 import type { Monster, Enemy, ElementKey, FormIndex, TempBuffs } from './types';
-import { EXCL_PAIRS, EXCL_NAMES, ELEMENT_LIST } from './data';
+import { EL, EXCL_PAIRS, EXCL_NAMES, ELEMENT_LIST } from './data';
 import { gBE, mFD, fN, makeFormKey } from './monsterDraw';
 import { rollRarity, applyRarityBonus, type Rarity } from './rarity';
 import { generateWildName } from './names';
@@ -715,6 +715,11 @@ export function fuseMonsters(f1: Monster, f2: Monster, day: number, catalyst?: {
   const exclChance = EXCL_FUSION_CHANCE + (luckyBonus ? LUCKY_AMULET_FUSION_BONUS : 0);
   const isExcl = isExclPair && (hasCatalyst || (!isCatalystGated && Math.random() < exclChance));
   const fd = mFD(e1, e2);
+  // Brincadeira: 10% de o filho nascer com o corpo do primeiro pai e a cor inteira do segundo.
+  // Exclusivas ficam de fora (têm desenho e cores próprios).
+  if (!isExcl && e1 !== e2 && Math.random() < 0.1) {
+    Object.assign(fd, { color: EL[e2].color, color2: EL[e2].color2, color3: EL[e2].color3, swapped: true });
+  }
   if (isExcl) {
     // usa chave sortida para casar com EXCL_NAMES (independente da ordem F1/F2)
     const [a, b] = [e1, e2].sort();

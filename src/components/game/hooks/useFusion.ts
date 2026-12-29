@@ -216,6 +216,9 @@ export function useFusion(params: UseFusionParams) {
       if (catalystMatched && FUSION_CATALYST_CONSUMED) {
         addToast('O catalisador foi consumido pela fusao!', 'gold');
       }
+      if (newMonster.fusionData?.swapped) {
+        addToast(`🎨 Cor trocada! ${newMonster.name} puxou toda a cor do outro pai.`, 'gold');
+      }
       // ===== Conquista secreta: fusão gerou um monstro Cromático (shiny) =====
       // 1% de chance em toda fusão. Desbloqueia a conquista secreta na primeira vez.
       if (newMonster.shiny) {
