@@ -2687,40 +2687,6 @@ export default function RunaRancher() {
   // discardMonster, redrawMonster, goSummonFromRanch) foi extraída para o hook
   // `useRuneSystem` em ./hooks/useRuneSystem.ts. O hook recebe todas as deps via
   // params e retorna as mesmas funções que antes eram definidas inline aqui.
-  const {
-    initRuneCanvas,
-    getRunePoint,
-    onRunePointerDown,
-    onRunePointerMove,
-    onRunePointerUp,
-    clearRune,
-    summonMonster,
-    confirmMonster,
-    discardMonster,
-    redrawMonster,
-    goSummonFromRanch,
-  } = useRuneSystem({
-    gsRef,
-    safe,
-    addToast,
-    rerender,
-    showScreen,
-    trackQuest,
-    checkAndUnlockAchievements,
-    unlockAchievement,
-    runeCanvasRef,
-    runeStrokesRef,
-    runeCurrentRef,
-    runeDrawingRef,
-    setSummoning,
-    setSummonFast,
-    celebrateLegendary,
-  });
-
-  useEffect(() => {
-    initRuneCanvas();
-  }, [initRuneCanvas]);
-
   // ===== Save / Load (3 slots) =====
   // Refatorado: toda a lógica de save/load (saveGame, loadGame, doSave, autoSave,
   // exportSave, importSave, applySave, doLoad, confirmLoadWarning) foi extraída
@@ -2752,6 +2718,41 @@ export default function RunaRancher() {
     loadWarning,
     userRef,
   });
+
+  const {
+    initRuneCanvas,
+    getRunePoint,
+    onRunePointerDown,
+    onRunePointerMove,
+    onRunePointerUp,
+    clearRune,
+    summonMonster,
+    confirmMonster,
+    discardMonster,
+    redrawMonster,
+    goSummonFromRanch,
+  } = useRuneSystem({
+    gsRef,
+    safe,
+    addToast,
+    rerender,
+    showScreen,
+    trackQuest,
+    checkAndUnlockAchievements,
+    unlockAchievement,
+    runeCanvasRef,
+    runeStrokesRef,
+    runeCurrentRef,
+    runeDrawingRef,
+    setSummoning,
+    setSummonFast,
+    celebrateLegendary,
+    autoSave,
+  });
+
+  useEffect(() => {
+    initRuneCanvas();
+  }, [initRuneCanvas]);
 
   // ===== Week start message (moved up — needed by useMonsterActions) =====
   const showWeekStartMessage = useCallback((week: number) => {
@@ -3355,6 +3356,7 @@ EXPORT CSV (sempre disponivel — não modifica estado):
     setFusing,
     setFusionReveal,
     celebrateLegendary,
+    autoSave,
   });
 
   // ===== Battle state (must be declared before useBattle consumes setters) =====
@@ -3968,6 +3970,7 @@ EXPORT CSV (sempre disponivel — não modifica estado):
                 if (input && input.value.trim()) {
                   fusionReveal.name = input.value.trim();
                 }
+                autoSave();
                 closeFusionReveal();
               }}>
                 <i className="fas fa-home mr-2"></i>Levar ao Rancho

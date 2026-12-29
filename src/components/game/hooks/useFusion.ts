@@ -47,6 +47,7 @@ export interface UseFusionParams {
   setFusionReveal: React.Dispatch<React.SetStateAction<Monster | null>>;
   // v0.44.5: popup comemorativo de LENDÁRIO (mesma fila do popup de conquistas).
   celebrateLegendary: () => void;
+  autoSave: () => void;
 }
 
 export function useFusion(params: UseFusionParams) {
@@ -64,6 +65,7 @@ export function useFusion(params: UseFusionParams) {
     setFusing,
     setFusionReveal,
     celebrateLegendary,
+    autoSave,
   } = params;
 
   // ===== Fusion =====
@@ -122,8 +124,9 @@ export function useFusion(params: UseFusionParams) {
       showScreen('ranch');
       rerender();
       updateVignettes();
+      autoSave();
     }, 'Erro ao descongelar');
-  }, [addToast, rerender, updateVignettes, spawnParticles, showScreen]);
+  }, [addToast, rerender, updateVignettes, spawnParticles, showScreen, autoSave]);
 
   const executeFusion = useCallback(() => {
     safe(() => {
@@ -276,12 +279,14 @@ export function useFusion(params: UseFusionParams) {
       if (newMonster.rarity === 'legendary') {
         celebrateLegendary();
       }
+      // O resultado entra no save antes da animação: recarregar não refaz a fusão.
+      gs.monster = newMonster;
+      gs.lastFused = newMonster;
+      autoSave();
       setFusing(true);
       SFX.fusion();
       setTimeout(() => {
         setFusing(false);
-        gs.monster = newMonster;
-        gs.lastFused = newMonster;
         // Retorna ao rancho automaticamente após fundir (antes de mostrar reveal modal)
         showScreen('ranch');
         // SEMPRE mostra modal de revelação da fusão (com canvas + stats + input de nome)
@@ -292,9 +297,10 @@ export function useFusion(params: UseFusionParams) {
           SFX.victory();
         }
         checkAndUnlockAchievements();
+        autoSave();
       }, 1800);
     }, 'Erro ao fundir');
-  }, [addToast, showScreen, checkAndUnlockAchievements, trackQuest, unlockAchievement, celebrateLegendary]);
+  }, [addToast, showScreen, checkAndUnlockAchievements, trackQuest, unlockAchievement, celebrateLegendary, autoSave]);
 
   // ===== Close fusion reveal =====
   const closeFusionReveal = useCallback(() => {

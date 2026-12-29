@@ -49,6 +49,7 @@ export interface UseRuneSystemParams {
   setSummonFast: React.Dispatch<React.SetStateAction<boolean>>;
   // v0.44.5: popup comemorativo de LENDÁRIO (mesma fila do popup de conquistas).
   celebrateLegendary: () => void;
+  autoSave: () => void;
 }
 
 export function useRuneSystem(params: UseRuneSystemParams) {
@@ -68,6 +69,7 @@ export function useRuneSystem(params: UseRuneSystemParams) {
     setSummoning,
     setSummonFast,
     celebrateLegendary,
+    autoSave,
   } = params;
 
   // ===== Rune Canvas Init =====
@@ -259,8 +261,10 @@ export function useRuneSystem(params: UseRuneSystemParams) {
         celebrateLegendary();
       }
       checkAndUnlockAchievements();
+      // Salva já no sorteio: recarregar a página não devolve a carga nem sorteia outro.
+      autoSave();
     }, 'Erro ao invocar monstro');
-  }, [addToast, showScreen, checkAndUnlockAchievements, unlockAchievement, celebrateLegendary]);
+  }, [addToast, showScreen, checkAndUnlockAchievements, unlockAchievement, celebrateLegendary, autoSave]);
 
   const confirmMonster = useCallback(() => {
     safe(() => {
@@ -277,8 +281,9 @@ export function useRuneSystem(params: UseRuneSystemParams) {
       addToast(n + ' chegou ao rancho!', 'gold');
       SFX.victory();
       showScreen('ranch');
+      autoSave();
     }, 'Erro ao confirmar monstro');
-  }, [addToast, showScreen]);
+  }, [addToast, showScreen, autoSave]);
 
   const discardMonster = useCallback(() => {
     safe(() => {
@@ -296,8 +301,9 @@ export function useRuneSystem(params: UseRuneSystemParams) {
         addToast('Descartado.', 'gold');
         showScreen('ranch');
       }
+      autoSave();
     }, 'Erro ao descartar');
-  }, [addToast, clearRune, showScreen]);
+  }, [addToast, clearRune, showScreen, autoSave]);
 
   const redrawMonster = useCallback(() => {
     if (summonsLeft(gsRef.current) <= 0) {

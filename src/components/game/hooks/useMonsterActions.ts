@@ -809,8 +809,9 @@ export function useMonsterActions(params: UseMonsterActionsParams) {
       rerender();
       updateVignettes();
       checkAndUnlockAchievements();
+      autoSave();
     }, 'Erro ao congelar');
-  }, [addToast, rerender, updateVignettes, spawnParticles, checkAndUnlockAchievements, trackQuest]);
+  }, [addToast, rerender, updateVignettes, spawnParticles, checkAndUnlockAchievements, trackQuest, autoSave]);
 
   // ===== Pet monster (carinho) =====
   const petMonster = useCallback(() => {
