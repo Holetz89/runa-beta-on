@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Conectar ao Runa Deck | Runa Rancher</title>
+<style>
+body{margin:0;min-height:100dvh;display:grid;place-items:center;padding:24px;box-sizing:border-box;background:radial-gradient(ellipse at 50% 38%,#33202a,#130c14 62%,#0b070d);color:#f0dfc4;font:600 17px/1.5 Nunito,system-ui,sans-serif}
+main{max-width:420px}h1{margin:0 0 12px;font:700 28px/1.2 Cinzel,Georgia,serif;color:#ffc940}p{margin:0 0 16px}
+nav{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
+button,a{font:700 16px Nunito,system-ui,sans-serif;color:#ffd77c;background:#23140f;border:1px solid #8a5a1c;border-radius:10px;padding:12px 18px;min-height:46px;box-sizing:border-box;text-decoration:none;cursor:pointer}
+#permitir{background:#ffb31a;color:#231204;border-color:#ffb31a}button:disabled{opacity:.5}
+:focus-visible{outline:2px solid #ffd77c;outline-offset:3px}[hidden]{display:none}
+</style>
+<main>
+<h1>Usar teus monstros no Runa Deck?</h1>
+<p>O Runa Deck vai ver teu nome de jogador, teu monstro ativo e os que estão no CRYO.</p>
+<p>Ele não vê tua senha e não muda nada no teu rancho. A permissão vale por 30 dias.</p>
+<p id="aviso" role="status"></p>
+<nav><button id="permitir">Permitir</button><a href="/">Voltar ao Runa</a></nav>
+</main>
+<script>
+// O destino é fixo: assim ninguém usa esta página para mandar o passe a outro site.
+const JOGO = 'https://runa-deck.vercel.app/';
+const permitir = document.getElementById('permitir'), aviso = document.getElementById('aviso');
+const token = localStorage.getItem('rr_token');
+if (!token) { permitir.hidden = true; aviso.textContent = 'Entre na tua conta do Runa Rancher e depois abra esta página de novo.'; }
+permitir.onclick = async () => {
+  permitir.disabled = true; aviso.textContent = 'Conectando…';
+  try {
+    const r = await fetch('/api/cartas', { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
+    const { passe, error } = await r.json();
+    if (!passe) throw new Error(error);
+    location.href = `${JOGO}#passe=${passe}`;
+  } catch (e) {
+    aviso.textContent = e instanceof TypeError || !e.message ? 'Não consegui conectar. Confira a internet e tente de novo.' : e.message;
+    permitir.disabled = false;
+  }
+};
+</script>
+</html>

@@ -417,6 +417,7 @@ export function preloadSaveFields(gs: any, data: SaveSlotData, day: number): voi
     gs.dungeon = undefined;
   }
   // v0.41.7: Favor do Deus esquecido (pedestal da masmorra)
+  (gs as any).mortos = (data as any).mortos ?? [];
   gs.pedestalFavor = (data as any).pedestalFavor != null ? (data as any).pedestalFavor : 0;
 }
 
@@ -503,6 +504,7 @@ export function serializeSaveData(gs: any, slotName: string): SaveSlotData {
     //   masmorra sumia ao salvar/carregar, perdendo progresso de até 30 dias).
     dungeon: (gs as any).dungeon || null,
     // v0.41.7: Favor do Deus esquecido (pedestal da masmorra).
+    ...{ mortos: (gs as any).mortos ?? [] },
     pedestalFavor: (gs as any).pedestalFavor ?? 0,
     savedAt: Date.now(),
     slotName,

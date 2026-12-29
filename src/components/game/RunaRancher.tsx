@@ -577,7 +577,15 @@ export default function RunaRancher() {
   const [apexWarning, setApexWarning] = useState<string | null>(null);
   const apexWarnedRef = useRef<Set<string>>(new Set());
   // Modal de morte do monstro (combate, velhice ou inanição) — substitui ErrorPopup para esses eventos
-  const [deathModal, setDeathModal] = useState<{ name: string; cause: 'battle' | 'oldage' | 'starvation'; age: number; level: number; galleryKey?: string; maxStreak?: number; totalWins?: number } | null>(null);
+  const [deathModal, mostrarMorte] = useState<{ name: string; cause: 'battle' | 'oldage' | 'starvation'; age: number; level: number; galleryKey?: string; maxStreak?: number; totalWins?: number } | null>(null);
+  // guarda no save quem morreu (as 50 últimas), para o jogo de cartas
+  const setDeathModal = useCallback((morte: typeof deathModal) => {
+    if (morte) {
+      const gs = gsRef.current as any;
+      gs.mortos = [...(gs.mortos ?? []), { nome: morte.name, nivel: morte.level, causa: morte.cause, dia: gs.day }].slice(-50);
+    }
+    mostrarMorte(morte);
+  }, []);
   // Modal de aviso de velhice ao carregar save legado (monstro vai morrer no próximo dia)
   const [legacyDeathWarning, setLegacyDeathWarning] = useState<{ name: string; age: number; level: number } | null>(null);
   // ===== Task 9: Sad refusal modal =====

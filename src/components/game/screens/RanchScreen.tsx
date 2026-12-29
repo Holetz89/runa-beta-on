@@ -27,6 +27,7 @@ import { getStrengths, getWeaknesses } from '../elementTypes';
 import { getWeekNumber, maybeResetQuests } from '../quests';
 import { SFX } from '../sound';
 import { getActiveTournamentForToday } from '../coliseumLogic';
+import { openCard } from '../openCard';
 import { CHAPTERS, chapterGoal, openChapters } from '../runas/story';
 
 type MiniPanelType = 'feeding' | 'training' | null;
@@ -904,6 +905,9 @@ export default function RanchScreen({
                   </button>
                 </div>
                 <div className="rr-ranch-btns-grid rr-ranch-btns-quiet" role="group" aria-label="Criatura">
+                  <button id="btn-card" className="rr-btn rr-ranch-wide" style={{ gridColumn: '1 / -1' }} onClick={() => { SFX.click(); openCard(m, gs.day); }} title="Abrir a carta para girar. Quanto mais raro, mais ela brilha.">
+                    <i className="fas fa-clone mr-1"></i>Carta
+                  </button>
                   <button id="btn-gallery" className="rr-btn rr-btn-gallery rr-span3" onClick={() => setGalleryOpen(true)} title="Ver formas descobertas">
                     <i className="fas fa-book mr-1"></i>Galeria
                   </button>
