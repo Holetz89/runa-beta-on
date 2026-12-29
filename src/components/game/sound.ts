@@ -187,6 +187,37 @@ export const SFX = {
     // congelar — som cristalino descendente
     playTone({ freq: 1320, duration: 0.4, type: 'triangle', volume: 0.1, sweepTo: 440 });
   },
+  freeze() {
+    // gelo craquelando: estalos secos cada vez mais juntos, tinidos de vidro e um estalo final
+    if (!masterEnabled) return;
+    const ctx = getCtx();
+    if (!ctx || !masterGain) return;
+    const out = masterGain;
+    const noise = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.25), ctx.sampleRate);
+    const d = noise.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const crack = (at: number, dur: number, freq: number, vol: number) => {
+      const src = ctx.createBufferSource();
+      const band = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+      src.buffer = noise;
+      band.type = 'bandpass';
+      band.frequency.value = freq;
+      band.Q.value = 1.4;
+      const t = ctx.currentTime + at;
+      gain.gain.setValueAtTime(vol, t);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      src.connect(band); band.connect(gain); gain.connect(out);
+      src.start(t);
+      src.stop(t + dur);
+    };
+    for (let t = 0, step = 0.13; t < 1.2; t += step * (0.4 + Math.random()), step *= 0.9) {
+      crack(t, 0.012 + Math.random() * 0.03, 1800 + Math.random() * 5000, 0.25 + t * 0.3);
+      if (Math.random() < 0.25) playTone({ freq: 2200 + Math.random() * 2400, duration: 0.09, type: 'sine', volume: 0.03, delay: t });
+    }
+    crack(1.22, 0.22, 2600, 0.8);
+    crack(1.24, 0.12, 700, 0.6);
+  },
   thaw() {
     // descongelar — som crescente
     playTone({ freq: 220, duration: 0.4, type: 'sine', volume: 0.1, sweepTo: 660 });

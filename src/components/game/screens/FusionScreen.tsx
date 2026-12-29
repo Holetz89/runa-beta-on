@@ -3,6 +3,7 @@
    no parent (RunaRancher.tsx); leitura de refs durante o render é intencional
    (freezerCanvasRefs.current[i] = el para registrar/descongelar canvases dos slots CRYO). */
 
+import { SFX } from '../sound';
 import { useEffect, useRef, useState } from 'react';
 import { formatGold } from '../data';
 import { gE, gFN } from '../monsterDraw';
@@ -75,7 +76,7 @@ export default function FusionScreen({
               {gE(gs.monster).name} — {gFN(gs.monster)} Nv.{gs.monster.level}
             </p>
           </div>
-          <button className="rr-btn rr-btn-sm rr-btn-cryo" onClick={() => setFreezing(true)} disabled={freezing || gs.freezer.length >= 6}>
+          <button className="rr-btn rr-btn-sm rr-btn-cryo" onClick={() => { SFX.freeze(); setFreezing(true); }} disabled={freezing || gs.freezer.length >= 6}>
             <i className="fas fa-snowflake mr-1"></i>CRYO
           </button>
         </div>

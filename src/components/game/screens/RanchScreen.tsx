@@ -5,7 +5,6 @@
 
 import { maxEnergy } from '../loot';
 import { useState } from 'react';
-import { shareMonsterCard } from '../runas/monsterCard';
 import type { GS } from '../ui';
 import type { Monster, ToastType } from '../types';
 import { EL, FOODS, TRAINS, formatGold } from '../data';
@@ -38,25 +37,18 @@ interface MiniPanelPos {
   maxHeight: number;
 }
 
-/** Botão de câmera no canto do rancho: gera o card do monstro. */
-function PortraitButton({ monster, day, addToast }: { monster: Monster; day: number; addToast: (msg: string, type?: ToastType) => void }) {
-  const [busy, setBusy] = useState(false);
+/** Botão no canto do rancho: abre a carta do monstro. */
+function CardButton({ monster, day }: { monster: Monster; day: number }) {
   return (
     <button
+      id="btn-card"
       className="rr-btn rr-btn-sm"
       style={{ position: 'absolute', top: 8, left: 8, zIndex: 11, width: 38, height: 34, padding: 0, background: 'rgba(20,14,10,0.75)' }}
-      disabled={busy}
-      aria-label={`Retrato de ${monster.name}`}
-      title={`Retrato de ${monster.name}`}
-      onClick={() => {
-        SFX.click();
-        setBusy(true);
-        shareMonsterCard(monster, day)
-          .catch(() => addToast('Não deu para gerar o retrato.', 'danger'))
-          .finally(() => setBusy(false));
-      }}
+      aria-label={`Carta de ${monster.name}`}
+      title="Abrir a carta para girar. Quanto mais raro, mais ela brilha."
+      onClick={() => { SFX.click(); openCard(monster, day); }}
     >
-      <i className={`fas ${busy ? 'fa-spinner fa-spin' : 'fa-camera'}`}></i>
+      <i className="fas fa-clone"></i>
     </button>
   );
 }
@@ -502,7 +494,7 @@ export default function RanchScreen({
           }}
           style={{ cursor: m ? 'pointer' : 'default' }}
         ></canvas>
-        {m && <PortraitButton monster={m} day={gs.day} addToast={addToast} />}
+        {m && <CardButton monster={m} day={gs.day} />}
         {/* v0.39: Tag pulsante de torneio HOJE — centralizada no topo do canvas (acima do monstro) */}
         {(() => {
           const today = getActiveTournamentForToday(gs);
@@ -905,9 +897,6 @@ export default function RanchScreen({
                   </button>
                 </div>
                 <div className="rr-ranch-btns-grid rr-ranch-btns-quiet" role="group" aria-label="Criatura">
-                  <button id="btn-card" className="rr-btn rr-ranch-wide" style={{ gridColumn: '1 / -1' }} onClick={() => { SFX.click(); openCard(m, gs.day); }} title="Abrir a carta para girar. Quanto mais raro, mais ela brilha.">
-                    <i className="fas fa-clone mr-1"></i>Carta
-                  </button>
                   <button id="btn-gallery" className="rr-btn rr-btn-gallery rr-span3" onClick={() => setGalleryOpen(true)} title="Ver formas descobertas">
                     <i className="fas fa-book mr-1"></i>Galeria
                   </button>
