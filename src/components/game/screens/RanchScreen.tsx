@@ -48,7 +48,7 @@ function CardButton({ monster, day }: { monster: Monster; day: number }) {
       title="Abrir a carta para girar. Quanto mais raro, mais ela brilha."
       onClick={() => { SFX.click(); openCard(monster, day); }}
     >
-      <i className="fas fa-clone"></i>
+      <i className="fas fa-camera"></i>
     </button>
   );
 }
