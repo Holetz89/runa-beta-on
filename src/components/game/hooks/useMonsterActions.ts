@@ -13,6 +13,7 @@
 // indentação, mesmos comentários, mesmos quirks) para garantir que o
 // comportamento não mude. Os deps arrays de cada useCallback também são preservados.
 
+import { isGod } from '../god';
 import { canDropMonster } from '../summonLimit';
 import { maxEnergy } from '../loot';
 import { useCallback } from 'react';
@@ -177,7 +178,7 @@ export function useMonsterActions(params: UseMonsterActionsParams) {
     }
     // ===== Aposentadoria por idade máxima =====
     // Checada ANTES de incrementar o dia ativo — se aposentou, não credita o dia.
-    if (monsterAge(m, gs.day) >= monsterMaxAge(m.maxLevel)) {
+    if (!isGod() && monsterAge(m, gs.day) >= monsterMaxAge(m.maxLevel)) {
       const retiredName = m.name;
       const retiredLevel = m.level;
       const retiredAge = monsterAge(m, gs.day);

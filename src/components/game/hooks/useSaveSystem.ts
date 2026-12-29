@@ -12,6 +12,7 @@
 // indentation quirks dentro dos literais SaveSlotData) para garantir que o
 // comportamento não mude. Os deps arrays de cada useCallback também são preservados.
 
+import { isGod } from '../god';
 import { useCallback } from 'react';
 import type { SaveSlotData, ToastType } from '../types';
 import type { GS } from '../ui';
@@ -280,7 +281,7 @@ export function useSaveSystem(params: UseSaveSystemParams) {
         // Se o monstro já deveria ter morrido por velhice (age >= maxAge), abre modal de velhice.
         if (gs.monster) {
           clampHpToCurable(gs.monster, gs.day);
-          if (monsterAge(gs.monster, gs.day) >= monsterMaxAge(gs.monster.maxLevel)) {
+          if (!isGod() && monsterAge(gs.monster, gs.day) >= monsterMaxAge(gs.monster.maxLevel)) {
             // Monstro legado já passou da idade máxima — morrerá no próximo dia.
             // Modal de AVISO (não morte) — apenas botão "Voltar ao Rancho".
             const m = gs.monster;

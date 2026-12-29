@@ -4,6 +4,7 @@
 
 import { summonsLeft, canDropMonster } from './summonLimit';
 import { maxEnergy, applyOverload, expireOverload } from './loot';
+import { isGod, setGod, syncGod } from './god';
 import { useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import type { Monster, BattleState, SaveSlotData, ToastMsg, ToastType, Enemy, ElementKey } from './types';
 import { SAVE_VERSION, GAME_VERSION, STAT_LABELS, formatGold, FOODS, EL } from './data';
@@ -2243,6 +2244,7 @@ export default function RunaRancher() {
   useEffect(() => { Music.setMood(musicMood); }, [musicMood]);
   // Combate: vida, energia, sequência e elite (a faixa já distingue o chefe).
   const fight = gsRef.current.battle;
+  syncGod(gsRef.current.monster, fight);
   const fightHurt = !!fight && !fight.done && fight.player.hp < fight.player.maxHp * 0.3;
   const fightTired = !!fight && !fight.done && fight.player.energy < 25;
   const fightStreak = !fight ? 0 : fight.streak >= 5 ? 2 : fight.streak >= 3 ? 1 : 0;
@@ -2821,7 +2823,7 @@ export default function RunaRancher() {
   // Expõe funções no window.rr para testes via DevTools console.
   // Útil para QA, balanceamento, testes de fluxo.
   useEffect(() => {
-    (window as any).rr = {
+    (window as any).RR = (window as any).rr = {
       // ===== Estado (leitura) =====
       gs: gsRef,
       get gold() { return gsRef.current.gold; },
@@ -2980,18 +2982,16 @@ export default function RunaRancher() {
         rerender(); autoSave();
         return 'Monstro maximizado!';
       },
-      godMode() {
+      // rr.god() liga/desliga; rr.god(true/false) força. Não altera força nem pontuação.
+      god(value?: boolean) {
         if (!consoleUnlocked) return 'Console locked.';
-        const m = gsRef.current.monster;
-        if (!m) return 'No monster';
-        m.hp = 99999; m.maxHp = 99999;
-        m.attack = 999; m.defense = 999; m.speed = 999; m.magic = 999;
-        m.energy = 100; m.hunger = 100; m.happiness = 100;
-        m.maxLevel = 99; m.level = 99;
-        m.maxAttack = 999; m.maxDefense = 999; m.maxSpeed = 999; m.maxMagic = 999;
+        const next = value ?? !isGod();
+        setGod(next, gsRef.current.monster, gsRef.current.battle);
+        addToast(next ? '🛡️ God mode ligado' : 'God mode desligado', 'gold');
         rerender(); autoSave();
-        return 'GOD MODE!';
+        return next ? 'GOD MODE ligado: vida, energia, fome e felicidade cheias.' : 'God mode desligado.';
       },
+      godMode(value?: boolean) { return (this as any).god(value); },
       setAge(days: number) {
         if (!consoleUnlocked) return 'Console locked.';
         const m = gsRef.current.monster;
@@ -3246,7 +3246,8 @@ MODIFICACAO (requer desbloqueio via rr.pass primeiro):
 
 MONSTRO:
   rr.setStat('attack', 99), rr.setStat('hp', 999), rr.setStat('level', 30)
-  rr.maxStats(), rr.godMode(), rr.setAge(50)
+  rr.maxStats(), rr.setAge(50)
+  rr.god()           -> liga/desliga imortal (vida, energia, fome, felicidade cheias)
   rr.shiny()         -> ativa/desativa cromático no monstro ativo (toggle)
   rr.shiny(true)     -> força cromático ON
   rr.shiny(false)    -> força cromático OFF
