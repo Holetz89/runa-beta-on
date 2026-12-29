@@ -84,7 +84,7 @@ export const CHAPTERS: Chapter[] = [
   },
   {
     title: 'Os guardiões do Além',
-    goal: (gs) => `Descubra como invocar ${exclusiveForms(gs) > 0 ? 'criaturas de dois elementos' : '???'} (${Math.min(3, exclusiveForms(gs))}/3).`,
+    goal: (gs) => `Descubra como invocar ${exclusiveForms(gs) > 0 ? 'Híbridas' : '???'} (${Math.min(3, exclusiveForms(gs))}/3).`,
     hint: GUARDIANS,
     isOpen: (gs) => exclusiveForms(gs) >= 3,
     text: [GUARDIANS],
