@@ -1079,7 +1079,7 @@ export default function BattleScreen({
           mesmo quando autoPanelOpen=false. O conteúdo expandido (play/skip/A/D/M) só aparece
           quando autoPanelOpen=true E em batalha. */}
       {mounted && gs.tutorialStep <= 0 && screen === 'battle' && createPortal(
-        <div style={{
+        <div className="rr-auto-bar" style={{
           position: 'fixed', bottom: 8, left: 8, right: 8, margin: '0 auto', maxWidth: 540,
           zIndex: 300, display: 'flex', alignItems: 'stretch', gap: 6,
           background: 'rgba(15,11,7,0.92)', padding: 5, borderRadius: 10,
@@ -1090,7 +1090,7 @@ export default function BattleScreen({
           {/* v0.40: PvP não permite modo Auto — batalhas entre jogadores devem ser manuais */}
           {!b?.isPvP && (
           <button
-            className={`rr-btn rr-btn-sm ${autoPanelOpen ? 'rr-btn-active' : ''}`}
+            className={`rr-btn rr-btn-sm rr-auto-main ${autoPanelOpen ? 'rr-btn-active' : ''}`}
             style={{
               borderColor: autoPanelOpen ? '#2ecc71' : '#8a7a60',
               color: autoPanelOpen ? '#2ecc71' : '#c4b89a',
@@ -1113,7 +1113,7 @@ export default function BattleScreen({
             <>
               {/* > Start/Pause (status: play=rodando, pause=pausado) */}
               <button
-                className={`rr-btn rr-btn-sm ${autoRunning ? 'rr-btn-active' : ''}`}
+                className={`rr-btn rr-btn-sm rr-auto-sq ${autoRunning ? 'rr-btn-active' : ''}`}
                 style={{
                   borderColor: autoRunning ? '#2ecc71' : '#d4a017',
                   color: autoRunning ? '#2ecc71' : '#f0c040',
@@ -1128,7 +1128,7 @@ export default function BattleScreen({
 
               {/* >> Skip */}
               <button
-                className={`rr-btn rr-btn-sm ${autoSkip ? 'rr-btn-active' : ''}`}
+                className={`rr-btn rr-btn-sm rr-auto-sq ${autoSkip ? 'rr-btn-active' : ''}`}
                 style={{
                   borderColor: autoSkip ? '#5bc0de' : '#8a7a60',
                   color: autoSkip ? '#5bc0de' : '#c4b89a',
@@ -1142,13 +1142,13 @@ export default function BattleScreen({
               </button>
 
               {/* Flags A D M */}
-              <button className={`rr-btn rr-btn-sm ${autoFlagA ? 'rr-btn-active' : ''}`}
+              <button className={`rr-btn rr-btn-sm rr-auto-sq ${autoFlagA ? 'rr-btn-active' : ''}`}
                 style={{ borderColor: autoFlagA ? '#e74c3c' : '#8a7a60', color: autoFlagA ? '#e74c3c' : '#c4b89a', background: autoFlagA ? 'rgba(231,76,60,0.15)' : 'transparent', padding: 0, flex: 1, minHeight: 34, fontSize: 11, fontWeight: 700 }}
                 onClick={() => { setAutoFlagA((v) => !v); SFX.click(); }} title="Atacar">A</button>
-              <button className={`rr-btn rr-btn-sm ${autoFlagD ? 'rr-btn-active' : ''}`}
+              <button className={`rr-btn rr-btn-sm rr-auto-sq ${autoFlagD ? 'rr-btn-active' : ''}`}
                 style={{ borderColor: autoFlagD ? '#3498db' : '#8a7a60', color: autoFlagD ? '#3498db' : '#c4b89a', background: autoFlagD ? 'rgba(52,152,219,0.15)' : 'transparent', padding: 0, flex: 1, minHeight: 34, fontSize: 11, fontWeight: 700 }}
                 onClick={() => { setAutoFlagD((v) => !v); SFX.click(); }} title="Defender">D</button>
-              <button className={`rr-btn rr-btn-sm ${autoFlagM ? 'rr-btn-active' : ''}`}
+              <button className={`rr-btn rr-btn-sm rr-auto-sq ${autoFlagM ? 'rr-btn-active' : ''}`}
                 style={{ borderColor: autoFlagM ? '#9b59b6' : '#8a7a60', color: autoFlagM ? '#9b59b6' : '#c4b89a', background: autoFlagM ? 'rgba(155,89,182,0.15)' : 'transparent', padding: 0, flex: 1, minHeight: 34, fontSize: 11, fontWeight: 700 }}
                 onClick={() => { setAutoFlagM((v) => !v); SFX.click(); }} title="Magia">M</button>
             </>
