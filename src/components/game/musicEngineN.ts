@@ -8,12 +8,12 @@ import { REMASTER_TRACKS, type Note, type TrackName } from './musicData';
 import { BATTLE_THEME, BATTLE_CHORDS, BOSS_THEME, BOSS_CHORDS, ornament } from './battleTheme';
 
 export type MusicMood = 'normal' | 'hurt' | 'tired' | 'hungry';
-export interface CombatMusic { hurt: boolean; tired: boolean; streak: 0 | 1 | 2; elite: boolean }
+export interface CombatMusic { hurt: boolean; tired: boolean; streak: 0 | 1 | 2; elite: boolean; phase: 0 | 1 | 2 }
 export interface Arrangement extends CombatMusic { base: TrackName; night: boolean; rain: boolean; mood: MusicMood }
 type Instrument = 'flute' | 'strings' | 'organ' | 'brass' | 'harmonica' | 'pluck' | 'bass' | 'bell';
 type Season = 'summer' | 'autumn' | 'winter' | 'spring';
 
-const CALM: CombatMusic = { hurt: false, tired: false, streak: 0, elite: false };
+const CALM: CombatMusic = { hurt: false, tired: false, streak: 0, elite: false, phase: 0 };
 const COMBAT = new Set<TrackName>(['battle', 'tunnel', 'boss', 'elemental_boss']);
 // Quem conduz a melodia em cada estação.
 const SEASONS: Record<Season, { night: Instrument; hurt: Instrument; tired: Instrument }> = {
@@ -53,12 +53,12 @@ export function arrangementFor(track: TrackName, mood: MusicMood, combat: Combat
   if (m) return { ...calm, base: m[1] as TrackName, night: m[2] === '_night', rain: m[2] === '_rain', mood };
   if (COMBAT.has(track)) {
     const boss = track === 'boss' || track === 'elemental_boss';
-    return { ...calm, ...combat, elite: combat.elite && !boss, base: track };
+    return { ...calm, ...combat, elite: combat.elite && !boss, phase: boss ? combat.phase : 0, base: track };
   }
   return { ...calm, base: track };
 }
 const keyOf = (a: Arrangement) =>
-  `${a.base}|${a.night ? 'n' : ''}${a.rain ? 'r' : ''}|${a.mood}|${a.hurt ? 'h' : ''}${a.tired ? 't' : ''}${a.elite ? 'e' : ''}${a.streak}`;
+  `${a.base}|${a.night ? 'n' : ''}${a.rain ? 'r' : ''}|${a.mood}|${a.hurt ? 'h' : ''}${a.tired ? 't' : ''}${a.elite ? 'e' : ''}${a.streak}${a.phase ? `p${a.phase}` : ''}`;
 
 // ===== Instrumentos =====
 const waves = new WeakMap<BaseAudioContext, Record<string, PeriodicWave>>();
@@ -296,7 +296,8 @@ export async function renderArrangement(a: Arrangement, section = 0): Promise<{ 
   const mood = a.mood;
   let tempo = mood === 'tired' ? 0.72 : mood === 'hurt' ? 0.8 : mood === 'hungry' ? 0.92 : a.night ? 0.84 : 1;
   // Chefe corre mais que a sequência e desacelera menos.
-  if (combat) tempo = (boss ? 1.18 : [1, 1.06, 1.12][a.streak]) * (a.hurt ? (boss ? 0.94 : 0.88) : a.tired ? 0.86 : 1);
+  if (combat) tempo = (boss ? 1.18 : [1, 1.06, 1.12][a.streak]) * (a.hurt ? (boss ? 0.94 : 0.88) : a.tired ? 0.86 : 1)
+    * [1, 1.08, 1.16][a.phase]; // chefe ferido (66% e 33% de vida): acelera
   const melody = buildLane(track.melody);
   const harmony = theme ? { length: 32, chords: battleTheme ? BATTLE_CHORDS : BOSS_CHORDS } : combat ? harmonize(track) : null;
   const span = harmony ? harmony.length : melody.duration; // duração em tempo musical
@@ -397,6 +398,13 @@ export async function renderArrangement(a: Arrangement, section = 0): Promise<{ 
       if (a.streak > 0 && !a.tired) { // metais no contratempo
         for (let t = c.at + 0.25; t < end; t += a.streak === 2 ? 0.5 : 1) for (const f of triad) note('brass', f, t, 0.12, 0.075);
       }
+      if (a.phase >= 1) { // chefe a 66%: acorde agudo pulsando em colcheias
+        for (let t = c.at; t < end; t += 0.25) note('strings', triad[2] * 2, t, 0.14, 0.05);
+      }
+      if (a.phase === 2) { // chefe a 33%: sino de alarme e metais antecipando o próximo acorde
+        note('bell', triad[0] * 4, c.at, 0.5, 0.08);
+        for (const t of [end - 0.5, end - 0.25]) if (t >= c.at) for (const f of triad) note('brass', f, t, 0.14, 0.1);
+      }
       if (a.elite) { // metais marcando cada troca de acorde
         for (const t of [c.at, c.at + 0.75]) if (t < end) for (const f of triad) note('brass', f / 2, t, 0.3, 0.12);
       }
@@ -409,7 +417,10 @@ export async function renderArrangement(a: Arrangement, section = 0): Promise<{ 
       if (!a.tired) beat(bus, t, 800, pos % 2 ? 0.07 : 0.11);
       if (a.streak > 0 && !a.tired) beat(bus, t + 0.125, 800, a.streak === 2 ? 0.1 : 0.05);
       if (a.elite && (pos === 3 || pos === 7)) beat(tone, t, 60, 0.35);
-      if (boss && i % 16 >= 14) beat(tone, t, 60, 0.45); // virada de tímpano
+      if (boss && i % (a.phase === 2 ? 8 : 16) >= (a.phase === 2 ? 6 : 14)) beat(tone, t, 60, 0.45); // virada de tímpano
+      if (a.phase >= 1 && !a.tired) beat(bus, t + 0.125, 800, 0.08); // prato em dobro
+      if (a.phase >= 1 && (pos === 3 || pos === 7)) beat(bus, t, 60, 0.3); // bumbo sincopado
+      if (a.phase === 2 && (pos === 2 || pos === 6)) beat(bus, t, 60, 0.36); // bumbo em todo tempo
     }
   } else {
     const sig = season ? SEASONS[season] : null;
@@ -641,7 +652,7 @@ export const MusicEngineN = {
     if (current?.startsWith('ranch_')) apply();
   },
   setCombat(next: CombatMusic) {
-    if (next.hurt === combat.hurt && next.tired === combat.tired && next.streak === combat.streak && next.elite === combat.elite) return;
+    if (next.hurt === combat.hurt && next.tired === combat.tired && next.streak === combat.streak && next.elite === combat.elite && next.phase === combat.phase) return;
     combat = next;
     if (current && COMBAT.has(current)) apply();
   },
