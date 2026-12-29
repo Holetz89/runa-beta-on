@@ -27,7 +27,7 @@ import { getStrengths, getWeaknesses } from '../elementTypes';
 import { getWeekNumber, maybeResetQuests } from '../quests';
 import { SFX } from '../sound';
 import { getActiveTournamentForToday } from '../coliseumLogic';
-import { CHAPTERS, openChapters } from '../runas/story';
+import { CHAPTERS, chapterGoal, openChapters } from '../runas/story';
 
 type MiniPanelType = 'feeding' | 'training' | null;
 interface MiniPanelPos {
@@ -851,7 +851,7 @@ export default function RanchScreen({
                   <span className="rr-diary-text">
                     {openChapters(gs) > (gs.chaptersRead ?? 0)
                       ? `Página nova no diário: ${CHAPTERS[gs.chaptersRead ?? 0].title}.`
-                      : openChapters(gs) < CHAPTERS.length ? CHAPTERS[openChapters(gs)].goal : 'Todas as páginas foram abertas.'}
+                      : openChapters(gs) < CHAPTERS.length ? chapterGoal(CHAPTERS[openChapters(gs)], gs) : CHAPTERS[CHAPTERS.length - 1].ongoing}
                   </span>
                   <span className="rr-diary-quill" aria-hidden="true"><i className="fas fa-feather"></i></span>
                 </button>

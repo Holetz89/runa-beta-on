@@ -1549,12 +1549,8 @@ export function useBattle(params: UseBattleParams) {
         addToast(`Reino Esquecido desbloqueado! ${gs.alphaKills} alfas derrotados.`, 'gold');
         SFX.achievement();
       }
-      // ===== Task 1A: tracking do desafio mensal 'alpha_kills' =====
-      // alphaKills é uma contagem absoluta (não cumulativa via trackQuest),
-      // então usamos setMonthlyQuestProgress para sincronizar o valor total.
-      if (gs.monthlyQuests) {
-        setMonthlyQuestProgress(gs.monthlyQuests, 'alpha_kills', gs.alphaKills);
-      }
+      // Desafios contam só os Alfas do período (não o total acumulado).
+      trackQuest('alpha_kills', 1);
     }
     // ===== Task 1A: tracking do desafio mensal 'streak_max' =====
     // maxBattleStreak nunca era atualizado — agora é incrementado a cada vitória
@@ -1587,6 +1583,7 @@ export function useBattle(params: UseBattleParams) {
         // Se chegou a 10, o boss foi derrotado → RAID completa
         if (progress.defeatedEnemies >= 10) {
           const routeReward = 300;
+          trackQuest('boss_kills', 1);
           gs.gold += routeReward;
           const routeInfo = getRoute(raidRouteId);
           const routeName = routeInfo?.name ?? 'RAID';

@@ -22,6 +22,7 @@ export type QuestType =
   | 'cryo'
   | 'streak_max'
   | 'alpha_kills'
+  | 'boss_kills'
   | 'happiness_days'
   | 'hunger_days'
   | 'battle_events'
@@ -152,18 +153,18 @@ const WEEKLY_QUEST_POOL: Omit<Quest, 'id' | 'progress' | 'claimed'>[] = [
   { type: 'battle_wins', target: 15, rewardGold: 150, rewardExp: 100, name: 'Veterano de Guerra', description: 'Vença 15 batalhas na semana.', label: 'Vença 15 batalhas', icon: 'fa-shield' },
   { type: 'train', target: 3, rewardGold: 100, rewardExp: 80, name: 'Disciplina', description: 'Treine 3 vezes.', label: 'Treine 3 vezes', icon: 'fa-dumbbell' },
   { type: 'pet', target: 5, rewardGold: 60, rewardExp: 30, name: 'Bem-Estar', description: 'Dê carinho 5 vezes.', label: 'Dê carinho 5 vezes', icon: 'fa-heart' },
-  { type: 'shop_buys', target: 3, rewardGold: 80, rewardExp: 50, name: 'Farmacêutico', description: 'Compre 3 itens da loja.', label: 'Compre 3 itens', icon: 'fa-sack-dollar' },
+  { type: 'shop_buys', target: 4, rewardGold: 80, rewardExp: 50, name: 'Farmacêutico', description: 'Compre 4 itens da loja.', label: 'Compre 4 itens', icon: 'fa-sack-dollar' },
   { type: 'streak_max', target: 4, rewardGold: 120, rewardExp: 80, name: 'Investida', description: 'Alcance sequência de 4 vitórias.', label: 'Sequência de 4', icon: 'fa-fire' },
   // ===== Task 15: Semeador agora usa o tipo 'plant_gold_seed' (era 'spend_gold' 100) =====
   // Antes: contava 100 ouro gasto (qualquer gasto valia). Agora: conta o evento de
   // plantio da Semente de Ouro (1 vez por plantio) — reflita a ação específica.
   // Recompensa ajustada para refletir o esforço (1 plantio vs 100 ouro genérico).
-  { type: 'plant_gold_seed', target: 1, rewardGold: 70, rewardExp: 40, name: 'Semeador', description: 'Plante Semente de Ouro (custa 100g).', label: 'Plante Semente de Ouro', icon: 'fa-seedling' },
+  { type: 'plant_gold_seed', target: 1, rewardGold: 70, rewardExp: 40, name: 'Semeador', description: 'Plante uma Semente de Ouro.', label: 'Plante Semente de Ouro', icon: 'fa-seedling' },
   // ===== Tier 3 — Dedicado (recompensa alta) =====
   { type: 'battle_wins', target: 30, rewardGold: 300, rewardExp: 200, name: 'Gladiador', description: 'Vença 30 batalhas na semana.', label: 'Vença 30 batalhas', icon: 'fa-fire-flame-curved' },
   { type: 'fuse', target: 2, rewardGold: 250, rewardExp: 200, name: 'Alquimista', description: 'Fundir 2 monstros.', label: 'Funda 2 monstros', icon: 'fa-atom' },
-  { type: 'alpha_kills', target: 1, rewardGold: 400, rewardExp: 300, name: 'Caçador de Alfas', description: 'Derrote 1 Alfa (chefe).', label: 'Derrote 1 Alfa', icon: 'fa-crown' },
-  { type: 'gold_seed_max', target: 1, rewardGold: 200, rewardExp: 150, name: 'Colheita Dourada', description: 'Colha Semente de Ouro com recompensa máxima (20 kills).', label: 'Colheita máxima (20 kills)', icon: 'fa-coins' },
+  { type: 'alpha_kills', target: 1, rewardGold: 400, rewardExp: 300, name: 'Caçador de Alfas', description: 'Derrote 1 Alfa.', label: 'Derrote 1 Alfa', icon: 'fa-crown' },
+  { type: 'gold_seed_max', target: 1, rewardGold: 200, rewardExp: 150, name: 'Colheita Dourada', description: 'Colha Semente de Ouro com recompensa máxima.', label: 'Colheita máxima', icon: 'fa-coins' },
   { type: 'level_up', target: 3, rewardGold: 150, rewardExp: 120, name: 'Evolução', description: 'Suba 3 níveis com seu monstro.', label: 'Suba 3 níveis', icon: 'fa-arrow-up' },
 ];
 
@@ -231,10 +232,11 @@ const MONTHLY_QUEST_POOL: Omit<Quest, 'id' | 'progress' | 'claimed'>[] = [
   { type: 'battle_wins', target: 50, rewardGold: 500, rewardExp: 400, name: 'Lenda Viva', description: 'Vença 50 batalhas no mês.', label: 'Vença 50 batalhas', icon: 'fa-shield' },
   { type: 'train', target: 15, rewardGold: 600, rewardExp: 500, name: 'Forjador de Campeões', description: 'Treine 15 vezes no mês.', label: 'Treine 15 vezes', icon: 'fa-dumbbell' },
   { type: 'fuse', target: 5, rewardGold: 800, rewardExp: 600, name: 'Laboratório Arcano', description: 'Fundir 5 monstros no mês.', label: 'Funda 5 monstros', icon: 'fa-atom' },
-  { type: 'alpha_kills', target: 3, rewardGold: 1000, rewardExp: 800, name: 'Exterminador', description: 'Derrote 3 Alfas no mês.', label: 'Derrote 3 Alfas', icon: 'fa-crown' },
-  { type: 'streak_max', target: 8, rewardGold: 600, rewardExp: 500, name: 'Imparável', description: 'Alcance sequência de 8 vitórias.', label: 'Sequência de 8', icon: 'fa-fire-flame-curved' },
-  { type: 'happiness_days', target: 15, rewardGold: 500, rewardExp: 400, name: 'Feliz Sempre', description: 'Felicidade acima de 90 por 15 dias.', label: 'Felicidade >= 90 por 15 dias', icon: 'fa-face-smile-beam' },
-  { type: 'hunger_days', target: 15, rewardGold: 500, rewardExp: 400, name: 'Fartura', description: 'Fome acima de 90 por 15 dias.', label: 'Fome >= 90 por 15 dias', icon: 'fa-drumstick-bite' },
+  { type: 'alpha_kills', target: 4, rewardGold: 1000, rewardExp: 800, name: 'Exterminador', description: 'Derrote 4 Alfas no mês.', label: 'Derrote 4 Alfas', icon: 'fa-crown' },
+  { type: 'boss_kills', target: 2, rewardGold: 1000, rewardExp: 800, name: 'Exterminador de Monstros', description: 'Derrote 2 chefes de RAID no mês.', label: 'Derrote 2 chefes de RAID', icon: 'fa-skull' },
+  { type: 'streak_max', target: 8, rewardGold: 600, rewardExp: 500, name: 'Imparável', description: 'Alcance uma sequência de 8 vitórias.', label: 'Sequência de 8', icon: 'fa-fire-flame-curved' },
+  { type: 'happiness_days', target: 15, rewardGold: 500, rewardExp: 400, name: 'Feliz Sempre', description: 'Mantenha a Felicidade acima de 90 por 15 dias.', label: 'Felicidade >= 90 por 15 dias', icon: 'fa-face-smile-beam' },
+  { type: 'hunger_days', target: 15, rewardGold: 500, rewardExp: 400, name: 'Fartura', description: 'Mantenha a Fome acima de 90 por 15 dias.', label: 'Fome >= 90 por 15 dias', icon: 'fa-drumstick-bite' },
   { type: 'spend_gold', target: 2000, rewardGold: 400, rewardExp: 300, name: 'Empresário', description: 'Gaste 2000 ouros no mês.', label: 'Gaste 2000 ouros', icon: 'fa-sack-dollar' },
   { type: 'gold_seed_max', target: 3, rewardGold: 700, rewardExp: 500, name: 'Agricultor de Elite', description: 'Colha 3 Sementes de Ouro com recompensa máxima.', label: 'Colha 3 Sementes máximas', icon: 'fa-seedling' },
   { type: 'level_up', target: 10, rewardGold: 600, rewardExp: 500, name: 'Ascensão', description: 'Suba 10 níveis no mês.', label: 'Suba 10 níveis', icon: 'fa-arrow-up' },

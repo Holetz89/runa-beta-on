@@ -289,11 +289,11 @@ interface TutorialStep {
 }
 
 const TUTORIAL_STEPS: TutorialStep[] = [
-  { npc: 'Ei, novato. Bem-vindo ao Runa Rancher, eu sou o seu Veterano. Eu sinto muito pelo que aconteceu... Sua família guardava um monstro ancestral no CRYO. Vamos desperta-lo do congelamento.', advanceButton: 'Vamos lá!' },
+  { npc: 'Ei, novato. Bem-vindo ao Runa Rancher, eu sou o seu Veterano. Eu sinto muito pelo que aconteceu... Vamos ao Laboratório da sua família, lá tem um monstro ancestral no CRYO. Vamos despertá-lo do congelamento.', advanceButton: 'Vamos lá!' },
   { spotlightSelectors: (gs) => { if (gs.screen === 'fusion') { if (gs.freezerSel && gs.freezerSel.length === 1) return ['[data-tutorial="thaw"]']; return ['[data-tutorial="freezer-monster"]']; } return ['[data-tutorial="cryo"]']; },
     instruction: (gs) => { if (gs.screen === 'fusion') { if (gs.freezerSel && gs.freezerSel.length === 1) return 'Clique em "Descongelar"'; return 'Clique no monstro "Ancião"'; } return 'Clique em "Laboratório"'; },
     check: (gs) => !!gs.monster },
-  { npc: 'Ele está com fome. A inanição causa dano e pode matar! Então vamos cuidar dele!',
+  { npc: 'Ele está com fome. A inanição causa dano e pode matá-lo! Então vamos cuidar dele!',
     spotlightSelectors: (gs, ctx) => ctx?.miniPanel === 'feeding' ? ['[data-tutorial="food-fav"]'] : ['[data-tutorial="hunger-bar"]', '[data-tutorial="feed"]'],
     instruction: (gs, ctx) => ctx?.miniPanel === 'feeding' ? `Clique em "${FOODS[gs.monster?.favoriteFoodIdx ?? 0]?.name || 'comida favorita'}" (favorito) — alimente 2x` : 'Clique em "Alimentar"',
     check: (gs) => { const m = gs.monster; if (!m) return false; const f = (m.statFeedDay === gs.day ? (m.statFeedsToday ?? 0) : 0); return f >= 2; } },
@@ -301,16 +301,16 @@ const TUTORIAL_STEPS: TutorialStep[] = [
     spotlightSelectors: () => ['[data-tutorial="hp-bar"]', '[data-tutorial="treat"]'],
     instruction: 'Clique em "Tratar" para curar',
     check: (gs) => !!gs.monster && gs.monster.hp >= gs.monster.maxHp * 0.8 },
-  { npc: 'Agora vamos treiná-lo. Ele irá treinar o dia inteiro e isso vai gastar a energia dele.',
+  { npc: 'Agora vamos treiná-lo. O treinamento irá durar o dia inteiro e isso vai gastar a energia dele.',
     spotlightSelectors: (gs, ctx) => ctx?.miniPanel === 'training' ? ['.rr-train-item', '.rr-train-item', '.rr-train-item', '.rr-train-item'] : ['[data-tutorial="energy-bar"]', '[data-tutorial="train"]'],
     instruction: (gs, ctx) => ctx?.miniPanel === 'training' ? 'Clique em qualquer treino' : 'Clique em "Treinar"',
     groupAll: (gs, ctx) => ctx?.miniPanel === 'training',
     check: (gs) => !!gs.monster && (gs.monster.attack > 45 || gs.monster.defense > 35 || gs.monster.speed > 28 || gs.monster.magic > 40) },
-  { npc: 'Hora de testar sua capacidade em batalha. Uma criatura selvagem foi avistada no rancho!', advanceButton: 'Continuar',
+  { npc: 'Hora de testar sua capacidade em batalha. Uma criatura selvagem foi avistada roubando alimentos do rancho!', advanceButton: 'Continuar',
     check: (gs) => !gs.battle && gs.wins > 0 },
   // Step 6.5 (não existe como step separado, mas a intro da batalha usa NPC text hardcoded no battleTutorialPhase effect)
-  { npc: 'Infelizmente ele já estava muito fraco do congelamento e acabou nao resistindo o stress. Mas você aprendeu o basico. Agora vou te ensinar a invocar seu próprio monstro.', advanceButton: 'Sim!' },
-  { npc: 'Desenhe uma runa no mandala. Experimente como cada forma atraí um elemento e cuide bem do seu novo monstro, novato.', advanceButton: 'Entendi!',
+  { npc: 'Infelizmente ele já estava muito fraco do congelamento e acabou não resistindo ao estresse. Mas você aprendeu o básico. Vem, vou te ensinar a invocar seu próprio monstro.', advanceButton: 'Sim!' },
+  { npc: 'Desenhe uma runa na mandala. Experimente como cada forma atrai um elemento e cuide bem do seu novo monstro, novato.', advanceButton: 'Entendi!',
     check: (gs) => !!gs.monster && (gs.monster.activeDays ?? 0) === 0 && gs.tutorialStep === 8 },
 ];
 
@@ -1734,7 +1734,7 @@ export default function RunaRancher() {
     // Phase 0: intro NPC + enemy status (antes do primeiro turno do player)
     if (!battleIntroShown && gs.battle.turn === 'player' && (gs.battle.turnNumber || 0) === 0) {
       setBattleTutorialPhase(0);
-      setTutorialNPC('Veja só, que sorte, nosso monstro é FORTE contra o inimigo. Mais detalhes sobre os elementos consulte a Tabela de Elementos depois. Agora vamos lutar!');
+      setTutorialNPC('Veja só, que sorte, nosso monstro é FORTE contra o inimigo. Estude mais detalhes sobre os elementos na “Tabela de Elementos” depois. Agora vamos lutar!');
       setBattleIntroShown(true);
       return;
     }

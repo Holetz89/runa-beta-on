@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import type { GS } from '../ui';
-import { CHAPTERS, openChapters } from './story';
+import { CHAPTERS, PROLOGUE, chapterGoal, openChapters } from './story';
 
 export default function StoryJournal({ gs, onClose }: { gs: GS; onClose: () => void }) {
   const open = openChapters(gs);
@@ -30,12 +30,14 @@ export default function StoryJournal({ gs, onClose }: { gs: GS; onClose: () => v
             {chapter ? (
               <>
                 <h4 className="rr-font-cinzel">{chapter.title}</h4>
+                {page === 0 && PROLOGUE.map((p) => <p key={p}><em>{p}</em></p>)}
                 {chapter.text.map((p) => <p key={p}>{p}</p>)}
               </>
             ) : (
               <p>As páginas ainda estão em branco.</p>
             )}
-            {open < CHAPTERS.length && <p className="rr-journal-goal">Próxima página: {CHAPTERS[open].goal}</p>}
+            {open < CHAPTERS.length && <p className="rr-journal-goal">Próxima página: {chapterGoal(CHAPTERS[open], gs)}</p>}
+            {chapter?.ongoing && <p className="rr-journal-goal">Objetivo: {chapter.ongoing}</p>}
             {CHAPTERS[open]?.hint && <p className="rr-journal-goal">{CHAPTERS[open].hint}</p>}
           </article>
         </div>
