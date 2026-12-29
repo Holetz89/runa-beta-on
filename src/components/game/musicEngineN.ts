@@ -370,9 +370,9 @@ export async function renderArrangement(a: Arrangement, section = 0): Promise<{ 
   if (harmony) {
     // Perigo: vida baixa, e sempre contra elite (mini-boss) e chefe.
     const danger = a.hurt || a.elite || boss;
-    const lead = boss ? force('brass') : a.tired ? force('organ') : danger ? force('strings') : own('brass');
+    // Elite ("Alfa" no meio da sequência) usa o mesmo solo da luta comum: cordas abafavam a melodia.
+    const lead = boss ? force('brass') : a.tired ? force('organ') : a.hurt ? force('strings') : own('brass');
     const solo = battleTheme && level > 0 && !a.tired ? ornament(level as 1 | 2) : track.melody;
-    if (danger && !boss && !a.hurt && !a.tired) lane(solo, force('brass'), 0.35); // mantém o solo presente
     lane(solo, lead, boss ? 1.1 : a.tired ? 0.65 : theme ? 0.85 : 0.72); // no chefe a melodia vai à frente
     if (boss) lane(solo, force('pluck'), 0.45, { octave: 1, staccato: true }); // contorno agudo da melodia
     if (battleTheme && !a.tired) {
@@ -395,7 +395,7 @@ export async function renderArrangement(a: Arrangement, section = 0): Promise<{ 
       const step = a.tired ? 0.5 : 0.25;
       for (let t = c.at, i = 0; t < end; t += step, i++) note('bass', i % 4 === 2 ? low * 1.4983 : low, t, step * 0.8, 0.2);
       if (danger) { // arpejo nervoso dentro do acorde
-        for (let t = c.at, i = 0; t < end; t += 0.125, i++) note('pluck', triad[[0, 1, 2, 1][i % 4]] * 2, t, 0.08, boss ? 0.04 : 0.06);
+        for (let t = c.at, i = 0; t < end; t += 0.125, i++) note('pluck', triad[[0, 1, 2, 1][i % 4]] * 2, t, 0.08, boss || (a.elite && !a.hurt) ? 0.03 : 0.06);
       }
       if (a.streak > 0 && !a.tired) { // metais no contratempo
         for (let t = c.at + 0.25; t < end; t += a.streak === 2 ? 0.5 : 1) for (const f of triad) note('brass', f, t, 0.12, 0.075);
@@ -408,7 +408,7 @@ export async function renderArrangement(a: Arrangement, section = 0): Promise<{ 
         for (const t of [end - 0.5, end - 0.25]) if (t >= c.at) for (const f of triad) note('brass', f, t, 0.14, 0.1);
       }
       if (a.elite) { // metais marcando cada troca de acorde
-        for (const t of [c.at, c.at + 0.75]) if (t < end) for (const f of triad) note('brass', f / 2, t, 0.3, 0.12);
+        for (const f of triad) note('brass', f, c.at, 0.12, 0.06); // toque curto, sem cobrir o solo
       }
     }
     if (boss && a.hurt) { // vida baixa contra o chefe: guitarra abafada em colcheias
