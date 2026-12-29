@@ -211,7 +211,7 @@ export const SFX = {
       src.start(t);
       src.stop(t + dur);
     };
-    for (let t = 0, step = 0.13; t < 1.2; t += step * (0.4 + Math.random()), step *= 0.9) {
+    for (let t = 0, step = 0.13; t < 1.2; t += step * (0.4 + Math.random()), step = Math.max(0.035, step * 0.9)) {
       crack(t, 0.012 + Math.random() * 0.03, 1800 + Math.random() * 5000, 0.25 + t * 0.3);
       if (Math.random() < 0.25) playTone({ freq: 2200 + Math.random() * 2400, duration: 0.09, type: 'sine', volume: 0.03, delay: t });
     }
