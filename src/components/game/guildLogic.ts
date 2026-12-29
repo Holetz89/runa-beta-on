@@ -590,3 +590,24 @@ export function getRankProgress(gs: any): {
     pct: Math.min(1, prIntoCurrent / prNeededForNext),
   };
 }
+
+// ===== Pistas da Presa =====
+// A caçada só libera depois de achar PREY_CLUES pistas, em qualquer luta vencida com a missão ativa.
+export const PREY_CLUES = 3;
+export const PREY_CLUE_CHANCE = 0.5;
+const CLUE_TEXTS = ['pegadas frescas', 'marcas de garras num tronco', 'o rastro que leva à toca'];
+
+export function preyClues(mission: { clues?: number } | null | undefined): number {
+  return Math.min(PREY_CLUES, mission?.clues || 0);
+}
+
+/** Sorteia uma pista depois de uma vitória. Devolve a mensagem, ou null se nada foi achado. */
+export function findPreyClue(gs: any, day: number): string | null {
+  const m = gs.guild?.activeMission;
+  if (!m || m.type !== 'prey' || m.completed || day > m.expiresDay) return null;
+  const found = preyClues(m);
+  if (found >= PREY_CLUES || Math.random() >= PREY_CLUE_CHANCE) return null;
+  m.clues = found + 1;
+  const tail = m.clues >= PREY_CLUES ? ' A Presa já pode ser caçada na guilda!' : '';
+  return `Pista ${m.clues}/${PREY_CLUES} da Presa: ${CLUE_TEXTS[found]}.${tail}`;
+}

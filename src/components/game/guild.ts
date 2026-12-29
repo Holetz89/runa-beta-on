@@ -334,6 +334,7 @@ export interface GuildMission {
   target: number;
   progress: number;
   rewards: GuildMissionRewards;
+  clues?: number; // pistas da Presa já encontradas
   completed: boolean;  // true quando cumpriu o alvo (mas ainda não resgatou)
   claimed: boolean;    // true quando resgatou recompensas
   // v0.34.1: Elemental — qual elemento deve ser caçado nesta semana.

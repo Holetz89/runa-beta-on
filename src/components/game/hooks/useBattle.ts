@@ -52,7 +52,7 @@ import { Music } from '../music';
 import { getWeekNumber, setMonthlyQuestProgress } from '../quests';
 import { SKILLS, getSkillCooldown, getUnstableSkill, type Skill } from '../skills';
 import * as PlaytestLog from '../playtestLog';
-import { getGuild, trackGuildKill, applyRankBonus, buildPreyEnemy } from '../guildLogic';
+import { getGuild, trackGuildKill, applyRankBonus, buildPreyEnemy, findPreyClue, preyClues, PREY_CLUES } from '../guildLogic';
 import { getColiseum, startTournament, getPlayerNextMatch, resolvePlayerMatch, getActiveTournamentForToday } from '../coliseumLogic';
 import { buildColiseumEnemy, getTitleRoundCount } from '../coliseum';
 import { pixelEffects } from '../pixelEffects';
@@ -655,6 +655,11 @@ export function useBattle(params: UseBattleParams) {
       const mission = guild.activeMission;
       if (!mission || mission.type !== 'prey' || mission.completed) {
         addToast('Nenhuma missão de PREY ativa.', 'danger');
+        SFX.error();
+        return;
+      }
+      if (preyClues(mission) < PREY_CLUES) {
+        addToast(`Ainda faltam pistas da Presa (${preyClues(mission)}/${PREY_CLUES}). Vença lutas para encontrá-las.`, 'info');
         SFX.error();
         return;
       }
@@ -1442,6 +1447,11 @@ export function useBattle(params: UseBattleParams) {
     // - ALFA/boss (b.isBoss) → categoria 'alpha' (target = 5)
     // - Qualquer outra vitória → categoria 'elemental' (target varia por rank)
     // IMPORTANTE: b.isPrey tem precedência sobre b.isBoss (PREY também é marcada como boss).
+    const clue = !b.isPrey && !b.isPvP ? findPreyClue(gs, gs.day) : null;
+    if (clue) {
+      addBattleLog(`🔎 ${clue}`, '#8e44ad');
+      addToast(clue, 'gold');
+    }
     if (b.isPrey) {
       const completed = trackGuildKill(gs, 'prey', 1, gs.day, e.element);
       if (completed) {

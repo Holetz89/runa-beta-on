@@ -35,8 +35,7 @@ import {
   buyElementalFragment,
   previewMission,
   getCounterRefreshInfo,
-  type MissionClaimResult,
-} from './guildLogic';
+  type MissionClaimResult, preyClues, PREY_CLUES } from './guildLogic';
 import { getItemDef } from './itemsData';
 import { RELIC_DEFS } from './dungeonLogic';
 import { formatGold, EL } from './data';
@@ -264,6 +263,12 @@ export function GuildModal(props: GuildModalProps) {
     }
     if (!monster || monster.hp <= 0) {
       addToast('Você precisa de um monstro vivo para caçar a PREY.', 'danger');
+      SFX.error();
+      return;
+    }
+    const clues = preyClues(guild.activeMission);
+    if (clues < PREY_CLUES) {
+      addToast(`Ainda faltam pistas da Presa (${clues}/${PREY_CLUES}). Vença lutas para encontrá-las.`, 'info');
       SFX.error();
       return;
     }
@@ -718,6 +723,17 @@ function MissionsPanel({ guild, currentDay, monster, onAccept, onAbandon, onClai
             />
           </div>
 
+          {active.type === 'prey' && !active.completed && (
+            <div className="text-xs mt-2" style={{ color: preyClues(active) >= PREY_CLUES ? '#2ecc71' : 'var(--rr-al)' }}>
+              <i className="fas fa-magnifying-glass mr-1"></i>
+              Pistas {preyClues(active)}/{PREY_CLUES}{' '}
+              {Array.from({ length: PREY_CLUES }, (_, i) => (
+                <i key={i} className="fas fa-paw mr-1" style={{ opacity: i < preyClues(active) ? 1 : 0.25 }}></i>
+              ))}
+              {preyClues(active) < PREY_CLUES ? '· vença qualquer luta para achá-las' : '· a Presa foi localizada!'}
+            </div>
+          )}
+
           {/* Recompensas previstas */}
           <div className="flex flex-wrap gap-3 mt-3 text-xs">
             {/* v0.44.8: ícones padronizados — EXP = fa-bolt azul (antes fa-star azul),
@@ -740,7 +756,7 @@ function MissionsPanel({ guild, currentDay, monster, onAccept, onAbandon, onClai
               </button>
             ) : active.type === 'prey' ? (
               <button className="rr-btn rr-btn-sm" onClick={onStartPrey} style={{ background: 'linear-gradient(135deg, #8e44ad, #9b59b6)', borderColor: '#8e44ad' }}>
-                <i className="fas fa-crosshairs mr-1"></i>Caçar PREY
+                <i className="fas fa-crosshairs mr-1"></i>{preyClues(active) < PREY_CLUES ? `Pistas ${preyClues(active)}/${PREY_CLUES}` : 'Caçar PREY'}
               </button>
             ) : (
               <div className="text-xs" style={{ color: 'var(--rr-m)' }}>
@@ -1287,7 +1303,7 @@ function ActiveMissionBar({ mission, currentDay, onClaim, onStartPrey }: {
           </button>
         ) : mission.type === 'prey' && !expired ? (
           <button className="rr-btn rr-btn-sm" onClick={onStartPrey} style={{ background: 'linear-gradient(135deg, #8e44ad, #9b59b6)', borderColor: '#8e44ad' }}>
-            <i className="fas fa-crosshairs mr-1"></i>Caçar
+            <i className="fas fa-crosshairs mr-1"></i>{preyClues(mission) < PREY_CLUES ? `Pistas ${preyClues(mission)}/${PREY_CLUES}` : 'Caçar'}
           </button>
         ) : null}
       </div>
