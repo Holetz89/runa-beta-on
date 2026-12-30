@@ -10,7 +10,7 @@ import { BATTLE_THEME, BATTLE_CHORDS, BOSS_THEME, BOSS_CHORDS, ornament } from '
 export type MusicMood = 'normal' | 'hurt' | 'tired' | 'hungry';
 export interface CombatMusic { hurt: boolean; tired: boolean; streak: 0 | 1 | 2; elite: boolean; phase: 0 | 1 | 2 }
 export interface Arrangement extends CombatMusic { base: TrackName; night: boolean; rain: boolean; mood: MusicMood }
-type Instrument = 'flute' | 'strings' | 'organ' | 'brass' | 'harmonica' | 'pluck' | 'bass' | 'bell';
+type Instrument = 'flute' | 'strings' | 'organ' | 'brass' | 'harmonica' | 'pluck' | 'bass' | 'bell' | 'chip' | 'lead';
 type Season = 'summer' | 'autumn' | 'winter' | 'spring';
 
 const CALM: CombatMusic = { hurt: false, tired: false, streak: 0, elite: false, phase: 0 };
@@ -146,6 +146,8 @@ function playNote(ctx: BaseAudioContext, out: AudioNode, inst: Instrument, freq:
     brass:     { a: 0.05,  s: 0.75, r: 0.25, gain: 0.8 },
     harmonica: { a: 0.04,  s: 0.85, r: 0.25, gain: 0.55 },
     bass:      { a: 0.012, s: 0.7,  r: 0.2,  gain: 1.2 },
+    chip:      { a: 0.004, s: 0.6,  r: 0.06, gain: 0.45 }, // 8 bits
+    lead:      { a: 0.012, s: 0.8,  r: 0.15, gain: 0.6 },  // sintetizador cortante
   }[inst];
   const stop = t + dur + P.r + 0.2;
   const g = env(ctx, t, dur, vol * P.gain, P.a, P.s, P.r);
@@ -164,6 +166,13 @@ function playNote(ctx: BaseAudioContext, out: AudioNode, inst: Instrument, freq:
     f.connect(g);
     osc(ctx, freq, t, stop, 'sawtooth', -9).connect(f);
     osc(ctx, freq, t, stop, 'sawtooth', 9).connect(f);
+  } else if (inst === 'chip') {
+    osc(ctx, freq, t, stop, 'square').connect(g);
+  } else if (inst === 'lead') {
+    const f = filter(ctx, 'lowpass', 4200, 2);
+    f.connect(g);
+    osc(ctx, freq, t, stop, 'sawtooth').connect(f);
+    osc(ctx, freq, t, stop, 'square', 7).connect(f);
   } else if (inst === 'organ') {
     osc(ctx, freq, t, stop, wave(ctx, 'organ', [1, 0.7, 0.35, 0.45, 0, 0.2, 0, 0.25])).connect(g);
   } else if (inst === 'brass') { // filtro abre no ataque
@@ -202,6 +211,24 @@ function hit(ctx: BaseAudioContext, out: AudioNode, t: number, freq: number, vol
   g.gain.setTargetAtTime(0, t + 0.005, freq < 500 ? 0.05 : 0.02);
   n.connect(f); f.connect(g); g.connect(out);
   n.start(t); n.stop(t + 0.3);
+}
+
+// Bateria pesada (chefe e Alfa): bumbo longo e caixa com corpo.
+function bigHit(ctx: BaseAudioContext, out: AudioNode, t: number, kind: 'kick' | 'snare', vol: number) {
+  const kick = kind === 'kick';
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(vol, t);
+  g.gain.setTargetAtTime(0, t + 0.02, kick ? 0.11 : 0.05);
+  const o = osc(ctx, kick ? 170 : 210, t, t + 0.6, kick ? 'sine' : 'triangle');
+  o.frequency.exponentialRampToValueAtTime(kick ? 42 : 140, t + (kick ? 0.14 : 0.08));
+  o.connect(g); g.connect(out);
+  const n = noiseSource(ctx);
+  const f = filter(ctx, kick ? 'lowpass' : 'highpass', kick ? 900 : 1200);
+  const ng = ctx.createGain();
+  ng.gain.setValueAtTime(vol * (kick ? 0.25 : 0.8), t);
+  ng.gain.setTargetAtTime(0, t + 0.005, kick ? 0.012 : 0.07);
+  n.connect(f); f.connect(ng); ng.connect(out);
+  n.start(t); n.stop(t + 0.4);
 }
 
 // ===== Variações =====
@@ -286,26 +313,33 @@ function nature(ctx: BaseAudioContext, out: AudioNode, season: Season, night: bo
 
 export async function renderArrangement(a: Arrangement, section = 0): Promise<{ buf: AudioBuffer; length: number; peak: number }> {
   const battleTheme = a.base === 'battle' || a.base === 'tunnel';
-  const theme = battleTheme || a.base === 'boss'; // temas próprios, com acordes definidos
+  const boss = a.base === 'boss' || a.base === 'elemental_boss'; // todo chefe usa o mesmo tema
+  const theme = battleTheme || boss; // temas próprios, com acordes definidos
   // Sequência: o túnel (5+) sempre usa a versão com mais notas.
   const level = a.base === 'tunnel' ? 2 : a.streak;
   const track = battleTheme ? BATTLE_THEME : theme ? BOSS_THEME : REMASTER_TRACKS[a.base];
   const season = (/^ranch_([a-z]+)/.exec(a.base)?.[1] || null) as Season | null;
   const combat = COMBAT.has(a.base);
-  const boss = a.base === 'boss' || a.base === 'elemental_boss';
   const mood = a.mood;
   let tempo = mood === 'tired' ? 0.72 : mood === 'hurt' ? 0.8 : mood === 'hungry' ? 0.92 : a.night ? 0.84 : 1;
   // Chefe corre mais que a sequência e desacelera menos.
-  if (combat) tempo = (boss ? 1.18 : [1, 1.06, 1.12][a.streak]) * (a.hurt ? (boss ? 0.94 : 0.88) : a.tired ? 0.86 : 1)
-    * [1, 1.08, 1.16][a.phase]; // chefe ferido (66% e 33% de vida): acelera
+  // O chefe nunca desacelera: vida ou energia baixas só mudam o arranjo.
+  if (combat) tempo = boss ? 1.18 * [1, 1.08, 1.16][a.phase] // chefe ferido (66% e 33% de vida): acelera
+    : [1, 1.02, 1.04][a.streak] * (a.hurt ? 0.88 : a.tired ? 0.86 : 1);
+  if (a.base === 'coliseum') tempo = 1.2;
+  if (a.base === 'dungeon') tempo = 0.85;
   const melody = buildLane(track.melody);
   const harmony = theme ? { length: 32, chords: battleTheme ? BATTLE_CHORDS : BOSS_CHORDS } : combat ? harmonize(track) : null;
   const span = harmony ? harmony.length : melody.duration; // duração em tempo musical
   // Janela deste trecho, em tempo musical.
-  const from = (span / SECTIONS) * section;
-  const to = from + span / SECTIONS;
+  // O título tem um trecho extra (o segredo): 8 compassos com outra instrumentação.
+  const secret = a.base === 'title' && section === SECTIONS;
+  const sectionSpan = secret ? span / 2 : span / SECTIONS;
+  const from = secret ? 0 : (span / SECTIONS) * section;
+  const to = from + sectionSpan;
+  if (secret) tempo = 1.14;
   const inside = (t: number) => t >= from - 1e-6 && t < to - 1e-6;
-  const loop = (span / SECTIONS) / tempo;
+  const loop = sectionSpan / tempo;
   const Offline = window.OfflineAudioContext || (window as any).webkitOfflineAudioContext;
   const ctx: OfflineAudioContext = new Offline(1, Math.ceil((loop + TAIL) * RATE), RATE);
 
@@ -370,13 +404,13 @@ export async function renderArrangement(a: Arrangement, section = 0): Promise<{ 
   if (harmony) {
     // Perigo: vida baixa, e sempre contra elite (mini-boss) e chefe.
     const danger = a.hurt || a.elite || boss;
-    // Elite ("Alfa" no meio da sequência) usa o mesmo solo da luta comum: cordas abafavam a melodia.
-    const lead = boss ? force('brass') : a.tired ? force('organ') : a.hurt ? force('strings') : own('brass');
+    // Elite ("Alfa" no meio da sequência): mesma melodia, com outro solista, baixo forte e bateria pesada.
+    const lead = boss ? force('brass') : a.tired ? force('organ') : a.hurt ? force('strings') : a.elite ? force('lead') : own('brass');
     const solo = battleTheme && level > 0 && !a.tired ? ornament(level as 1 | 2) : track.melody;
     lane(solo, lead, boss ? 1.1 : a.tired ? 0.65 : theme ? 0.85 : 0.72); // no chefe a melodia vai à frente
     if (boss) lane(solo, force('pluck'), 0.45, { octave: 1, staccato: true }); // contorno agudo da melodia
     if (battleTheme && !a.tired) {
-      lane(solo, force('harmonica'), 0.3); // encorpa o solo
+      if (!a.elite) lane(solo, force('harmonica'), 0.3); // encorpa o solo
       lane(track.counterMelody, force('strings'), 1);
     }
     if (a.streak === 2) lane(track.melody, force('brass'), 0.45, { octave: -1 });
@@ -393,12 +427,12 @@ export async function renderArrangement(a: Arrangement, section = 0): Promise<{ 
       for (const f of triad) note(a.tired && !boss ? 'organ' : 'strings', f, c.at, c.len * (boss ? 0.5 : 0.96), boss ? 0.035 : 0.09);
       // baixo em colcheias: tônica e quinta
       const step = a.tired ? 0.5 : 0.25;
-      for (let t = c.at, i = 0; t < end; t += step, i++) note('bass', i % 4 === 2 ? low * 1.4983 : low, t, step * 0.8, 0.2);
-      if (danger) { // arpejo nervoso dentro do acorde
-        for (let t = c.at, i = 0; t < end; t += 0.125, i++) note('pluck', triad[[0, 1, 2, 1][i % 4]] * 2, t, 0.08, boss || (a.elite && !a.hurt) ? 0.03 : 0.06);
+      for (let t = c.at, i = 0; t < end; t += step, i++) note('bass', a.elite && i % 2 ? low * 2 : i % 4 === 2 ? low * 1.4983 : low, t, step * 0.8, a.elite ? 0.3 : 0.2); // no Alfa o baixo salta a oitava
+      if (danger && !(a.elite && !a.hurt)) { // arpejo nervoso dentro do acorde
+        for (let t = c.at, i = 0; t < end; t += 0.125, i++) note('pluck', triad[[0, 1, 2, 1][i % 4]] * 2, t, 0.08, boss ? 0.03 : 0.06);
       }
       if (a.streak > 0 && !a.tired) { // metais no contratempo
-        for (let t = c.at + 0.25; t < end; t += a.streak === 2 ? 0.5 : 1) for (const f of triad) note('brass', f, t, 0.12, 0.075);
+        for (let t = c.at + 0.25; t < end; t += 1) for (const f of triad) note('brass', f, t, 0.18, a.streak === 2 ? 0.06 : 0.045);
       }
       if (a.phase >= 1) { // chefe a 66%: acorde agudo pulsando em colcheias
         for (let t = c.at; t < end; t += 0.25) note('strings', triad[2] * 2, t, 0.14, 0.05);
@@ -406,9 +440,6 @@ export async function renderArrangement(a: Arrangement, section = 0): Promise<{ 
       if (a.phase === 2) { // chefe a 33%: sino de alarme e metais antecipando o próximo acorde
         note('bell', triad[0] * 4, c.at, 0.5, 0.08);
         for (const t of [end - 0.5, end - 0.25]) if (t >= c.at) for (const f of triad) note('brass', f, t, 0.14, 0.1);
-      }
-      if (a.elite) { // metais marcando cada troca de acorde
-        for (const f of triad) note('brass', f, c.at, 0.12, 0.06); // toque curto, sem cobrir o solo
       }
     }
     if (boss && a.hurt) { // vida baixa contra o chefe: guitarra abafada em colcheias
@@ -435,11 +466,17 @@ export async function renderArrangement(a: Arrangement, section = 0): Promise<{ 
     // bateria
     for (let t = 0, i = 0; t < span - 0.001; t += 0.25, i++) {
       const pos = i % 8; // compasso de 4 tempos
+      const heavy = (boss || a.elite) && inside(t);
+      const at = (t - from) / tempo;
       if (pos === 0 || pos === 4) beat(bus, t, 60, a.tired ? 0.3 : 0.42);
       if ((pos === 2 || pos === 6) && !a.tired) beat(bus, t, 200, 0.26);
+      if (heavy) { // chefe e Alfa: tambores na frente
+        if (pos === 0 || pos === 4 || (pos === 5 && a.elite)) bigHit(ctx, bus, at, 'kick', boss ? 0.75 : 0.55);
+        if (pos === 2 || pos === 6) bigHit(ctx, bus, at, 'snare', boss ? 0.42 : 0.3);
+      }
       if (!a.tired) beat(bus, t, 800, pos % 2 ? 0.07 : 0.11);
-      if (a.streak > 0 && !a.tired) beat(bus, t + 0.125, 800, a.streak === 2 ? 0.1 : 0.05);
-      if (a.elite && (pos === 3 || pos === 7)) beat(tone, t, 60, 0.35);
+      if (a.streak > 0 && !a.tired) beat(bus, t + 0.125, 800, a.streak === 2 ? 0.05 : 0.03);
+      if (a.elite && i % 32 >= 29) beat(tone, t, 200, 0.35); // virada de caixa
       if (boss && a.hurt) { // bumbo duplo e caixa mais forte
         beat(bus, t + 0.125, 60, 0.26);
         if (pos === 2 || pos === 6) beat(bus, t, 200, 0.22);
@@ -449,6 +486,32 @@ export async function renderArrangement(a: Arrangement, section = 0): Promise<{ 
       if (a.phase >= 1 && (pos === 3 || pos === 7)) beat(bus, t, 60, 0.3); // bumbo sincopado
       if (a.phase === 2 && (pos === 2 || pos === 6)) beat(bus, t, 60, 0.36); // bumbo em todo tempo
     }
+  } else if (secret) {
+    // ===== Segredo do título: a abertura em 8 bits, com baixo saltitante e samba de brinquedo =====
+    const chip = (freq: number, start: number, dur: number, vol: number) => {
+      if (inside(start)) playNote(ctx, bus, 'chip', freq, start / tempo, dur / tempo, vol);
+    };
+    let at = 0;
+    for (const n of track.melody) {
+      if (at >= to) break;
+      // melodia picotada: cada nota repica em semicolcheias
+      for (let k = 0; k * 0.25 < n.dur - 0.001; k++) chip(n.freq * (k % 2 ? 2 : 1), at + k * 0.25, 0.14, k % 2 ? 0.06 : 0.13);
+      at += n.dur;
+    }
+    const chords = (track as typeof REMASTER_TRACKS.title).chords!;
+    for (let bar = 0; bar < to / 2; bar++) {
+      const triad = chords.slice(bar * 3, bar * 3 + 3).map((n) => n.freq);
+      for (let i = 0; i < 16; i++) chip(triad[i % 3] * 4, bar * 2 + i * 0.125, 0.05, 0.035); // arpejo cintilante
+      const root = track.bass[bar * 2].freq;
+      for (let i = 0; i < 8; i++) if (i !== 3) chip(root * (i % 2 ? 2 : 1), bar * 2 + i * 0.25, 0.12, 0.14);
+      for (let i = 0; i < 16; i++) {
+        const t = bar * 2 + i * 0.125;
+        if (i % 8 === 0 || i % 8 === 3 || i % 8 === 6) beat(bus, t, 60, 0.3);
+        if (i === 4 || i === 12 || i === 15) beat(bus, t, 200, 0.2);
+        beat(bus, t, 800, i % 4 === 2 ? 0.1 : 0.035);
+      }
+    }
+    [587.33, 739.99, 880, 1174.66, 1479.98].forEach((f, i) => chip(f, i * 0.07, 0.1, 0.12)); // fanfarra de "achou!"
   } else {
     const sig = season ? SEASONS[season] : null;
     const leadPick = mood === 'tired' ? force(sig?.tired || 'organ')
@@ -488,6 +551,13 @@ export async function renderArrangement(a: Arrangement, section = 0): Promise<{ 
   const buf = await ctx.startRendering();
   let peak = 0;
   const data = buf.getChannelData(0);
+  // Chefe e Alfa: segura só os picos dos tambores, para a melodia não perder volume.
+  if (boss || a.elite) {
+    for (let i = 0; i < data.length; i++) {
+      const v = Math.abs(data[i]);
+      if (v > 0.7) data[i] = Math.sign(data[i]) * (0.7 + 0.3 * Math.tanh((v - 0.7) / 0.3));
+    }
+  }
   for (let i = 0; i < data.length; i++) peak = Math.max(peak, Math.abs(data[i]));
   return { buf, length: loop, peak };
 }
@@ -510,6 +580,7 @@ interface Playing {
   level: number;
   queue: { index: number; start: number; end: number; src: AudioBufferSourceNode }[];
   history: number[];
+  step: number; // quantos trechos já tocaram
 }
 let playing: Playing | null = null;
 let request = 0;
@@ -556,18 +627,27 @@ function section(a: Arrangement, index: number): Promise<Section> {
 
 // Gera os demais trechos um de cada vez, para não pesar no aparelho.
 async function fill(a: Arrangement, first: number, alive: () => boolean, each: (i: number, part: Section) => void) {
-  for (let n = 0; n < SECTIONS && alive(); n++) {
-    const i = (first + n) % SECTIONS;
+  const count = sectionsOf(a.base);
+  for (let n = 0; n < count && alive(); n++) {
+    const i = (first + n) % count;
     each(i, await section(a, i));
   }
 }
 
-// Título e morte seguem na ordem; o resto é sorteado, sem tocar o mesmo trecho 3x seguidas.
+// O título segue uma ordem fixa, com o segredo (trecho extra) por volta dos 45 segundos.
+const TITLE_ORDER = [0, 1, 2, 3, 0, SECTIONS];
+const sectionsOf = (base: TrackName) => (base === 'title' ? SECTIONS + 1 : SECTIONS);
+
+// Morte segue na ordem; o resto é sorteado, sem tocar o mesmo trecho 3x seguidas.
 function pick(p: Playing): number {
   const last = p.history[p.history.length - 1];
   const twice = p.history.length > 1 && p.history[p.history.length - 2] === last;
   const available = p.ready.map((part, i) => (part ? i : -1)).filter((i) => i >= 0);
-  if (p.base === 'title' || p.base === 'death') {
+  if (p.base === 'title') {
+    const next = TITLE_ORDER[p.step % TITLE_ORDER.length];
+    return p.ready[next] ? next : available[0];
+  }
+  if (p.base === 'death') {
     const next = last === undefined ? 0 : (last + 1) % SECTIONS;
     return p.ready[next] ? next : available[0];
   }
@@ -587,6 +667,7 @@ function enqueue(p: Playing, index: number, start: number, offset = 0) {
   src.start(start, offset);
   p.queue.push({ index, start: start - offset, end: start - offset + part.length, src });
   p.history = [...p.history.slice(-1), index];
+  p.step++;
 }
 
 // Agenda o próximo trecho um pouco antes do atual acabar.
@@ -642,7 +723,7 @@ function start() {
     out.gain.setValueAtTime(0, now);
     out.gain.linearRampToValueAtTime(1, now + fade);
     out.connect(master!);
-    next = { key, base: themeName, out, ready: [], level: arranged(a).level || 1, queue: [], history: [] };
+    next = { key, base: themeName, out, ready: [], level: arranged(a).level || 1, queue: [], history: [], step: 0 };
     next.ready[i] = part;
     playing = next;
     enqueue(next, i, now, offset);

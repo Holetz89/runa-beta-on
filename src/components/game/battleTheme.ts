@@ -40,7 +40,7 @@ const chordList = (progression: string): Chord[] => progression.split(' ').map((
 export const BATTLE_CHORDS = chordList(PROGRESSION);
 
 // Variação de sequência: mais NOTAS (bordaduras dentro do acorde), não só andamento.
-// Nível 1 floreia o fim das notas longas; nível 2 transforma notas médias e longas em figuras.
+// Nível 1 liga as notas longas com uma passagem; nível 2 desdobra as médias e longas em colcheias.
 export function ornament(level: 1 | 2): Note[] {
   const out: Note[] = [];
   let time = 0;
@@ -52,12 +52,12 @@ export function ornament(level: 1 | 2): Note[] {
     const up = Math.min(...near.filter((f) => f > note.freq * 1.03));
     const down = Math.max(...near.filter((f) => f < note.freq * 0.97));
     const add = (freq: number, dur: number, vol = note.vol) => out.push({ ...note, freq, dur, vol });
-    if (level === 1 && note.dur >= 0.75) {
-      add(note.freq, note.dur - 0.25);
-      add(up, 0.125); add(note.freq, 0.125);
-    } else if (level === 2 && note.dur >= 0.5) {
+    if (level === 1 && note.dur >= 1) { // uma só nota de passagem, sem repique
+      add(note.freq, note.dur - 0.5);
+      add(up, 0.5, (note.vol || 0.2) * 0.8);
+    } else if (level === 2 && note.dur >= 0.5) { // colcheias: cheio sem correria
       const figure = [note.freq, up, note.freq, down];
-      for (let i = 0; i < Math.round(note.dur / 0.125); i++) add(figure[i % 4], 0.125, (note.vol || 0.2) * (i % 4 ? 0.8 : 1));
+      for (let i = 0; i < Math.round(note.dur / 0.25); i++) add(figure[i % 4], 0.25, (note.vol || 0.2) * (i % 4 ? 0.8 : 1));
     } else add(note.freq, note.dur);
   }
   return out;

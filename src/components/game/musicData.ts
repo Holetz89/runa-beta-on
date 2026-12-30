@@ -1,6 +1,7 @@
 // Dados das notas musicais tocadas pelo engine adaptativo (musicEngineN.ts).
 
 import { TITLE_THEME } from './titleTheme';
+import { CITY_THEME, DUNGEON_THEME, COLISEUM_THEME } from './themes';
 
 const N: Record<string, number> = {
   C3: 130.81, D3: 146.83, E3: 164.81, F3: 174.61, G3: 196.00, A3: 220.00, B3: 246.94,
@@ -920,7 +921,8 @@ export type TrackName = 'ranch_summer' | 'ranch_summer_night' | 'ranch_summer_ra
   | 'ranch_autumn' | 'ranch_autumn_night' | 'ranch_autumn_rain'
   | 'ranch_winter' | 'ranch_winter_night' | 'ranch_winter_rain'
   | 'ranch_spring' | 'ranch_spring_night' | 'ranch_spring_rain'
-  | 'battle' | 'boss' | 'tunnel' | 'title' | 'death' | 'elemental_boss';
+  | 'battle' | 'boss' | 'tunnel' | 'title' | 'death' | 'elemental_boss'
+  | 'city' | 'dungeon' | 'coliseum';
 
 // ===== Camadas extras (remaster) =====
 // Acordes de acompanhamento (polyphonic), contramelodia e percussão.
@@ -1911,6 +1913,9 @@ export const REMASTER_TRACKS: Record<TrackName, { melody: Note[]; bass: Note[] }
   boss: { melody: rep(RM_BOSS_MELODY, 2), bass: RM_BOSS_BASS, chords: RM_BOSS_CHORDS, counterMelody: rep(RM_BOSS_COUNTER, 4), percussion: RM_BOSS_PERC },
   tunnel: { melody: rep(RM_TUNNEL_MELODY, 2), bass: RM_TUNNEL_BASS, chords: RM_TUNNEL_CHORDS, counterMelody: rep(RM_TUNNEL_COUNTER, 5), percussion: RM_TUNNEL_PERC },
   title: TITLE_THEME,
+  city: CITY_THEME,
+  dungeon: DUNGEON_THEME,
+  coliseum: COLISEUM_THEME,
   death: { melody: RM_DEATH_MELODY, bass: RM_DEATH_BASS, chords: RM_DEATH_CHORDS, counterMelody: RM_DEATH_COUNTER },
   // LIST-0609-BATCH3: elemental_boss reusa os mesmos arrays do TRACKS (eles já
   // foram escritos em estilo remaster — triangle + sine + counterMelody suave).

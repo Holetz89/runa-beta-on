@@ -48,7 +48,7 @@ import { DUNGEON_DISCOVERY_CHANCE, DUNGEON_MIN_STREAK, DUNGEON_TYPES, getRoomEne
 import type { DungeonType } from '../types';
 import { resolveSkillEffect, resolveSkillEffectCtx } from '../effects/skillEffectResolver';
 import { SFX, stopHeartbeatLoop } from '../sound';
-import { Music } from '../music';
+import { Music, battleTrack } from '../music';
 import { getWeekNumber, setMonthlyQuestProgress } from '../quests';
 import { SKILLS, getSkillCooldown, getUnstableSkill, type Skill } from '../skills';
 import * as PlaytestLog from '../playtestLog';
@@ -550,14 +550,7 @@ export function useBattle(params: UseBattleParams) {
       }
       SFX.battleStart();
       showScreen('battle');
-      // Boss elemental toca música atmosférica; senão, battle (ou tunnel se streak alto)
-      if (isBoss) {
-        Music.play('elemental_boss');
-      } else if (initialStreak >= 5) {
-        Music.play('tunnel');
-      } else {
-        Music.play('battle');
-      }
+      Music.play(battleTrack(gs.battle));
       checkAndUnlockAchievements();
       // Playtest log: registra início de combate
       PlaytestLog.logCombatStart(gs, gs.battle);
@@ -617,8 +610,7 @@ export function useBattle(params: UseBattleParams) {
       (b as any).isDungeon = true;
       gs.battle = b;
       showScreen('battle');
-      if ((enemy as any).isBossMonster) Music.play('boss');
-      else Music.play('battle');
+      Music.play((enemy as any).isBossMonster ? 'boss' : 'battle');
     }, 'Erro ao iniciar batalha de masmorra');
   }, [addToast, showScreen, rerender]);
 
@@ -694,7 +686,7 @@ export function useBattle(params: UseBattleParams) {
       };
       addToast(`⚠ PREY: ${enemy.name} apareceu!`, 'gold');
       SFX.battleStart();
-      Music.play('elemental_boss'); // música tensa para PREY
+      Music.play('boss'); // PREY usa o tema de chefe
       showScreen('battle');
       checkAndUnlockAchievements();
       PlaytestLog.logCombatStart(gs, gs.battle);
@@ -828,8 +820,7 @@ export function useBattle(params: UseBattleParams) {
       };
       addToast(`⚔ ${enemy.name} entrou na arena!`, 'gold');
       SFX.battleStart();
-      Music.play('battle');
-      showScreen('battle');
+      showScreen('battle'); // a tela escolhe a trilha do coliseu
       checkAndUnlockAchievements();
       PlaytestLog.logCombatStart(gs, gs.battle);
     }, 'Erro ao iniciar batalha do coliseu');
@@ -1119,18 +1110,7 @@ export function useBattle(params: UseBattleParams) {
     SFX.battleStart();
     rerender();
     checkAndUnlockAchievements();
-    if (isElementalBoss) {
-      // LIST-0609-BATCH3: trilha derivada do boss, mais atmosférica (strings/pad).
-      Music.play('elemental_boss');
-    } else if (b.isBoss) {
-      Music.play('boss');
-    } else if (b.streak >= 5) {
-      // FIX 0809-78: tunnel dispara em streak 5 (pós-elite), era 3.
-      // Com 8 batalhas no Tier 1, streak 5 tensiona a segunda metade (guardiões).
-      Music.play('tunnel');
-    } else {
-      Music.play('battle');
-    }
+    Music.play(battleTrack(b));
     // ===== Playtest log: registra início de combate =====
     PlaytestLog.logCombatStart(gs, b);
     // ===== Playtest log: registra skills disponíveis (para listar as nunca usadas) =====

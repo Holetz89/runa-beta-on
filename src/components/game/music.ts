@@ -24,3 +24,11 @@ export const Music = {
 export function unlockMobileAudio(): void {
   MusicEngineN.unlock();
 }
+
+// Qual trilha toca em uma luta.
+export function battleTrack(b: any): TrackName {
+  if (b?.isElementalBoss) return 'elemental_boss';
+  if (b?.isColiseum) return 'coliseum';
+  if (b?.isBoss || b?.isPrey) return 'boss';
+  return b && b.streak >= 5 ? 'tunnel' : 'battle';
+}

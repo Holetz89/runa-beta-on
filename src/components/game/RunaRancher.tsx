@@ -52,7 +52,7 @@ import {
 } from './ui';
 import { SFX, initSoundState, toggleSound, isSoundEnabled, startHeartbeatLoop, stopHeartbeatLoop, setSfxVolume } from './sound';
 import { generateRandomName } from './names';
-import { Music, setMusicVolume, unlockMobileAudio, type TrackName } from './music';
+import { Music, setMusicVolume, unlockMobileAudio, battleTrack, type TrackName } from './music';
 import { ACHIEVEMENTS, checkAchievements, type AchievementContext, type Achievement } from './achievements';
 import { maybeResetQuests, updateQuestProgress, claimQuest, maybeResetWeeklyQuests, updateWeeklyQuestProgress, claimWeeklyQuest, maybeResetMonthlyQuests, updateMonthlyQuestProgress, claimMonthlyQuest, getWeekNumber, isQuestComplete, type QuestType, type Quest } from './quests';
 import { RARITIES } from './rarity';
@@ -133,6 +133,16 @@ function ranchTrackFor(day: number, weather: 'rain' | null | undefined, isNight:
   const base = seasonEn[season] || 'ranch_summer';
   const suffix = weather === 'rain' ? '_rain' : (isNight ? '_night' : '');
   return `${base}${suffix}` as TrackName;
+}
+
+// Trilha de cada tela; null = mantém a que está tocando (invocação, fusão...).
+function screenTrack(screen: string, gs: { day: number; weather?: 'rain' | null; battle?: unknown }): TrackName | null {
+  if (screen === 'title') return 'title';
+  if (screen === 'battle') return battleTrack(gs.battle);
+  if (screen === 'city' || screen === 'dungeon' || screen === 'coliseum') return screen;
+  if (screen !== 'ranch' && screen !== 'map') return null;
+  const isNight = gs.day % 8 < 2 || gs.day % 8 > 6;
+  return ranchTrackFor(gs.day, gs.weather, isNight);
 }
 
 // ===== BattleLog: log de combate com destaque do turno atual =====
@@ -754,18 +764,8 @@ export default function RunaRancher() {
       // Só dispara se o som estiver habilitado e ainda não houver trilha tocando
       if (!isSoundEnabled()) return;
       if (Music.currentTrack()) return;
-      if (currentScreen === 'title') {
-        Music.play('title');
-      } else if (currentScreen === 'ranch') {
-        const isNight = gsRef.current.day % 8 < 2 || gsRef.current.day % 8 > 6;
-        Music.play(ranchTrackFor(gsRef.current.day, gsRef.current.weather, isNight));
-      } else if (currentScreen === 'battle') {
-        const b = gsRef.current.battle;
-        if (b && b.isElementalBoss) Music.play('elemental_boss');
-        else if (b && b.isBoss) Music.play('boss');
-        else if (b && b.streak >= 3) Music.play('tunnel');
-        else Music.play('battle');
-      }
+      const track = screenTrack(currentScreen, gsRef.current);
+      if (track) Music.play(track);
       // remove os listeners após o primeiro disparo
       window.removeEventListener('click', startBgm);
       window.removeEventListener('keydown', startBgm);
@@ -795,17 +795,8 @@ export default function RunaRancher() {
         // Aba visível novamente: retoma música se o som estiver habilitado.
         if (isSoundEnabled() && !Music.currentTrack()) {
           const currentScreen = gsRef.current.screen;
-          if (currentScreen === 'title') Music.play('title');
-          else if (currentScreen === 'ranch') {
-            const isNight = gsRef.current.day % 8 < 2 || gsRef.current.day % 8 > 6;
-            Music.play(ranchTrackFor(gsRef.current.day, gsRef.current.weather, isNight));
-          } else if (currentScreen === 'battle') {
-            const b = gsRef.current.battle;
-            if (b && b.isElementalBoss) Music.play('elemental_boss');
-            else if (b && b.isBoss) Music.play('boss');
-            else if (b && b.streak >= 3) Music.play('tunnel');
-            else Music.play('battle');
-          }
+          const track = screenTrack(currentScreen, gsRef.current);
+          if (track) Music.play(track);
         } else if (isSoundEnabled() && Music.currentTrack()) {
           // Já tinha track definida mas estava pausada — retoma.
           Music.resume();
@@ -846,17 +837,8 @@ export default function RunaRancher() {
           SFX.click();
           // Retoma a música conforme a tela atual
           const currentScreen = gsRef.current.screen;
-          if (currentScreen === 'title') Music.play('title');
-          else if (currentScreen === 'ranch') {
-            const isNight = gsRef.current.day % 8 < 2 || gsRef.current.day % 8 > 6;
-            Music.play(ranchTrackFor(gsRef.current.day, gsRef.current.weather, isNight));
-          } else if (currentScreen === 'battle') {
-            const b = gsRef.current.battle;
-            if (b && b.isElementalBoss) Music.play('elemental_boss');
-            else if (b && b.isBoss) Music.play('boss');
-            else if (b && b.streak >= 3) Music.play('tunnel');
-            else Music.play('battle');
-          }
+          const track = screenTrack(currentScreen, gsRef.current);
+          if (track) Music.play(track);
         } else {
           // Silencia tudo quando muta: SFX + música
           Music.stop();
@@ -887,17 +869,8 @@ export default function RunaRancher() {
       unlockMobileAudio();
       // Retoma música conforme a tela atual
       const currentScreen = gsRef.current.screen;
-      if (currentScreen === 'title') Music.play('title');
-      else if (currentScreen === 'ranch') {
-        const isNight = gsRef.current.day % 8 < 2 || gsRef.current.day % 8 > 6;
-        Music.play(ranchTrackFor(gsRef.current.day, gsRef.current.weather, isNight));
-      } else if (currentScreen === 'battle') {
-        const b = gsRef.current.battle;
-        if (b && b.isElementalBoss) Music.play('elemental_boss');
-        else if (b && b.isBoss) Music.play('boss');
-        else if (b && b.streak >= 3) Music.play('tunnel');
-        else Music.play('battle');
-      }
+      const track = screenTrack(currentScreen, gsRef.current);
+      if (track) Music.play(track);
     } else {
       // Mute: silencia SFX + música
       Music.stop();
@@ -1572,29 +1545,9 @@ export default function RunaRancher() {
       // ===== Música de fundo (BGM) =====
       // A música só para/troca quando outra trilha precisa tocar.
       // Telas intermediárias (summon, reveal, fusion) mantêm a música atual tocando.
-      // Task 3: Mapa e Cidade reutilizam a música do rancho (calma/exploração).
-      // v0.44.4: o COLISEU também usa a trilha calma — antes a música de BATALHA
-      //   continuava tocando lá após o fim de um duelo/torneio (ninguém a parava).
-      const gsMusic = gsRef.current;
-      if (id === 'ranch' || id === 'map' || id === 'city' || id === 'coliseum') {
-        const isNight = gsMusic.day % 8 < 2 || gsMusic.day % 8 > 6;
-        // Clima de chuva (Task 11) tem prioridade sobre dia/noite; estação
-        // (Task 0809-20) seleciona o conjunto de melodias apropriado.
-        Music.play(ranchTrackFor(gsMusic.day, gsMusic.weather, isNight));
-      } else if (id === 'battle') {
-        const b = gsMusic.battle;
-        if (b && b.isElementalBoss) {
-          Music.play('elemental_boss');
-        } else if (b && b.isBoss) {
-          Music.play('boss');
-        } else if (b && b.streak >= 3) {
-          Music.play('tunnel');
-        } else {
-          Music.play('battle');
-        }
-      } else if (id === 'title') {
-        Music.play('title');
-      }
+      // Cidade, masmorra e coliseu têm tema próprio; o mapa usa o do rancho.
+      const track = screenTrack(id, gsRef.current);
+      if (track) Music.play(track);
       rerender();
       // dispara animação apropriada no próximo frame
       requestAnimationFrame(() => {
