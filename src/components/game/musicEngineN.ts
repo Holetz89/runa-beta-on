@@ -410,8 +410,49 @@ export async function renderArrangement(a: Arrangement, section = 0): Promise<{ 
     // Elite ("Alfa" no meio da sequência): mesma melodia, com outro solista, baixo forte e bateria pesada.
     const lead = boss ? force('brass') : a.tired ? force('organ') : a.hurt ? force('strings') : a.elite ? force('lead') : own('brass');
     const solo = battleTheme && level > 0 && !a.tired ? ornament(level as 1 | 2) : track.melody;
-    lane(solo, lead, boss ? 1.1 : a.tired ? 0.65 : theme ? 0.85 : 0.72); // no chefe a melodia vai à frente
-    if (boss) lane(solo, force('pluck'), 0.45, { octave: 1, staccato: true }); // contorno agudo da melodia
+    if (boss) { // chefe: melodia e base em guitarra distorcida
+      const amp = (drive: number, cut: number, level: number) => {
+        const shaper = ctx.createWaveShaper();
+        const curve = new Float32Array(1024);
+        for (let i = 0; i < curve.length; i++) curve[i] = Math.tanh((i / 511.5 - 1) * drive);
+        shaper.curve = curve;
+        const cab = filter(ctx, 'lowpass', cut, 0.9);
+        const out = ctx.createGain();
+        out.gain.value = level;
+        shaper.connect(cab); cab.connect(out); out.connect(bus);
+        return shaper;
+      };
+      const rhythm = amp(7, 2600, 0.11);
+      const lg = amp(4, 4200, 0.18);
+      const str = (dest: AudioNode, freqs: number[], start: number, dur: number, vibrato = false) => {
+        if (!inside(start)) return;
+        const at = (start - from) / tempo, len = dur / tempo;
+        const g = env(ctx, at, len, 0.6, 0.006, 0.75, 0.05);
+        g.connect(dest);
+        for (const f of freqs) {
+          const o = osc(ctx, f, at, at + len + 0.15, 'sawtooth');
+          if (vibrato && len > 0.3) lfo(ctx, at + 0.2, at + len + 0.1, 5.5, f * 0.008, o.frequency);
+          o.connect(g);
+        }
+      };
+      let at = 0;
+      for (const n of solo) {
+        // com o jogador ferido, uma segunda guitarra entra uma oitava acima
+        if (n.freq > 0) str(lg, a.hurt ? [n.freq, n.freq * 2.004] : [n.freq, n.freq * 1.004], at, n.dur * 0.92, true);
+        at += n.dur;
+      }
+      // base em cavalgada; ferido, vira semicolcheias sem respiro
+      const ride: [number, number][] = a.hurt
+        ? [[0, 0.1], [0.125, 0.09], [0.25, 0.1], [0.375, 0.09]]
+        : [[0, 0.2], [0.25, 0.09], [0.375, 0.09]];
+      for (const c of harmony!.chords) {
+        const root = freqOf(c.root, c.root >= 7 ? 1 : 2);
+        const chord = [root, root * 1.4983, root * 2];
+        for (let t = c.at; t < c.at + c.len - 0.001; t += 0.5) for (const [off, dur] of ride) str(rhythm, chord, t + off, dur);
+      }
+    } else {
+      lane(solo, lead, a.tired ? 0.65 : theme ? 0.85 : 0.72); // melodia um pouco atrás, para o resto aparecer
+    }
     if (battleTheme && !a.tired) {
       if (!a.elite) lane(solo, force('harmonica'), 0.3); // encorpa o solo
       lane(track.counterMelody, force('strings'), 1);
@@ -443,27 +484,6 @@ export async function renderArrangement(a: Arrangement, section = 0): Promise<{ 
       if (a.phase === 2) { // chefe a 33%: sino de alarme e metais antecipando o próximo acorde
         note('bell', triad[0] * 4, c.at, 0.5, 0.08);
         for (const t of [end - 0.5, end - 0.25]) if (t >= c.at) for (const f of triad) note('brass', f, t, 0.14, 0.1);
-      }
-    }
-    if (boss && a.hurt) { // vida baixa contra o chefe: guitarra abafada em colcheias
-      const drive = ctx.createWaveShaper();
-      const curve = new Float32Array(1024);
-      for (let i = 0; i < curve.length; i++) curve[i] = Math.tanh((i / 511.5 - 1) * 6);
-      drive.curve = curve;
-      const cab = filter(ctx, 'lowpass', 2600);
-      const amp = ctx.createGain();
-      amp.gain.value = 0.11;
-      drive.connect(cab); cab.connect(amp); amp.connect(bus);
-      for (const c of harmony.chords) {
-        const root = freqOf(c.root, c.root >= 7 ? 1 : 2);
-        for (let t = c.at, i = 0; t < c.at + c.len - 0.001; t += 0.25, i++) {
-          if (!inside(t)) continue;
-          const at = (t - from) / tempo;
-          const dur = (i % 4 === 0 ? 0.22 : 0.11) / tempo; // acento no início de cada tempo duplo
-          const g = env(ctx, at, dur, 0.6, 0.005, 0.7, 0.04);
-          g.connect(drive);
-          for (const f of [root, root * 1.4983, root * 2]) osc(ctx, f, at, at + dur + 0.1, 'sawtooth').connect(g);
-        }
       }
     }
     // bateria
