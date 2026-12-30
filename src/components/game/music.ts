@@ -30,5 +30,9 @@ export function battleTrack(b: any): TrackName {
   if (b?.isElementalBoss) return 'elemental_boss';
   if (b?.isColiseum) return b.isFinal ? 'coliseum_final' : 'coliseum';
   if (b?.isBoss || b?.isPrey) return 'boss';
-  return b && b.streak >= 5 ? 'tunnel' : 'battle';
+  // Dois temas de batalha: sorteia um por luta e guarda nela, então a sequência mantém o mesmo.
+  if (b && b.themeB === undefined) b.themeB = Math.random() < 0.5;
+  const tunnel = b?.streak >= 5;
+  if (b?.themeB) return tunnel ? 'tunnel_b' : 'battle_b';
+  return tunnel ? 'tunnel' : 'battle';
 }

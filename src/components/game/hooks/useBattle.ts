@@ -610,7 +610,7 @@ export function useBattle(params: UseBattleParams) {
       (b as any).isDungeon = true;
       gs.battle = b;
       showScreen('battle');
-      Music.play((enemy as any).isBossMonster ? 'boss' : 'battle');
+      Music.play(battleTrack(b));
     }, 'Erro ao iniciar batalha de masmorra');
   }, [addToast, showScreen, rerender]);
 
@@ -896,7 +896,7 @@ export function useBattle(params: UseBattleParams) {
       };
       addToast(`⚔ Batalha PvP: ${sessionCode}`, 'gold');
       SFX.battleStart();
-      Music.play('battle');
+      Music.play(battleTrack(gs.battle));
       showScreen('battle');
     }, 'Erro ao iniciar batalha PvP');
   }, [addToast, showScreen, rerender]);

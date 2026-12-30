@@ -4766,7 +4766,7 @@ EXPORT CSV (sempre disponivel — não modifica estado):
             SFX.battleStart();
             setEventState(null);
             showScreen('battle');
-            Music.play('battle');
+            Music.play(battleTrack(gs.battle));
             // FIX 0809-74: wild visit não chamava startPendingBattle, então não logava o combate.
             // Agora chamamos logCombatStart + registerAvailableSkills manualmente.
             PlaytestLog.logCombatStart(gs, gs.battle);

@@ -41,11 +41,12 @@ export const BATTLE_CHORDS = chordList(PROGRESSION);
 
 // Variação de sequência: mais NOTAS (bordaduras dentro do acorde), não só andamento.
 // Nível 1 liga as notas longas com uma passagem; nível 2 desdobra as médias e longas em colcheias.
-export function ornament(level: 1 | 2): Note[] {
+export function ornament(level: 1 | 2, alt = false): Note[] {
   const out: Note[] = [];
   let time = 0;
-  for (const note of BATTLE_THEME.melody) {
-    const chord = BATTLE_CHORDS[Math.floor(time / 2 + 1e-6) % BATTLE_CHORDS.length];
+  const chords = alt ? BATTLE_B_CHORDS : BATTLE_CHORDS;
+  for (const note of (alt ? BATTLE_B_THEME : BATTLE_THEME).melody) {
+    const chord = chords[Math.floor(time / 2 + 1e-6) % chords.length];
     time += note.dur;
     // notas do acorde em duas oitavas ao redor da nota
     const near = chord.tones.flatMap((pc) => [3, 4, 5, 6].map((o) => 440 * Math.pow(2, (pc - 9) / 12 + (o - 4))));
@@ -62,6 +63,27 @@ export function ornament(level: 1 | 2): Note[] {
   }
   return out;
 }
+
+// ===== Segundo tema de batalha: Ré menor, sincopado e saltado (aventura, menos marcha) =====
+const MELODY_B = `
+  D5:.75 A4:.75 D5:.5                         F5:.25 E5:.25 D5:.5 A4:.5 C5:.5
+  A#4:.75 D5:.75 F5:.5                        G5:.5 E5:.25 C5:.25 G4:1
+  D5:.75 A4:.75 D5:.5                         F5:.25 G5:.25 A5:.5 F5:.5 D5:.5
+  G5:.75 A#5:.75 G5:.5                        A5:1 E5:.25 C#5:.25 A4:.5
+  F5:.5 A5:.75 G5:.25 F5:.5                   E5:.5 G5:.75 E5:.25 C5:.5
+  D5:.5 F5:.75 D5:.25 A#4:.5                  C5:.25 D5:.25 E5:.5 A5:1
+  A#4:.25 D5:.25 G5:.75 F5:.25 D5:.5          C5:.25 E5:.25 A5:.75 G5:.25 E5:.5
+  F5:.25 E5:.25 D5:.25 A#4:.25 D5:.5 F5:.5    E5:.5 C#5:.5 A4:.25 C#5:.25 E5:.5
+`;
+const COUNTER_B = `A4:2 D4:2 F4:2 E4:2 A4:2 D5:2 D5:2 C#5:2 C5:2 C5:2 A#4:2 A4:2 D5:2 C5:2 A#4:2 C#5:2`;
+export const BATTLE_B_THEME = {
+  melody: line(MELODY_B, 0.26),
+  counterMelody: line(COUNTER_B, 0.12),
+  bass: line('D2:2', 0.2),
+  chords: undefined as Note[] | undefined,
+  percussion: undefined as Note[] | undefined,
+};
+export const BATTLE_B_CHORDS = chordList('Dm Dm A# C Dm Dm Gm A F C A# Am Gm Am A# A');
 
 // ===== Tema de chefe: Mi menor, motivo martelado com trítono (ameaça) =====
 const BOSS_MELODY = `

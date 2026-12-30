@@ -6,7 +6,7 @@
 import { isSoundEnabled } from './sound';
 import { FINAL_ROOTS } from './themes';
 import { REMASTER_TRACKS, type Note, type TrackName } from './musicData';
-import { BATTLE_THEME, BATTLE_CHORDS, BOSS_THEME, BOSS_CHORDS, ornament } from './battleTheme';
+import { BATTLE_THEME, BATTLE_CHORDS, BOSS_THEME, BOSS_CHORDS, BATTLE_B_THEME, BATTLE_B_CHORDS, ornament } from './battleTheme';
 
 export type MusicMood = 'normal' | 'hurt' | 'tired' | 'hungry';
 export interface CombatMusic { hurt: boolean; tired: boolean; streak: 0 | 1 | 2; elite: boolean; phase: 0 | 1 | 2 }
@@ -15,7 +15,7 @@ type Instrument = 'flute' | 'strings' | 'organ' | 'brass' | 'harmonica' | 'pluck
 type Season = 'summer' | 'autumn' | 'winter' | 'spring';
 
 const CALM: CombatMusic = { hurt: false, tired: false, streak: 0, elite: false, phase: 0 };
-const COMBAT = new Set<TrackName>(['battle', 'tunnel', 'boss', 'elemental_boss']);
+const COMBAT = new Set<TrackName>(['battle', 'tunnel', 'battle_b', 'tunnel_b', 'boss', 'elemental_boss']);
 // Quem conduz a melodia em cada estação.
 const SEASONS: Record<Season, { night: Instrument; hurt: Instrument; tired: Instrument }> = {
   summer: { night: 'flute', hurt: 'flute',     tired: 'organ' },
@@ -313,12 +313,13 @@ function nature(ctx: BaseAudioContext, out: AudioNode, season: Season, night: bo
 }
 
 export async function renderArrangement(a: Arrangement, section = 0): Promise<{ buf: AudioBuffer; length: number; peak: number }> {
-  const battleTheme = a.base === 'battle' || a.base === 'tunnel';
+  const alt = a.base === 'battle_b' || a.base === 'tunnel_b'; // segundo tema de batalha
+  const battleTheme = alt || a.base === 'battle' || a.base === 'tunnel';
   const boss = a.base === 'boss' || a.base === 'elemental_boss'; // todo chefe usa o mesmo tema
   const theme = battleTheme || boss; // temas próprios, com acordes definidos
   // Sequência: o túnel (5+) sempre usa a versão com mais notas.
-  const level = a.base === 'tunnel' ? 2 : a.streak;
-  const track = battleTheme ? BATTLE_THEME : theme ? BOSS_THEME : REMASTER_TRACKS[a.base];
+  const level = a.base === 'tunnel' || a.base === 'tunnel_b' ? 2 : a.streak;
+  const track = battleTheme ? (alt ? BATTLE_B_THEME : BATTLE_THEME) : theme ? BOSS_THEME : REMASTER_TRACKS[a.base];
   const season = (/^ranch_([a-z]+)/.exec(a.base)?.[1] || null) as Season | null;
   const combat = COMBAT.has(a.base);
   const mood = a.mood;
@@ -332,7 +333,7 @@ export async function renderArrangement(a: Arrangement, section = 0): Promise<{ 
   if (a.base === 'city') tempo = 0.9;
   if (a.base === 'coliseum_final') tempo = 1.25;
   const melody = buildLane(track.melody);
-  const harmony = theme ? { length: 32, chords: battleTheme ? BATTLE_CHORDS : BOSS_CHORDS } : combat ? harmonize(track) : null;
+  const harmony = theme ? { length: 32, chords: battleTheme ? (alt ? BATTLE_B_CHORDS : BATTLE_CHORDS) : BOSS_CHORDS } : combat ? harmonize(track) : null;
   const span = harmony ? harmony.length : melody.duration; // duração em tempo musical
   // Janela deste trecho, em tempo musical.
   // O título tem um trecho extra (o segredo): 8 compassos com outra instrumentação.
@@ -409,7 +410,7 @@ export async function renderArrangement(a: Arrangement, section = 0): Promise<{ 
     const danger = a.hurt || a.elite || boss;
     // Elite ("Alfa" no meio da sequência): mesma melodia, com outro solista, baixo forte e bateria pesada.
     const lead = boss ? force('brass') : a.tired ? force('organ') : a.hurt ? force('strings') : a.elite ? force('lead') : own('brass');
-    const solo = battleTheme && level > 0 && !a.tired ? ornament(level as 1 | 2) : track.melody;
+    const solo = battleTheme && level > 0 && !a.tired ? ornament(level as 1 | 2, alt) : track.melody;
     if (boss) { // chefe: melodia e base em guitarra distorcida
       const amp = (drive: number, cut: number, level: number) => {
         const shaper = ctx.createWaveShaper();
@@ -807,7 +808,7 @@ function start() {
   const id = ++request;
   if (playing?.key === key) return;
   // Mesmo tema (túnel é variação da batalha): continua no trecho e no ponto atuais.
-  const themeName = a.base === 'tunnel' ? 'battle' : a.base;
+  const themeName = a.base === 'tunnel' ? 'battle' : a.base === 'tunnel_b' ? 'battle_b' : a.base;
   const sounding = () => playing?.queue.find((q) => q.start <= c.currentTime && c.currentTime < q.end);
   const old = playing?.base === themeName ? sounding() : undefined;
   const first = old ? old.index : 0;
@@ -833,7 +834,9 @@ function start() {
   }).then(() => {
     // Deixa o começo do tema de batalha pronto enquanto o jogador está no rancho.
     if (id === request && a.base.startsWith('ranch_')) {
-      fill(arrangementFor('battle', 'normal'), 0, () => id === request, () => {}).catch(() => {});
+      fill(arrangementFor('battle', 'normal'), 0, () => id === request, () => {})
+        .then(() => fill(arrangementFor('battle_b', 'normal'), 0, () => id === request, () => {}))
+        .catch(() => {});
     }
   }).catch((err) => console.warn('[MusicEngineN] falha ao gerar música:', err));
 }
