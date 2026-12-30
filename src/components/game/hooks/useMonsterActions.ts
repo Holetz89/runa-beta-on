@@ -760,6 +760,7 @@ export function useMonsterActions(params: UseMonsterActionsParams) {
           gs.monster = null;
           addToast(name + ' foi libertado.', 'gold');
           SFX.flee();
+          if (gs.screen === 'ranch') Music.play('title'); // rancho vazio: música da abertura
           rerender();
           updateVignettes();
         },
