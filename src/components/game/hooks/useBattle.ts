@@ -809,6 +809,7 @@ export function useBattle(params: UseBattleParams) {
         playerDied: false,
         isBoss: false,
         isColiseum: true,
+        isFinal: nextMatch.round === _titleRounds - 1, // a final tem trilha própria
         routeName: 'Coliseu',
         turnNumber: 0,
         currentTurnStart: 0,

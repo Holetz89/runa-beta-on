@@ -89,3 +89,20 @@ export const COLISEUM_THEME = {
   counterMelody: COLISEUM_BARS.map((bar) => note(bar[4], 2, 0.09, 'harmonica')),
   percussion: beatBar('BpCpBBCC'),
 };
+
+// ===== Final do Coliseu: metal, com guitarra elétrica (Mi menor) =====
+// Um acorde por compasso (só a fundamental; a guitarra monta a quinta e a oitava).
+export const FINAL_ROOTS = 'E2 E2 C2 D2 E2 E2 C2 B1 A1 C2 G1 D2 A1 C2 B1 B1'.split(' ').map(hz);
+export const FINAL_THEME = {
+  melody: line(`
+    E4:.5 B4:.75 A4:.25 G4:.25 F#4:.25   E4:.25 G4:.25 B4:.5 E5:1
+    E5:.75 D5:.25 C5:.5 G4:.5   F#5:.75 E5:.25 D5:.5 A4:.5
+    E4:.5 B4:.75 A4:.25 G4:.25 F#4:.25   E5:.25 F#5:.25 G5:.5 B5:1
+    C6:.75 B5:.25 G5:.5 E5:.5   D#5:.5 F#5:.5 B5:1
+    A5:1 E5:.5 C5:.5   G5:1 E5:.5 C5:.5
+    B5:1.5 G5:.5   A5:1 F#5:.5 D5:.5
+    C5:.25 E5:.25 A5:.5 C6:.75 B5:.25   C6:.25 B5:.25 G5:.25 E5:.25 C5:.5 E5:.5
+    D#5:.25 F#5:.25 B5:.25 F#5:.25 D#5:.5 F#5:.5   B5:2
+  `, 0.22, 'lead'),
+  bass: line('E2:2', 0.2, 'bass'),
+};

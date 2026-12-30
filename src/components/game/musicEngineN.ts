@@ -4,6 +4,7 @@
 // Combate: variações de vida, energia, sequência (streak), elite e chefe.
 // A troca de variação faz crossfade mantendo a posição da música.
 import { isSoundEnabled } from './sound';
+import { FINAL_ROOTS } from './themes';
 import { REMASTER_TRACKS, type Note, type TrackName } from './musicData';
 import { BATTLE_THEME, BATTLE_CHORDS, BOSS_THEME, BOSS_CHORDS, ornament } from './battleTheme';
 
@@ -329,6 +330,7 @@ export async function renderArrangement(a: Arrangement, section = 0): Promise<{ 
   if (a.base === 'coliseum') tempo = 1.2;
   if (a.base === 'dungeon') tempo = 0.85;
   if (a.base === 'city') tempo = 0.9;
+  if (a.base === 'coliseum_final') tempo = 1.25;
   const melody = buildLane(track.melody);
   const harmony = theme ? { length: 32, chords: battleTheme ? BATTLE_CHORDS : BOSS_CHORDS } : combat ? harmonize(track) : null;
   const span = harmony ? harmony.length : melody.duration; // duração em tempo musical
@@ -513,6 +515,74 @@ export async function renderArrangement(a: Arrangement, section = 0): Promise<{ 
       }
     }
     [587.33, 739.99, 880, 1174.66, 1479.98].forEach((f, i) => chip(f, i * 0.07, 0.1, 0.12)); // fanfarra de "achou!"
+  } else if (a.base === 'coliseum_final') {
+    // ===== Final do Coliseu: guitarra distorcida (solo e base) e bateria pesada =====
+    const amp = (drive: number, cut: number, level: number) => {
+      const shaper = ctx.createWaveShaper();
+      const curve = new Float32Array(1024);
+      for (let i = 0; i < curve.length; i++) curve[i] = Math.tanh((i / 511.5 - 1) * drive);
+      shaper.curve = curve;
+      const cab = filter(ctx, 'lowpass', cut, 0.9);
+      const out = ctx.createGain();
+      out.gain.value = level;
+      shaper.connect(cab); cab.connect(out); out.connect(bus);
+      return shaper;
+    };
+    const rhythm = amp(7, 2600, 0.12);
+    const solo = amp(4, 4200, 0.17);
+    const pluckString = (dest: AudioNode, freqs: number[], start: number, dur: number, vibrato = false) => {
+      if (!inside(start)) return;
+      const at = (start - from) / tempo;
+      const len = dur / tempo;
+      const g = env(ctx, at, len, 0.6, 0.006, 0.75, 0.05);
+      g.connect(dest);
+      for (const f of freqs) {
+        const o = osc(ctx, f, at, at + len + 0.15, 'sawtooth');
+        if (vibrato && len > 0.3) lfo(ctx, at + 0.2, at + len + 0.1, 5.5, f * 0.008, o.frequency);
+        o.connect(g);
+      }
+    };
+    let at = 0;
+    for (const n of track.melody) {
+      if (n.freq > 0) pluckString(solo, [n.freq, n.freq * 1.004], at, n.dur * 0.92, true);
+      at += n.dur;
+    }
+    for (let bar = 0; bar < span / 2; bar++) {
+      const root = FINAL_ROOTS[bar % FINAL_ROOTS.length];
+      const chord = [root * 2, root * 2 * 1.4983, root * 4];
+      for (let beatNo = 0; beatNo < 4; beatNo++) { // cavalgada: colcheia + duas semicolcheias
+        const t = bar * 2 + beatNo * 0.5;
+        pluckString(rhythm, chord, t, 0.2);
+        pluckString(rhythm, chord, t + 0.25, 0.09);
+        pluckString(rhythm, chord, t + 0.375, 0.09);
+        for (const off of [0, 0.25]) {
+          if (inside(t + off)) playNote(ctx, bus, 'bass', root, (t + off - from) / tempo, 0.2 / tempo, 0.2);
+        }
+        if (inside(t)) {
+          const when = (t - from) / tempo;
+          bigHit(ctx, bus, when, 'kick', 0.6);
+          if (beatNo % 2) bigHit(ctx, bus, when, 'snare', 0.45);
+          else bigHit(ctx, bus, when + 0.375 / tempo, 'kick', 0.4); // bumbo duplo
+        }
+      }
+      for (let i = 0; i < 8; i++) beat(bus, bar * 2 + i * 0.25, 800, i % 2 ? 0.08 : 0.13);
+      if (bar % 4 === 0 && inside(bar * 2)) { // prato de ataque
+        const when = (bar * 2 - from) / tempo;
+        const n = noiseSource(ctx);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.14, when);
+        g.gain.setTargetAtTime(0, when + 0.02, 0.35);
+        const hp = filter(ctx, 'highpass', 4500);
+        n.connect(hp); hp.connect(g); g.connect(bus);
+        n.start(when); n.stop(when + 1.5);
+      }
+      if (bar % 4 === 3) { // virada nos tambores
+        for (let i = 0; i < 8; i++) {
+          const t = bar * 2 + 1 + i * 0.125;
+          if (inside(t)) bigHit(ctx, bus, (t - from) / tempo, i % 2 ? 'snare' : 'kick', 0.2 + i * 0.04);
+        }
+      }
+    }
   } else {
     const sig = season ? SEASONS[season] : null;
     const leadPick = mood === 'tired' ? force(sig?.tired || 'organ')
@@ -564,7 +634,7 @@ export async function renderArrangement(a: Arrangement, section = 0): Promise<{ 
   let peak = 0;
   const data = buf.getChannelData(0);
   // Chefe e Alfa: segura só os picos dos tambores, para a melodia não perder volume.
-  if (boss || a.elite) {
+  if (boss || a.elite || a.base === 'coliseum_final') {
     for (let i = 0; i < data.length; i++) {
       const v = Math.abs(data[i]);
       if (v > 0.7) data[i] = Math.sign(data[i]) * (0.7 + 0.3 * Math.tanh((v - 0.7) / 0.3));
