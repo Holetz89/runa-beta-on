@@ -328,6 +328,7 @@ export async function renderArrangement(a: Arrangement, section = 0): Promise<{ 
     : [1, 1.02, 1.04][a.streak] * (a.hurt ? 0.88 : a.tired ? 0.86 : 1);
   if (a.base === 'coliseum') tempo = 1.2;
   if (a.base === 'dungeon') tempo = 0.85;
+  if (a.base === 'city') tempo = 0.9;
   const melody = buildLane(track.melody);
   const harmony = theme ? { length: 32, chords: battleTheme ? BATTLE_CHORDS : BOSS_CHORDS } : combat ? harmonize(track) : null;
   const span = harmony ? harmony.length : melody.duration; // duração em tempo musical
@@ -348,7 +349,7 @@ export async function renderArrangement(a: Arrangement, section = 0): Promise<{ 
     mood === 'tired' || a.tired ? (boss ? 5500 : 1900) : a.rain ? 2600 : a.night ? 3200 : 9000);
   tone.connect(ctx.destination);
   const reverb = ctx.createConvolver();
-  const irLen = Math.floor(RATE * (a.night || mood === 'hurt' || season === 'winter' ? 2.4 : boss ? 1.1 : 1.4));
+  const irLen = Math.floor(RATE * (a.night || mood === 'hurt' || season === 'winter' || a.base === 'city' ? 2.4 : boss ? 1.1 : 1.4));
   const ir = ctx.createBuffer(1, irLen, RATE);
   for (let ch = 0; ch < 1; ch++) {
     const d = ir.getChannelData(ch);
@@ -531,6 +532,17 @@ export async function renderArrangement(a: Arrangement, section = 0): Promise<{ 
       }
     }
     if (mood !== 'tired' && mood !== 'hurt' && !a.night) drums(2);
+    if (a.base === 'city') { // melodia dobrada uma oitava abaixo, sinos e tambores grandes
+      lane(track.melody, force('strings'), 0.8, { octave: -1 });
+      for (let bar = 0; bar < span / 2; bar++) {
+        const t = bar * 2;
+        if (!inside(t)) continue;
+        const at = (t - from) / tempo;
+        for (const [beatAt, vol] of [[0, 0.5], [0.75, 0.22], [1, 0.38]]) bigHit(ctx, bus, at + beatAt / tempo, 'kick', vol);
+        if (bar % 4 === 0) playNote(ctx, bus, 'bell', track.melody.find((n) => n.freq > 0)!.freq * 2, at, 0.6, 0.09);
+        if (bar % 4 === 3) for (let i = 0; i < 4; i++) bigHit(ctx, bus, at + (1.5 + i * 0.125) / tempo, 'snare', 0.08 + i * 0.05); // rufo
+      }
+    }
     if (season && !a.rain) nature(ctx, bus, season, a.night, loop);
   }
   if (a.rain) { // chuva: ruído suave + gotas

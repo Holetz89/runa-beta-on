@@ -136,8 +136,9 @@ function ranchTrackFor(day: number, weather: 'rain' | null | undefined, isNight:
 }
 
 // Trilha de cada tela; null = mantém a que está tocando (invocação, fusão...).
-function screenTrack(screen: string, gs: { day: number; weather?: 'rain' | null; battle?: unknown }): TrackName | null {
-  if (screen === 'title') return 'title';
+function screenTrack(screen: string, gs: { day: number; weather?: 'rain' | null; battle?: unknown; monster?: unknown }): TrackName | null {
+  // A música da abertura também acompanha a invocação e o rancho sem monstro.
+  if (screen === 'title' || screen === 'summon' || (screen === 'ranch' && !gs.monster)) return 'title';
   if (screen === 'battle') return battleTrack(gs.battle);
   if (screen === 'city' || screen === 'dungeon' || screen === 'coliseum') return screen;
   if (screen !== 'ranch' && screen !== 'map') return null;
@@ -1507,7 +1508,7 @@ export default function RunaRancher() {
     const isNight = gsRef.current.day % 8 < 2 || gsRef.current.day % 8 > 6;
     // Clima de chuva (Task 11) tem prioridade sobre dia/noite; estação
     // (Task 0809-20) seleciona o conjunto de melodias apropriado.
-    const desired = ranchTrackFor(gsRef.current.day, gsRef.current.weather, isNight);
+    const desired = gsRef.current.monster ? ranchTrackFor(gsRef.current.day, gsRef.current.weather, isNight) : 'title';
     if (Music.currentTrack() !== desired) {
       Music.play(desired);
     }

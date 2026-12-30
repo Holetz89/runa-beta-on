@@ -16,29 +16,29 @@ const bars = (text: string) => text.split(/[|\n]/).map((b) => b.trim()).filter(B
 const beatBar = (pattern: string, count = 16): Note[] => Array.from({ length: count }, () => pattern.split('')).flat()
   .map((k) => ({ freq: k === 'B' ? 60 : k === 'C' ? 200 : k === 'p' ? 800 : 0, dur: 0.25, type: 'sine' as const, vol: k === 'B' ? 0.2 : k === 'C' ? 0.13 : 0.05 }));
 
-// ===== Cidade: praça de encontro, calorosa e animada (Sol maior) =====
+// ===== Cidade: o grande salão dos caçadores, largo e imponente (Ré maior, com Dó natural) =====
 const CITY_BARS = bars(`
-  G2 D3 B3 D4 G4 | C3 G3 C4 E4 G4 | G2 D3 B3 D4 G4 | D3 A3 A3 D4 F#4
-  E3 B3 B3 E4 G4 | C3 G3 C4 E4 G4 | A2 E3 C4 E4 A4 | D3 A3 C4 D4 F#4
-  G2 D3 B3 D4 G4 | B2 F#3 B3 D4 F#4 | C3 G3 C4 E4 G4 | D3 A3 A3 D4 F#4
-  E3 B3 B3 E4 G4 | C3 G3 C4 E4 G4 | D3 A3 C4 D4 F#4 | G2 D3 B3 D4 G4
+  D2 A2 D3 F#3 A3 | D2 A2 D3 F#3 A3 | C2 G2 C3 E3 G3 | G1 D2 D3 G3 B3
+  D2 A2 D3 F#3 A3 | B1 F#2 D3 F#3 B3 | G1 D2 D3 G3 B3 | A1 E2 C#3 E3 A3
+  B1 F#2 D3 F#3 B3 | G1 D2 D3 G3 B3 | D2 A2 D3 F#3 A3 | A1 E2 C#3 E3 A3
+  G1 D2 D3 G3 B3 | C2 G2 C3 E3 G3 | A1 E2 C#3 E3 A3 | D2 A2 D3 F#3 A3
 `);
 export const CITY_THEME = {
   melody: line(`
-    D5:.75 B4:.25 G4:.5 A4:.25 B4:.25   C5:.75 E5:.25 G5:.5 E5:.5
-    D5:.5 B4:.25 D5:.25 G5:.75 F#5:.25   E5:.5 D5:.5 A4:1
-    B4:.75 E5:.25 G5:.5 F#5:.25 E5:.25   E5:.5 C5:.5 G4:.5 C5:.5
-    A4:.25 C5:.25 E5:.5 A5:.75 G5:.25   F#5:.75 E5:.25 D5:1
-    G5:.75 D5:.25 B4:.5 D5:.5   F#5:.75 D5:.25 B4:1
-    E5:.25 F#5:.25 G5:.5 E5:.5 C5:.5   D5:.5 F#5:.5 A5:1
-    G5:.5 E5:.25 G5:.25 B5:.75 G5:.25   E5:.5 G5:.5 C5:.5 E5:.5
-    A4:.25 B4:.25 C5:.25 E5:.25 D5:.5 F#4:.5   G4:1.5 -:.5
-  `, 0.22, 'flute'),
-  bass: CITY_BARS.flatMap(([r, f]) => [note(r, 0.75, 0.2, 'bass'), note(r, 0.25, 0.12, 'bass'), note(f, 1, 0.16, 'bass')]),
-  // dedilhado: pausa no tempo forte, acorde no contratempo
-  chords: CITY_BARS.flatMap(([, , a, b, c]) => [0, 1].flatMap(() => [note('-', 0.5, 0, 'pluck'), note(a, 0.5, 0.07, 'pluck'), note(b, 0.5, 0.07, 'pluck', true), note(c, 0.5, 0.07, 'pluck', true)])),
-  counterMelody: CITY_BARS.map((bar) => note(bar[3], 2, 0.07, 'harmonica')),
-  percussion: beatBar('BpCpBBCp'),
+    D4:.75 D4:.25 A4:1   D5:1.5 C#5:.25 B4:.25
+    C5:1 G4:.5 E4:.5   G4:.5 B4:.5 D5:1
+    D4:.75 D4:.25 A4:1   F#5:1.5 E5:.25 D5:.25
+    G5:1 D5:.5 B4:.5   E5:2
+    F#5:1 D5:.5 B4:.5   G5:1.5 F#5:.5
+    A5:1.5 F#5:.5   E5:2
+    B4:.5 D5:.5 G5:1   E5:.5 G5:.5 C6:1
+    B5:.5 A5:.5 E5:.5 C#5:.5   D5:2
+  `, 0.22, 'brass'),
+  bass: CITY_BARS.flatMap(([r, f]) => [note(r, 1.5, 0.22, 'bass'), note(f, 0.5, 0.15, 'bass')]),
+  chords: CITY_BARS.flatMap(([, , a, b, c]) => [a, b, c].map((n, i) => note(n, 2, 0.075, 'strings', i > 0))),
+  // trompas em marcha: a quinta do acorde puxando o passo
+  counterMelody: CITY_BARS.flatMap(([, , a, , c]) => [[a, 0.75], [a, 0.25], [c, 0.5], [a, 0.5]].map(([n, d]) => note(n as string, d as number, 0.08, 'organ'))),
+  percussion: undefined as Note[] | undefined, // os tambores de guerra são gerados pelo engine
 };
 
 // ===== Masmorra: exploração, passos cautelosos e ecos (Ré menor) =====
