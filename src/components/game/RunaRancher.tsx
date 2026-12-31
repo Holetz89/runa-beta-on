@@ -3124,12 +3124,12 @@ export default function RunaRancher() {
       },
       // ===== v0.41: rr.dungeon() — força descoberta de masmorra (debug) =====
       // Gera uma masmorra no mapa para teste. Requer desbloqueio do console.
-      dungeon(type?: 'caverna' | 'derrelito' | 'masmorra') {
+      dungeon(type?: 'caverna' | 'derrelito' | 'masmorra', dark?: boolean) {
         if (!consoleUnlocked) return 'Console locked. Comandos de modificação requerem desbloqueio do desenvolvedor.';
         const gs = gsRef.current;
         if (!gs.monster) return 'Nenhum monstro ativo!';
         const seed = (gs.monster.seed ?? gs.day) ^ (gs.day * 31);
-        gs.dungeon = generateDungeon(seed, gs.monster.level, gs.day, type);
+        gs.dungeon = generateDungeon(seed, gs.monster.level, gs.day, type, dark);
         autoSave();
         rerender();
         return `${getDungeonTypeDef(gs.dungeon.type).name} gerada! Nível ${gs.dungeon.level}, ${gs.dungeon.rooms.length} salas. Vá ao mapa para explorar.`;

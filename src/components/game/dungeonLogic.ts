@@ -53,6 +53,11 @@ import {
   PEDESTAL_NOTHING_STEP,
   PEDESTAL_MAX_FAVOR,
   DUNGEON_REPOPULATE_CHANCE,
+  DARK_DUNGEON_CHANCE,
+  DARK_HP_MULT,
+  DARK_ATTACK_MULT,
+  DARK_GUARD_MULT,
+  DARK_REWARD_MULT,
 } from './dungeonConfig';
 
 // Re-exporta para manter as importações existentes funcionando.
@@ -325,6 +330,25 @@ function rollSearchTreasure(rng: () => number, dungeonLevel: number): { gold?: n
   return { itemId: pick(FUSION_CATALYST_IDS), itemCount: 1 }; // 0,5%
 }
 
+// Monstro de masmorra sombria: mais vida e golpes mais fortes.
+function darkEnemy(e: Enemy): Enemy {
+  const up = (v: number, m: number) => Math.round(v * m);
+  const maxHp = up(e.maxHp, DARK_HP_MULT);
+  return {
+    ...e, maxHp, hp: maxHp,
+    attack: up(e.attack, DARK_ATTACK_MULT), magic: up(e.magic, DARK_ATTACK_MULT),
+    defense: up(e.defense, DARK_GUARD_MULT), speed: up(e.speed, DARK_GUARD_MULT),
+  };
+}
+
+function darkLoot<T extends { gold?: number; itemId?: string; itemCount?: number }>(loot: T, dark: boolean): T {
+  if (!dark) return loot;
+  if (loot.gold) loot.gold = Math.round(loot.gold * DARK_REWARD_MULT);
+  // Só consumíveis e materiais ganham uma unidade a mais.
+  if (loot.itemId && SIMPLE_TREASURE_ITEMS.includes(loot.itemId)) loot.itemCount = (loot.itemCount || 1) + 1;
+  return loot;
+}
+
 // ===== Geração principal =====
 // Cria uma nova masmorra completa (BSP + salas + conteúdo).
 // seed: derivada do ranchSeed/dia para determinismo por jogador.
@@ -333,18 +357,21 @@ export function generateDungeon(
   playerLevel: number,
   currentDay: number,
   type?: DungeonType,
+  forceDark?: boolean,
 ): DungeonState {
   const rng = mulberry32((seed ^ 0x44554E47) >>> 0 || 1); // salt 'DUNG'
   const dType = type ?? DUNGEON_TYPES[Math.floor(rng() * DUNGEON_TYPES.length)].type;
   const level = getDungeonLevel(playerLevel, rng);
   const dungeonId = `dungeon_${currentDay}_${Math.floor(rng() * 9999)}`;
 
+  const dark = forceDark ?? mulberry32((seed ^ 0x4441524B) >>> 0 || 1)() < DARK_DUNGEON_CHANCE; // salt 'DARK'
+
   // v0.41.5: Área do labirinto: 700x500 (renderiza escalado na tela).
   const AREA_W = 700;
   const AREA_H = 500;
 
   // 1. Spawn aleatório de salas com aspect ratio controlado (0.7-1.3 — sem retângulos altos)
-  const ROOM_COUNT = 12 + Math.floor(rng() * 7); // 12-18 salas
+  const ROOM_COUNT = 12 + Math.floor(rng() * 7) + (dark ? 4 : 0); // 12-18 salas (sombria: 16-22)
   const candidates: RoomCandidate[] = [];
   for (let i = 0; i < ROOM_COUNT; i++) {
     const w = 48 + Math.floor(rng() * 32); // 48-80px
@@ -465,6 +492,7 @@ export function generateDungeon(
   if (bossRoom.id !== entrance.id) bossRoom.cleared = false;
   bossRoom.content = 'boss';
   bossRoom.monster = generateEnemy(level, 3, level + 3) as Enemy;
+  if (dark) bossRoom.monster = darkEnemy(bossRoom.monster);
   (bossRoom.monster as any).isBossMonster = true;
 
   // v0.41.5: Computa o caminho principal (entrada -> boss) via BFS com parents.
@@ -494,7 +522,7 @@ export function generateDungeon(
   }
 
   // Decide se a masmorra tem relíquia da guilda (ver dungeonConfig.ts).
-  const hasGuildRelic = rng() < DUNGEON_RELIC_CHANCE;
+  const hasGuildRelic = rng() < DUNGEON_RELIC_CHANCE * (dark ? DARK_REWARD_MULT : 1);
   let relicType: RelicType | undefined;
   if (hasGuildRelic) {
     relicType = RELIC_DEFS[Math.floor(rng() * RELIC_DEFS.length)].type;
@@ -525,21 +553,22 @@ export function generateDungeon(
       r.content = 'hidden';
       r.revealed = false;
       // 50% das ocultas têm tesouro interno.
-      if (rng() < 0.5) r.treasure = rollTreasure(rng, level);
-    } else if (roll < 0.40) {
+      if (rng() < 0.5) r.treasure = darkLoot(rollTreasure(rng, level), dark);
+    } else if (roll < (dark ? 0.48 : 0.40)) {
       r.content = 'monster';
       r.monster = generateEnemy(level, 1, level + 2) as Enemy;
-    } else if (roll < 0.58) {
+      if (dark) r.monster = darkEnemy(r.monster);
+    } else if (roll < (dark ? 0.62 : 0.58)) {
       r.content = 'treasure';
-      r.treasure = rollTreasure(rng, level);
-    } else if (roll < 0.72) {
+      r.treasure = darkLoot(rollTreasure(rng, level), dark);
+    } else if (roll < (dark ? 0.84 : 0.72)) {
       // v0.42: Armadilha — tipo aleatório (NUNCA revelado ao jogador). Sem
       //   "ação pré-definida": a escolha é do jogador no momento em que dispara.
       //   A sala parece vazia no mapa — a armadilha fica oculta até ser acionada
       //   (ou identificada via Busca, o que a marca com um sinal laranja).
       r.content = 'trap';
       r.trapType = (['damage', 'energy_drain', 'debuff'] as TrapType[])[Math.floor(rng() * 3)];
-    } else if (roll < 0.82) {
+    } else if (roll < (dark ? 0.90 : 0.82)) {
       // v0.41.6: Pedestal misterioso.
       r.content = 'pedestal';
     } else {
@@ -578,6 +607,7 @@ export function generateDungeon(
     discoveredDay: currentDay,
     expiresDay: currentDay + DUNGEON_DURATION_DAYS,
     level,
+    dark,
     levelRevealed: false,
     rooms,
     entranceRoomId: entrance.id,
@@ -697,7 +727,7 @@ export function searchRoom(d: DungeonState, rng: () => number): SearchResult {
   if (!cur.searchedOut) {
     cur.searchedOut = true;
     if (rng() < SEARCH_ITEM_CHANCE) {
-      const t = rollSearchTreasure(rng, d.level);
+      const t = darkLoot(rollSearchTreasure(rng, d.level), !!d.dark);
       result.foundLoot = true;
       result.gold = t.gold;
       result.itemId = t.itemId;
@@ -911,6 +941,7 @@ export function repopulateRooms(d: DungeonState, rng: () => number): void {
   for (const r of d.rooms) {
     if (r.content === 'monster' && r.cleared && rng() < DUNGEON_REPOPULATE_CHANCE) {
       r.monster = generateEnemy(d.level, 1, d.level + 2) as Enemy;
+      if (d.dark) r.monster = darkEnemy(r.monster);
       r.cleared = false;
       r.explored = true;        // continua explorada (clareia no mapa)
       r.repopulated = true;     // marca como bloqueio misterioso (mostra "?")

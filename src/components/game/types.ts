@@ -569,6 +569,7 @@ export interface DungeonState {
   discoveredDay: number;
   expiresDay: number;              // discoveredDay + 30 (validade 1 mês corrido)
   level: number;                   // nível base (playerLevel ± 2)
+  dark?: boolean;                  // masmorra sombria (mais difícil, prêmios maiores)
   levelRevealed: boolean;          // false = "??" no mapa; true após primeiro combate
   rooms: DungeonRoom[];
   entranceRoomId: number;

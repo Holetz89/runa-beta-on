@@ -25,6 +25,7 @@ import {
   resetToEntrance, hasAdjacentHidden, resolveTrap, activatePedestal,
   type TrapResult, type PedestalResult,
 } from '../dungeonLogic';
+import { DARK_TRAP_MULT } from '../dungeonConfig';
 import { drawDungeonArt } from '../dungeonArt';
 import { drawMonster, gE } from '../monsterDraw';
 import type { TrapAction } from '../types';
@@ -154,6 +155,20 @@ export default function DungeonScreen({
       setPedestalResult(null);
     }
   }, [d?.id]);
+
+  // Aviso ao entrar numa masmorra sombria (uma vez por masmorra).
+  const darkWarned = useRef<string | null>(null);
+  useEffect(() => {
+    if (screen !== 'dungeon' || !d?.dark || isBossDefeated(d) || darkWarned.current === d.id) return;
+    darkWarned.current = d.id;
+    setDiscoveryModal({
+      type: 'dark',
+      title: 'Masmorra Sombria',
+      icon: 'fa-eye',
+      color: '#a855f7',
+      body: <p style={{ color: '#d8b4fe', fontSize: 14, fontStyle: 'italic' }}>Algo sombrio espreita aqui...</p>,
+    });
+  }, [screen, d]);
 
   // v0.41.8: Ao entrar na tela da masmorra com o boss derrotado, mostra o modal
   //   "a masmorra começa a se desfazer..." — apenas uma vez por masmorra.
@@ -486,7 +501,14 @@ export default function DungeonScreen({
               centralizado verticalmente quando o painel lateral era mais alto) e
               o log de EXPLORAÇÃO agora fica ABAIXO da janela do mapa. */}
           <div className="flex-1 min-w-0 flex flex-col gap-3">
-            <div className="rr-pix rr-pix-panel p-2 w-full" style={{ background: 'linear-gradient(180deg, #2a2014, #191009)' }}>
+            <div className="rr-pix rr-pix-panel p-2 w-full" style={{ position: 'relative', background: 'linear-gradient(180deg, #2a2014, #191009)' }}>
+              {d.dark && (
+                <div className="rr-fireflies" aria-hidden="true">
+                  {Array.from({ length: 16 }, (_, i) => (
+                    <span key={i} style={{ left: `${(i * 37 + 11) % 96}%`, top: `${(i * 53 + 7) % 92}%`, animationDelay: `${-(i * 0.73)}s`, animationDuration: `${4 + (i % 5)}s` }} />
+                  ))}
+                </div>
+              )}
               <canvas
                 ref={canvasRef}
                 width={640}
@@ -712,7 +734,7 @@ export default function DungeonScreen({
         ];
         const handleTrapAction = (action: TrapAction) => {
           const rng = mulberry32((d!.seed ^ r.id ^ Date.now()) >>> 0);
-          const result = resolveTrap(r, action, rng, d!.level, stats);
+          const result = resolveTrap(r, action, rng, Math.round(d!.level * (d!.dark ? DARK_TRAP_MULT : 1)), stats);
           setTrapResult(result);
           const g = gsRef.current;
           if (result.damage && g.monster) g.monster.hp = Math.max(1, g.monster.hp - result.damage);

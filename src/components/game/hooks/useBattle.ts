@@ -45,6 +45,7 @@ import { BOSS_MONSTERS, rollBoss, getRoute, getRaidBoss, FORGOTTEN_REALM_ALPHA_R
 import { getBiomeForRoute, getBiomeElementBias, rollBiomeBiasedElement } from '../combatBiomes';
 import { getItemDef, generateItemUid } from '../itemsData';
 import { DUNGEON_DISCOVERY_CHANCE, DUNGEON_MIN_STREAK, DUNGEON_TYPES, getRoomEnemy, clearCurrentRoom } from '../dungeonLogic';
+import { DARK_REWARD_MULT } from '../dungeonConfig';
 import type { DungeonType } from '../types';
 import { resolveSkillEffect, resolveSkillEffectCtx } from '../effects/skillEffectResolver';
 import { SFX, stopHeartbeatLoop } from '../sound';
@@ -1343,8 +1344,9 @@ export function useBattle(params: UseBattleParams) {
       const d = gs.dungeon;
       const isBossRoom = d.currentRoomId === d.bossRoomId;
       // Recompensas: base + nível da masmorra; boss ×3.
-      const dGold = Math.floor((8 + d.level * 4 + Math.random() * 8) * (isBossRoom ? 3 : 1));
-      const dExp = Math.floor((15 + d.level * 6 + Math.random() * 8) * (isBossRoom ? 3 : 1));
+      const darkMult = d.dark ? DARK_REWARD_MULT : 1;
+      const dGold = Math.floor((8 + d.level * 4 + Math.random() * 8) * (isBossRoom ? 3 : 1) * darkMult);
+      const dExp = Math.floor((15 + d.level * 6 + Math.random() * 8) * (isBossRoom ? 3 : 1) * darkMult);
       gs.gold += dGold;
       m.exp += dExp;
       gs.wins++;
@@ -1355,12 +1357,12 @@ export function useBattle(params: UseBattleParams) {
       clearCurrentRoom(d);
       // Drops do boss: chance de catalisador + ouro extra.
       if (isBossRoom) {
-        const bossBonusGold = 100 + d.level * 10;
+        const bossBonusGold = Math.round((100 + d.level * 10) * darkMult);
         gs.gold += bossBonusGold;
         addBattleLog(`Bônus do boss: +${bossBonusGold} ouro!`, '#ffd700');
         // 15% de chance de catalisador de fusão ao derrotar o boss.
         // v0.44.6: inclui os catalisadores CATALYST-ONLY (Pena Celeste, Olho do Deserto).
-        if (Math.random() < 0.15) {
+        if (Math.random() < (d.dark ? 0.30 : 0.15)) {
           const catalysts = ['catalyst_inferno', 'catalyst_tempest', 'catalyst_eclipse', 'catalyst_prism', 'catalyst_crypt', 'catalyst_abyss', 'catalyst_shadowflame', 'catalyst_phoenix', 'catalyst_mirage'];
           const catId = catalysts[Math.floor(Math.random() * catalysts.length)];
           if (gs.inventory) {

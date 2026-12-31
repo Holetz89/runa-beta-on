@@ -57,3 +57,14 @@ export const PEDESTAL_MAX_FAVOR = 10;
 // Ao sair da masmorra, chance de cada sala de monstro derrotado ganhar um novo
 // ocupante misterioso (0.30 = 30%).
 export const DUNGEON_REPOPULATE_CHANCE = 0.30;
+
+// ===== MASMORRA SOMBRIA =====
+// Chance de uma masmorra nova ser sombria.
+export const DARK_DUNGEON_CHANCE = 0.20;
+// Multiplicadores dos monstros: vida 1.5x, golpes 1.3x, defesa e velocidade 1.15x.
+export const DARK_HP_MULT = 1.5;
+export const DARK_ATTACK_MULT = 1.3;
+export const DARK_GUARD_MULT = 1.15;
+// Armadilhas mais fortes e prêmios maiores.
+export const DARK_TRAP_MULT = 1.5;
+export const DARK_REWARD_MULT = 1.5;
