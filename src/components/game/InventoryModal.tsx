@@ -54,6 +54,17 @@ const FILTERS: { id: TabId; label: string; icon: string }[] = [
   { id: 'fusion_catalyst', label: 'Catalisadores', icon: 'fa-atom' },
 ];
 
+type SortId = 'category' | 'name' | 'qty' | 'rarity';
+const SORTS: { id: SortId; label: string }[] = [
+  { id: 'category', label: 'Categoria' },
+  { id: 'name', label: 'Nome (A-Z)' },
+  { id: 'qty', label: 'Quantidade' },
+  { id: 'rarity', label: 'Raridade' },
+];
+const RARITY_RANK: Record<string, number> = { common: 0, uncommon: 1, rare: 2, epic: 3, legendary: 4 };
+const CATEGORY_RANK: Record<string, number> = { consumable: 0, material: 1, equipment: 2, fusion_catalyst: 3 };
+const plain = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
 export function InventoryModal(props: InventoryModalProps) {
   const {
     inventory, gold, monster, initialTab,
@@ -66,6 +77,8 @@ export function InventoryModal(props: InventoryModalProps) {
   const [activeTab, setActiveTab] = useState<TabId>(initialTab || 'all');
   const [filterDropdownOpen, setFilterDropdownOpen] = useState(false);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);  // itemId (stackable) or uid (equipment)
+  const [search, setSearch] = useState('');
+  const [sortBy, setSortBy] = useState<SortId>('category');
   const [craftOpen, setCraftOpen] = useState(false);
   const [sellQty, setSellQty] = useState(1);
   const [craftQty, setCraftQty] = useState(1);
@@ -111,6 +124,21 @@ export function InventoryModal(props: InventoryModalProps) {
     }
     return collect(activeTab);
   })();
+
+  // Busca por nome (sem ligar para acentos) e ordenação, depois do filtro de categoria.
+  // Empates sempre se resolvem pelo nome. Equipamentos repetidos contam juntos na quantidade.
+  const copies = new Map<string, number>();
+  for (const v of visibleItems) copies.set(v.def.id, (copies.get(v.def.id) || 0) + v.qty);
+  const query = plain(search.trim());
+  const shownItems = visibleItems
+    .filter((v) => !query || plain(v.def.name).includes(query))
+    .sort((a, b) => {
+      const by = sortBy === 'qty' ? copies.get(b.def.id)! - copies.get(a.def.id)!
+        : sortBy === 'rarity' ? RARITY_RANK[b.def.rarity] - RARITY_RANK[a.def.rarity]
+        : sortBy === 'category' ? CATEGORY_RANK[a.def.category] - CATEGORY_RANK[b.def.category]
+        : 0;
+      return by || a.def.name.localeCompare(b.def.name, 'pt-BR');
+    });
 
   // Item selecionado atual (def + dados extras) — sem useMemo (mesma razão acima)
   const selectedItem = (() => {
@@ -207,18 +235,40 @@ export function InventoryModal(props: InventoryModalProps) {
           </div>
         )}
 
+        {/* Busca por nome + ordenação */}
+        <div className="flex gap-2 mb-2" style={{ flexShrink: 0 }}>
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => { setSearch(e.target.value); setSelectedKey(null); }}
+            placeholder="Buscar por nome"
+            aria-label="Buscar item por nome"
+            className="rounded px-2 py-1"
+            style={{ flex: 1, minWidth: 0, fontSize: 16, background: 'rgba(0,0,0,0.3)', border: '1px solid var(--rr-br)', color: 'var(--rr-t)' }}
+          />
+          <select
+            value={sortBy}
+            onChange={(e) => { setSortBy(e.target.value as SortId); SFX.click(); }}
+            aria-label="Ordenar itens"
+            className="rounded px-1 py-1"
+            style={{ flexShrink: 0, fontSize: 16, background: 'var(--rr-c)', border: '1px solid var(--rr-br)', color: 'var(--rr-t)' }}
+          >
+            {SORTS.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+          </select>
+        </div>
+
         {/* Content: grid (esquerda) + filtro+descrição (direita) */}
         <div className="flex gap-2 flex-1 overflow-hidden" style={{ minHeight: 0 }}>
           {/* Esquerda: grid de itens */}
           <div className="flex-1 overflow-y-auto" style={{ minHeight: 200 }}>
-            {visibleItems.length === 0 ? (
+            {shownItems.length === 0 ? (
               <div className="text-center py-8 text-xs" style={{ color: 'var(--rr-m)' }}>
                 <i className="fas fa-box-open text-2xl mb-2 block" style={{ opacity: 0.3 }}></i>
-                Nenhum item nesta categoria.
+                {query ? 'Nenhum item com esse nome.' : 'Nenhum item nesta categoria.'}
               </div>
             ) : (
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(70px, 1fr))', gap: 6, padding: 2 }}>
-                {visibleItems.map((item) => {
+                {shownItems.map((item) => {
                   const isEquipped = item.uid === monsterEquippedUid;
                   const rarityColor = RARITY_COLORS[item.def.rarity] || '#888';
                   return (
