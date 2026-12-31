@@ -147,7 +147,7 @@ export function EquipmentModal({
                 <div className="text-center">
                   <i className="fas fa-hand-pointer text-2xl mb-2 block" style={{ color: 'var(--rr-br)' }}></i>
                   <p className="text-xs" style={{ color: 'var(--rr-m)' }}>
-                    Nenhum item equipado.<br/>Clique em "Equipar" para escolher um acessorio.
+                    Nenhum item equipado.<br/>Clique em "Equipar" para escolher um acessório.
                   </p>
                 </div>
               </div>
@@ -207,7 +207,7 @@ function DescriptionBox({ def }: { def: ItemDef }) {
       {def.returnMagicPct && (
         <div className="flex flex-wrap gap-1 mb-2">
           <span className="text-[10px] px-2 py-0.5 rounded" style={{ background: 'rgba(230,126,34,.15)', color: '#e67e22', border: '1px solid rgba(230,126,34,.3)' }}>
-            <i className="fas fa-rotate mr-1"></i>Reflete {Math.round(def.returnMagicPct * 100)}% dano magico
+            <i className="fas fa-rotate mr-1"></i>Reflete {Math.round(def.returnMagicPct * 100)}% dano mágico
           </span>
         </div>
       )}

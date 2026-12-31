@@ -204,7 +204,7 @@ export default function FusionScreen({
             })}
           </div>
           <p className="text-xs mt-1" style={{ color: 'var(--rr-br)' }}>
-            <i className="fas fa-info-circle mr-1"></i>A fusao reinicia o monstro no nivel 1, herdando parte dos status dos pais.
+            <i className="fas fa-info-circle mr-1"></i>A fusão reinicia o monstro no nível 1, herdando parte dos status dos pais.
           </p>
         </div>
       )}
@@ -231,7 +231,7 @@ export default function FusionScreen({
         return (
           <div className="w-full mb-3 rr-card p-3" style={{ maxWidth: 540, borderColor: canFuse ? 'var(--rr-a)' : '#e74c3c' }}>
             <p className="rr-font-cinzel text-sm font-bold mb-2" style={{ color: 'var(--rr-al)' }}>
-              <i className="fas fa-atom mr-1"></i>Resumo da Fusao
+              <i className="fas fa-atom mr-1"></i>Resumo da Fusão
             </p>
             {/* Custo + Nivel minimo + Fusoes hoje unificados em uma linha */}
             <div className="flex justify-between items-center px-2 py-1 rounded mb-2 text-xs" style={{ background: 'rgba(0,0,0,.2)' }}>
@@ -248,12 +248,12 @@ export default function FusionScreen({
             {/* Avisos de erro */}
             {!levelOk && (
               <p className="text-xs mt-1" style={{ color: '#e74c3c' }}>
-                <i className="fas fa-exclamation-triangle mr-1"></i>Ambos precisam estar no nivel 5+!
+                <i className="fas fa-exclamation-triangle mr-1"></i>Ambos precisam estar no nível 5+!
               </p>
             )}
             {dailyLimitReached && (
               <p className="text-xs mt-1" style={{ color: '#e74c3c' }}>
-                <i className="fas fa-exclamation-triangle mr-1"></i>Limite diario atingido! Volte amanha.
+                <i className="fas fa-exclamation-triangle mr-1"></i>Limite diário atingido! Volte amanhã.
               </p>
             )}
             {!goldOk && levelOk && !dailyLimitReached && (
@@ -275,7 +275,7 @@ export default function FusionScreen({
               </div>
               {parentProgress < 0.3 && (
                 <p className="text-[10px] mt-1" style={{ color: 'var(--rr-br)' }}>
-                  <i className="fas fa-info-circle mr-1"></i>Dica: treine e suba o nivel dos pais para um filho mais forte!
+                  <i className="fas fa-info-circle mr-1"></i>Dica: treine e suba o nível dos pais para um filho mais forte!
                 </p>
               )}
             </div>

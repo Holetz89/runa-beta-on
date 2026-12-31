@@ -299,22 +299,22 @@ function ColiseumTutorialModal({ step, onNext, onSkip }: {
     {
       icon: 'fa-landmark',
       title: 'Bem-vindo ao Coliseu!',
-      text: 'Aqui voce participa de torneios de combate entre rancheiros. Inscreva-se com antecedencia, lute no dia do evento e ganhe ouro, tokens e itens. Torneios especiais podem promover seu rank na guilda!',
+      text: 'Aqui você participa de torneios de combate entre rancheiros. Inscreva-se com antecedência, lute no dia do evento e ganhe ouro, tokens e itens. Torneios especiais podem promover seu rank na guilda!',
     },
     {
       icon: 'fa-calendar-days',
-      title: 'Calendario — Proximos Eventos',
-      text: 'Veja os torneios dos proximos 28 dias. Clique em um torneio para ver detalhes (recompensas, custo, categoria) e se inscrever. Inscricoes abrem 1 semana antes do evento.',
+      title: 'Calendário — Próximos Eventos',
+      text: 'Veja os torneios dos próximos 28 dias. Clique em um torneio para ver detalhes (recompensas, custo, categoria) e se inscrever. Inscrições abrem 1 semana antes do evento.',
     },
     {
       icon: 'fa-clipboard-list',
       title: 'Torneios Inscritos e Recompensas',
-      text: 'A aba "Torneios Inscritos" mostra onde voce ja esta inscrito. Apos um torneio terminar, suas recompensas ficam pendentes — resgate-as na aba "Resultados" (ate 7 dias apos o evento).',
+      text: 'A aba "Torneios Inscritos" mostra onde você já está inscrito. Após um torneio terminar, suas recompensas ficam pendentes — resgate-as na aba "Resultados" (até 7 dias após o evento).',
     },
     {
       icon: 'fa-trophy',
-      title: 'Categorias e Bebida Energetica',
-      text: 'Torneios sao limitados por categoria: Regional (Bronze-Prata), Grande (ate Ouro), Ascensao (ate Platina) e Campeoes (Diamante). Batalhas do torneio nao custam energia inicial, e voce pode usar uma bebida energetica (+40 energia) uma vez por torneio.',
+      title: 'Categorias e Bebida Energética',
+      text: 'Torneios são limitados por categoria: Regional (Bronze-Prata), Grande (até Ouro), Ascensão (até Platina) e Campeões (Diamante). Batalhas do torneio não custam energia inicial, e você pode usar uma bebida energética (+40 energia) uma vez por torneio.',
     },
   ];
   const current = steps[step] || steps[0];
@@ -371,7 +371,7 @@ function ColiseumTutorialModal({ step, onNext, onSkip }: {
             {isLast ? (
               <><i className="fas fa-check mr-1"></i>Entendi!</>
             ) : (
-              <><i className="fas fa-arrow-right mr-1"></i>Proximo</>
+              <><i className="fas fa-arrow-right mr-1"></i>Próximo</>
             )}
           </button>
         </div>

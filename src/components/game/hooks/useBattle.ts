@@ -252,7 +252,7 @@ export function useBattle(params: UseBattleParams) {
         return;
       }
       if (rollSadRefusal(m)) {
-        addToast(`${m.name} se recusou a fazer o que voce pediu, pois esta triste.`, 'danger');
+        addToast(`${m.name} se recusou a fazer o que você pediu, pois está triste.`, 'danger');
         SFX.error();
         // monstros infiéis contam o dia
         gs.day++;
@@ -267,7 +267,7 @@ export function useBattle(params: UseBattleParams) {
       const route = routeId ? getRoute(routeId) : undefined;
       // verifica nível mínimo da rota (definido em battleRoutes.ts)
       if (route && route.minLevel && m.level < route.minLevel) {
-        addToast(`Requer nivel ${route.minLevel}`, 'danger');
+        addToast(`Requer nível ${route.minLevel}`, 'danger');
         SFX.error(); return;
       }
       // LIST-0609-BATCH3: bloqueia entrada em rotas elementais já conquistadas na semana.
@@ -931,7 +931,7 @@ export function useBattle(params: UseBattleParams) {
       return;
     }
     if (rollSadRefusal(m)) {
-      addToast(`${m.name} se recusou a fazer o que voce pediu, pois esta triste.`, 'danger');
+      addToast(`${m.name} se recusou a fazer o que você pediu, pois está triste.`, 'danger');
       SFX.error();
       return;
     }
@@ -1104,7 +1104,7 @@ export function useBattle(params: UseBattleParams) {
       // Boss elemental da rota — loga com aviso especial de BOSS ELEMENTAL.
       b.log.push({ msg: `⚠ BOSS ELEMENTAL: ${enemy.name} apareceu! (Nv.${enemy.level})`, color: '#ff6b35' });
     } else if (b.streak > 0) {
-      b.log.push({ msg: `Um ${enemy.name} apareceu! (Nv.${enemy.level}) — Sequencia: ${b.streak + 1}` });
+      b.log.push({ msg: `Um ${enemy.name} apareceu! (Nv.${enemy.level}) — Sequência: ${b.streak + 1}` });
     } else {
       b.log.push({ msg: `Um ${enemy.name} apareceu! (Nv.${enemy.level})` });
     }
@@ -1420,7 +1420,7 @@ export function useBattle(params: UseBattleParams) {
       leveledUp: m.exp >= m.expNext,
       newLevel: m.exp >= m.expNext ? m.level + 1 : undefined,
     });
-    addBattleLog(`Vitoria! +${formatGold(goldReward)} ouro, +${expReward} EXP. (Sequencia ${b.streak + 1})`);
+    addBattleLog(`Vitória! +${formatGold(goldReward)} ouro, +${expReward} EXP. (Sequência ${b.streak + 1})`);
     SFX.victory();
     trackQuest('battle_wins', 1);
     // ===== v0.34: rastreia progresso de missões da guilda =====
@@ -1744,7 +1744,7 @@ export function useBattle(params: UseBattleParams) {
           updateVignettes();
           rerender();
         } else if ((res.result as any)?.maxedOut) {
-          addToast(`${m.name} atingiu o nivel maximo (${m.maxLevel})!`, 'gold');
+          addToast(`${m.name} atingiu o nível máximo (${m.maxLevel})!`, 'gold');
           SFX.achievement();
         }
       }, 500);
@@ -1806,7 +1806,7 @@ export function useBattle(params: UseBattleParams) {
       }
       // petrified: skip turn
       if (e.petrified) {
-        addBattleLog(`${b.enemy.name} esta petrificado e nao pode agir!`);
+        addBattleLog(`${b.enemy.name} está petrificado e não pode agir!`);
         processDebuffs(b);
         b.turn = 'player';
         rerender();
@@ -2134,7 +2134,7 @@ export function useBattle(params: UseBattleParams) {
         const magStat = (p as any).magic || 10;
         const burnPctBase = Math.min(0.05, 0.01 + (magStat * 0.0005));
         e.burnPotency = burnPctBase;
-        log(`${enemy.name} esta queimando! (~${(burnPctBase * 100).toFixed(1)}% HP max/turno por stack)`);
+        log(`${enemy.name} está queimando! (~${(burnPctBase * 100).toFixed(1)}% HP máx/turno por stack)`);
         break;
       }
       case 'ventus': // atordoamento: reduz ataque por 50% por 2 turnos
@@ -2151,7 +2151,7 @@ export function useBattle(params: UseBattleParams) {
         if (!e.petrified) {
           e.petrified = true;
           e.petrifyTurns = 2;
-          log(`${enemy.name} foi petrificado! Nao podera agir!`);
+          log(`${enemy.name} foi petrificado! Não poderá agir!`);
         }
         break;
       case 'lux': // redução de precisão: 40% chance de errar por 3 turnos
@@ -2161,7 +2161,7 @@ export function useBattle(params: UseBattleParams) {
         break;
       case 'umbra': // life leech: cura 50% do dano causado no próximo ataque
         p.lifeLeechNext = true;
-        log(`${player.name} absorvera vida no proximo ataque!`);
+        log(`${player.name} absorverá vida no próximo ataque!`);
         break;
       case 'aqua': // redução de defesa
         if (!e.defReduced) {
@@ -2197,7 +2197,7 @@ export function useBattle(params: UseBattleParams) {
         // percent e impomos um piso de 1% e teto de 10% por stack para evitar degeneracao.
         const burnPctSkill = Math.min(0.1, Math.max(0.01, (potency || 5) / 100));
         target.burnPotency = burnPctSkill;
-        log(`${name} esta queimando! (~${(burnPctSkill * 100).toFixed(1)}% HP max/turno por stack)`);
+        log(`${name} está queimando! (~${(burnPctSkill * 100).toFixed(1)}% HP máx/turno por stack)`);
         break;
       }
       case 'stun':
@@ -2216,7 +2216,7 @@ export function useBattle(params: UseBattleParams) {
         if (!target.petrified) {
           target.petrified = true;
           target.petrifyTurns = turns;
-          log(`${name} foi petrificado! Nao podera agir!`);
+          log(`${name} foi petrificado! Não poderá agir!`);
         }
         break;
       case 'blind':
@@ -2995,7 +2995,7 @@ export function useBattle(params: UseBattleParams) {
         if (action === 'skill' && skillId) {
           skill = SKILLS[skillId];
           if (!skill) {
-            addToast('Skill invalida!', 'danger');
+            addToast('Skill inválida!', 'danger');
             SFX.error();
             return;
           }
@@ -3089,7 +3089,7 @@ export function useBattle(params: UseBattleParams) {
           const rel = getElementRelation(gBE(m), e.element);
           const relTag = rel.type === 'strong' ? ' (SUPER EFETIVO!)' : rel.type === 'weak' ? ' (pouco efetivo)' : '';
           const chargedTag = chargeMult > 1 ? ' (CARREGADO!)' : '';
-          const critTag = isCrit ? ' (CRITICO!)' : '';
+          const critTag = isCrit ? ' (CRÍTICO!)' : '';
           const logColor = isCrit ? '#ff6b35' : chargeMult > 1 ? '#e74c3c' : rel.type === 'strong' ? '#ff6b35' : undefined;
           addBattleLog(`${m.name} atacou! Causou ${dmg} de dano${chargedTag}${critTag}${relTag}.`, logColor);
           spawnDmgNumber(dmg, 'enemy', 'enemy');
@@ -3117,7 +3117,7 @@ export function useBattle(params: UseBattleParams) {
           const relTag = rel.type === 'strong' ? ' (SUPER EFETIVO!)' : rel.type === 'weak' ? ' (pouco efetivo)' : '';
           const chargedTag = chargeMult > 1 ? ' (CARREGADO!)' : '';
           const logColor = chargeMult > 1 ? '#e74c3c' : rel.type === 'strong' ? '#ff6b35' : undefined;
-          addBattleLog(`${m.name} usou magia! Causou ${dmg} de dano magico${chargedTag}${relTag}.`, logColor);
+          addBattleLog(`${m.name} usou magia! Causou ${dmg} de dano mágico${chargedTag}${relTag}.`, logColor);
           spawnDmgNumber(dmg, 'enemy', 'enemy');
           applyEquipDamage(b, m, dmg, 'doubleShadowPct');
           triggerShake('enemy');
@@ -3158,7 +3158,7 @@ export function useBattle(params: UseBattleParams) {
           let fleeChance = Math.min(1.0, Math.max(0.66, 0.66 + (spdRatio - 1) * 0.34));
           if (b.playerBuffs?.fleeGuaranteed) {
             fleeChance = 1.0;
-            addBattleLog(`${m.name} tem Vento Favoravel — fuga garantida!`, '#5dade2');
+            addBattleLog(`${m.name} tem Vento Favorável — fuga garantida!`, '#5dade2');
           }
           if (Math.random() < fleeChance) {
             addBattleLog(`Conseguiu fugir! (${Math.round(fleeChance * 100)}% de chance)`, '#5dade2');
@@ -3171,7 +3171,7 @@ export function useBattle(params: UseBattleParams) {
             rerender();
             return;
           } else {
-            addBattleLog(`Nao conseguiu fugir! (${Math.round(fleeChance * 100)}% de chance)`, '#e74c3c');
+            addBattleLog(`Não conseguiu fugir! (${Math.round(fleeChance * 100)}% de chance)`, '#e74c3c');
             SFX.error();
             // ===== Playtest log: registra turno do player (fuga falhou) =====
             PlaytestLog.logTurn({ b, m, actor: 'player', action: 'flee-fail' });
@@ -3246,7 +3246,7 @@ export function useBattle(params: UseBattleParams) {
         b.turn = 'enemy';
         rerender();
         setTimeout(() => enemyTurn(), 800);
-      }, 'Erro na acao de batalha');
+      }, 'Erro na ação de batalha');
     },
     [addBattleLog, rerender, onBattleWin, enemyTurn, spawnDmgNumber, triggerShake, updateVignettes, unlockAchievement],
   );
@@ -3577,7 +3577,7 @@ export function useBattle(params: UseBattleParams) {
           SFX.levelUp();
           if (res.result.isCrit) SFX.critical();
         } else if ((res.result as any)?.maxedOut) {
-          addToast(`${gs.monster!.name} atingiu o nivel maximo!`, 'gold');
+          addToast(`${gs.monster!.name} atingiu o nível máximo!`, 'gold');
           SFX.achievement();
         }
         rerender();
@@ -3611,12 +3611,12 @@ export function useBattle(params: UseBattleParams) {
       const b = gs.battle;
       if (!b || b.done || b.turn !== 'player') return;
       const def = getItemDef(itemId);
-      if (!def || !def.effect) { addToast('Item invalido!', 'danger'); SFX.error(); return; }
-      if (!def.usableInBattle) { addToast('Este item nao pode ser usado em batalha!', 'danger'); SFX.error(); return; }
+      if (!def || !def.effect) { addToast('Item inválido!', 'danger'); SFX.error(); return; }
+      if (!def.usableInBattle) { addToast('Este item não pode ser usado em batalha!', 'danger'); SFX.error(); return; }
       const inv = gs.inventory;
-      if (!inv) { addToast('Sem inventario!', 'danger'); SFX.error(); return; }
+      if (!inv) { addToast('Sem inventário!', 'danger'); SFX.error(); return; }
       const have = inv.stackable[itemId] || 0;
-      if (have <= 0) { addToast('Voce nao tem este item!', 'danger'); SFX.error(); return; }
+      if (have <= 0) { addToast('Você não tem este item!', 'danger'); SFX.error(); return; }
       inv.stackable[itemId] = have - 1;
       if (inv.stackable[itemId] <= 0) delete inv.stackable[itemId];
 
@@ -3625,7 +3625,7 @@ export function useBattle(params: UseBattleParams) {
       const eff = def.effect;
       // v0.16.2: não permite poção de cura com vida cheia
       if ((eff.kind === 'heal_hp' || eff.kind === 'heal_hp_pct') && b.player.hp >= b.player.maxHp) {
-        addToast('Vida ja esta cheia!', 'danger');
+        addToast('Vida já está cheia!', 'danger');
         SFX.error();
         if (!gs.inventory) gs.inventory = { stackable: {}, equipments: [], learnedRecipes: [] };
         gs.inventory.stackable[itemId] = (gs.inventory.stackable[itemId] || 0) + 1;

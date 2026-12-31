@@ -19,11 +19,11 @@ export async function GET(req: NextRequest) {
   try {
     const token = extractToken(req);
     if (!token) {
-      return NextResponse.json({ error: 'Nao autenticado.' }, { status: 401 });
+      return NextResponse.json({ error: 'Não autenticado.' }, { status: 401 });
     }
     const payload = verifyToken(token);
     if (!payload) {
-      return NextResponse.json({ error: 'Token invalido ou expirado.' }, { status: 401 });
+      return NextResponse.json({ error: 'Token inválido ou expirado.' }, { status: 401 });
     }
 
     // v0.44.4: garbage collection antes de localizar a sessão

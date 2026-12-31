@@ -74,7 +74,7 @@ export function canRegister(gs: any, tournament: ScheduledTournament): ColiseumO
   const minRankIdx = GUILD_RANKS.findIndex((r) => r.id === tournament.def.minRank);
   const playerRankIdx = GUILD_RANKS.findIndex((r) => r.id === playerRank.id);
   if (playerRankIdx < minRankIdx) {
-    return { ok: false, message: `Rank insuficiente. Necessario: ${tournament.def.minRank} (voce e ${playerRank.name}).`, toastType: 'danger' };
+    return { ok: false, message: `Rank insuficiente. Necessário: ${tournament.def.minRank} (você é ${playerRank.name}).`, toastType: 'danger' };
   }
   // v0.36.1: Verifica custo de inscrição
   const cost = tournament.def.entryCost;

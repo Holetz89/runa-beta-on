@@ -211,8 +211,8 @@ export function migrateMonster(m: Partial<Monster>, fv: number): Monster {
 export function getIncompatIssues(fromVer: number, toVer: number): string[] {
   const issues: string[] = [];
   if (fromVer < 2) {
-    issues.push('Adicionado nivel maximo aleatorio por monstro.');
-    issues.push('Adicionado idade e carinho diario.');
+    issues.push('Adicionado nível máximo aleatório por monstro.');
+    issues.push('Adicionado idade e carinho diário.');
     issues.push('Sistema de galeria de formas.');
   }
   if (fromVer < toVer) {
@@ -405,7 +405,7 @@ export function preloadSaveFields(gs: any, data: SaveSlotData, day: number): voi
     const hasParticipants = Array.isArray(at.participants) && at.participants.length > 0;
     const hasBye = Array.isArray(at.participants) && at.participants.some((p: any) => p?.isBye);
     if (!isPow2 || !hasParticipants || hasBye) {
-      console.warn(`[migracao v0.46] Torneio em andamento com bracket legado de ${count} participantes anulado (fim do formato de 6).`);
+      console.warn(`[migração v0.46] Torneio em andamento com bracket legado de ${count} participantes anulado (fim do formato de 6).`);
       gs.coliseum.activeTournament = null;
     }
   }

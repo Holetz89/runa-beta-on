@@ -11,28 +11,28 @@ export async function GET(req: NextRequest) {
   try {
     const token = extractToken(req);
     if (!token) {
-      return NextResponse.json({ error: 'Nao autenticado.' }, { status: 401 });
+      return NextResponse.json({ error: 'Não autenticado.' }, { status: 401 });
     }
     const payload = verifyToken(token);
     if (!payload) {
-      return NextResponse.json({ error: 'Token invalido ou expirado.' }, { status: 401 });
+      return NextResponse.json({ error: 'Token inválido ou expirado.' }, { status: 401 });
     }
 
     const { searchParams } = new URL(req.url);
     const code = searchParams.get('code');
     if (!code) {
-      return NextResponse.json({ error: 'Codigo nao fornecido.' }, { status: 400 });
+      return NextResponse.json({ error: 'Código não fornecido.' }, { status: 400 });
     }
 
     const battle = await db.pvpBattle.findUnique({ where: { code: code.toUpperCase() } });
     if (!battle) {
-      return NextResponse.json({ error: 'Batalha nao encontrada.' }, { status: 404 });
+      return NextResponse.json({ error: 'Batalha não encontrada.' }, { status: 404 });
     }
 
     const isPlayerA = battle.playerAId === payload.userId;
     const isPlayerB = battle.playerBId === payload.userId;
     if (!isPlayerA && !isPlayerB) {
-      return NextResponse.json({ error: 'Voce nao esta nesta batalha.' }, { status: 403 });
+      return NextResponse.json({ error: 'Você não está nesta batalha.' }, { status: 403 });
     }
     const mySide = isPlayerA ? 'A' : 'B';
 

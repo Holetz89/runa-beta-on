@@ -240,12 +240,12 @@ export const EL: Record<ElementKey, ElementInfo> = {
 
 // Nomes de formas — 4 formas por elemento base (3ª = lendária exclusiva)
 export const FN: Record<ElementKey, [string, string, string, string]> = {
-  ignis: ['Chama', 'Fenix', 'Inferno', 'Fenix Imperial'],
-  terra: ['Cristal', 'Golem', 'Monolito', 'Colosso de Cristal'],
+  ignis: ['Chama', 'Fênix', 'Inferno', 'Fênix Imperial'],
+  terra: ['Cristal', 'Golem', 'Monólito', 'Colosso de Cristal'],
   aqua: ['Blob', 'Serpente', 'Abismo', 'Kraken Abissal'],
-  ventus: ['Brisa', 'Vortice', 'Furacao', 'Tufao Celestial'],
+  ventus: ['Brisa', 'Vórtice', 'Furacão', 'Tufão Celestial'],
   umbra: ['Espinho', 'Espectro', 'Pesadelo', 'Devorador de Almas'],
-  lux: ['Orbe', 'Estrela', 'Constelacao', 'Seraph Solar'],
+  lux: ['Orbe', 'Estrela', 'Constelação', 'Seraph Solar'],
 };
 
 // Pares exclusivos (fusão de opostos gera forma exclusiva form=2)
@@ -300,8 +300,8 @@ export interface FoodDef {
 export const FOODS: FoodDef[] = [
   // 8 alimentos conforme spec (seção 2). Comida sem stat (Ração, Maçã, Bolo, Suplemento)
   // NÃO conta no limite de 2 feeds com stat por dia.
-  { name: 'Racao', icon: 'fa-bowl-food', cost: 3, hunger: 25, hp: 0, stat: null, sv: 0, happy: 0 },
-  { name: 'Maca', icon: 'fa-apple-whole', cost: 5, hunger: 20, hp: 5, stat: null, sv: 0, happy: 1 },
+  { name: 'Ração', icon: 'fa-bowl-food', cost: 3, hunger: 25, hp: 0, stat: null, sv: 0, happy: 0 },
+  { name: 'Maçã', icon: 'fa-apple-whole', cost: 5, hunger: 20, hp: 5, stat: null, sv: 0, happy: 1 },
   { name: 'Carne', icon: 'fa-drumstick-bite', cost: 12, hunger: 30, hp: 0, stat: 'attack', sv: 1, happy: 2 },
   { name: 'Peixe', icon: 'fa-fish', cost: 10, hunger: 25, hp: 0, stat: 'speed', sv: 1, happy: 2 },
   { name: 'Erva', icon: 'fa-leaf', cost: 8, hunger: 15, hp: 0, hpPct: 0.05, stat: 'magic', sv: 1, happy: 0 },
@@ -322,8 +322,8 @@ export interface TrainDef {
 }
 
 export const TRAINS: TrainDef[] = [
-  { name: 'Forca', icon: 'fa-hand-fist', stat: 'attack', gain: 3, cost: 10, enCost: 20 },
-  { name: 'Resistencia', icon: 'fa-shield-halved', stat: 'defense', gain: 3, cost: 10, enCost: 20 },
+  { name: 'Força', icon: 'fa-hand-fist', stat: 'attack', gain: 3, cost: 10, enCost: 20 },
+  { name: 'Resistência', icon: 'fa-shield-halved', stat: 'defense', gain: 3, cost: 10, enCost: 20 },
   { name: 'Agilidade', icon: 'fa-bolt', stat: 'speed', gain: 3, cost: 10, enCost: 20 },
   { name: 'Arcano', icon: 'fa-wand-sparkles', stat: 'magic', gain: 3, cost: 10, enCost: 20 },
 ];
@@ -351,10 +351,10 @@ export const FUS_NAMES: Record<string, string> = {
   'ignis+lux': 'Solar',
   'ignis+terra': 'Magma',
   'ignis+umbra': 'Bruma',
-  'ignis+ventus': 'Fumaca',
+  'ignis+ventus': 'Fumaça',
   'lux+terra': 'Cristal',
-  'lux+umbra': 'Crepusculo',
-  'lux+ventus': 'Zefiro',
+  'lux+umbra': 'Crepúsculo',
+  'lux+ventus': 'Zéfiro',
   'terra+umbra': 'Barro Negro',
   'terra+ventus': 'Areia',
   'umbra+ventus': 'Vazio',

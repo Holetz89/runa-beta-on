@@ -48,7 +48,7 @@ type TabId = 'all' | 'consumable' | 'material' | 'equipment' | 'fusion_catalyst'
 
 const FILTERS: { id: TabId; label: string; icon: string }[] = [
   { id: 'all', label: 'Todos', icon: 'fa-list' },
-  { id: 'consumable', label: 'Consumiveis', icon: 'fa-flask' },
+  { id: 'consumable', label: 'Consumíveis', icon: 'fa-flask' },
   { id: 'material', label: 'Materiais', icon: 'fa-gem' },
   { id: 'equipment', label: 'Equipamentos', icon: 'fa-shield-halved' },
   { id: 'fusion_catalyst', label: 'Catalisadores', icon: 'fa-atom' },
@@ -173,7 +173,7 @@ export function InventoryModal(props: InventoryModalProps) {
         <div className="flex justify-between items-center mb-2 sticky top-0" style={{ background: 'var(--rr-c)', zIndex: 10, padding: '4px 0' }}>
           <div className="flex items-center gap-3">
             <h3 className="rr-font-cinzel text-lg font-bold" style={{ color: 'var(--rr-al)' }}>
-              <i className="fas fa-bag-shopping mr-2"></i>Inventario
+              <i className="fas fa-bag-shopping mr-2"></i>Inventário
             </h3>
             <span className="text-xs" style={{ color: '#f0c040' }}>
               <i className="fas fa-coins mr-1"></i>{formatGold(gold)}
@@ -202,7 +202,7 @@ export function InventoryModal(props: InventoryModalProps) {
             </span>
             <span style={{ color: equippedItemDef ? RARITY_COLORS[equippedItemDef.rarity] : 'var(--rr-br)' }}>
               <i className={`fas ${equippedItemDef?.icon || 'fa-circle'} mr-1`}></i>
-              {equippedItemDef ? equippedItemDef.name : 'Sem acessorio'}
+              {equippedItemDef ? equippedItemDef.name : 'Sem acessório'}
             </span>
           </div>
         )}
@@ -465,7 +465,7 @@ function ItemDetailPanel({
       {item.returnMagicPct && (
         <div className="flex flex-wrap gap-1 mb-2">
           <span className="text-[10px] px-2 py-0.5 rounded" style={{ background: 'rgba(230,126,34,.15)', color: '#e67e22', border: '1px solid rgba(230,126,34,.3)' }}>
-            <i className="fas fa-rotate mr-1"></i>Reflete {Math.round(item.returnMagicPct * 100)}% dano magico
+            <i className="fas fa-rotate mr-1"></i>Reflete {Math.round(item.returnMagicPct * 100)}% dano mágico
           </span>
         </div>
       )}
@@ -507,7 +507,7 @@ function ItemDetailPanel({
               </button>
             ) : (
               <p className="text-[10px] text-center" style={{ color: '#e74c3c' }}>
-                <i className="fas fa-ban mr-1"></i>Incompativel com este monstro
+                <i className="fas fa-ban mr-1"></i>Incompatível com este monstro
               </p>
             )}
           </>
@@ -612,7 +612,7 @@ function CraftingPanel({
           <div className="overflow-y-auto flex-shrink-0" style={{ width: '42%', maxHeight: '60vh', minHeight: 180 }}>
             {visibleRecipes.length === 0 ? (
               <p className="text-center text-xs py-6" style={{ color: 'var(--rr-m)' }}>
-                Nenhuma receita disponivel ainda.
+                Nenhuma receita disponível ainda.
               </p>
             ) : (
               <div className="flex flex-col gap-1">

@@ -12,7 +12,7 @@ export const MONSTER_NAMES: Record<ElementKey, string[]> = {
   ],
   // Terra: nomes evocando pedra, terra, montanha, robustez
   terra: [
-    'Goron', 'Tita', 'Granito', 'Onyx', 'Magna', 'Kronos', 'Pedra', 'Monolito', 'Garr', 'Boulder',
+    'Goron', 'Tita', 'Granito', 'Onyx', 'Magna', 'Kronos', 'Pedra', 'Monólito', 'Garr', 'Boulder',
     'Terra', 'Geo', 'Atlas', 'Tecton', 'Crag', 'Bedrock', 'Golem', 'Obsidian', 'Slate', 'Flint',
     'Pebble', 'Cobble', 'Granite', 'Marble', 'Quartz', 'Basalt', 'Gabbro', 'Schist', 'Talus', 'Avalon',
   ],
@@ -58,10 +58,10 @@ export const WILD_ADJECTIVES: string[] = [
 ];
 
 export const WILD_NAMES: Record<ElementKey, string[]> = {
-  ignis: ['Piranha', 'Brasa', 'Vulcao', 'Crispim', 'Escorpiao'],
-  terra: ['Golem', 'Rochedo', 'Barreira', 'Monolito', 'Tita'],
-  aqua: ['Tsunami', 'Mergulhao', 'Correnteza', 'Vortice', 'Abismo'],
-  ventus: ['Tornado', 'Redemoinho', 'Zefiro', 'Furacao', 'Tempestade'],
+  ignis: ['Piranha', 'Brasa', 'Vulcão', 'Crispim', 'Escorpião'],
+  terra: ['Golem', 'Rochedo', 'Barreira', 'Monólito', 'Tita'],
+  aqua: ['Tsunami', 'Mergulhão', 'Correnteza', 'Vórtice', 'Abismo'],
+  ventus: ['Tornado', 'Redemoinho', 'Zéfiro', 'Furacão', 'Tempestade'],
   umbra: ['Sombra', 'Eclipse', 'Noturno', 'Espectro', 'Fantasma'],
   lux: ['Aurora', 'Esplendor', 'Radiante', 'Prisma', 'Celestial'],
 };

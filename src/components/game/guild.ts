@@ -65,7 +65,7 @@ export const PREY_CATALOG: PreyDef[] = [
     form: 2,
     color: '#ff4500',
     icon: 'fa-fire-flame-curved',
-    description: 'Uma fera reptiliana cujo halito derrete rocha. Suas presas brilham como brasas vivas.',
+    description: 'Uma fera reptiliana cujo hálito derrete rocha. Suas presas brilham como brasas vivas.',
     statProfile: { atk: 1.4, def: 0.9, spd: 1.1, mag: 1.2 },
   },
   {
@@ -87,7 +87,7 @@ export const PREY_CATALOG: PreyDef[] = [
     form: 2,
     color: '#8B6914',
     icon: 'fa-mountain',
-    description: 'Um colosso de pedra e musgo que dorme por seculos. Quando acorda, a terra treme.',
+    description: 'Um colosso de pedra e musgo que dorme por séculos. Quando acorda, a terra treme.',
     statProfile: { atk: 0.9, def: 1.6, spd: 0.6, mag: 0.8 },
   },
   {
@@ -98,7 +98,7 @@ export const PREY_CATALOG: PreyDef[] = [
     form: 1,
     color: '#8899AA',
     icon: 'fa-feather-pointed',
-    description: 'Uma aguia spectral de asas cortantes. Mais rapida que o olho pode seguir.',
+    description: 'Uma águia espectral de asas cortantes. Mais rápida que o olho pode seguir.',
     statProfile: { atk: 1.2, def: 0.7, spd: 1.6, mag: 1.0 },
   },
   {
@@ -109,7 +109,7 @@ export const PREY_CATALOG: PreyDef[] = [
     form: 2,
     color: '#6B3A7D',
     icon: 'fa-ghost',
-    description: 'Uma sombra viva que se alimenta do medo. Ninguem que a viu de perto voltou para contar.',
+    description: 'Uma sombra viva que se alimenta do medo. Ninguém que a viu de perto voltou para contar.',
     statProfile: { atk: 1.1, def: 1.0, spd: 1.3, mag: 1.3 },
   },
   {
@@ -120,7 +120,7 @@ export const PREY_CATALOG: PreyDef[] = [
     form: 1,
     color: '#FFD700',
     icon: 'fa-sun',
-    description: 'Uma criatura de luz pura. Sua presenca queima os impios e cura os justos.',
+    description: 'Uma criatura de luz pura. Sua presença queima os ímpios e cura os justos.',
     statProfile: { atk: 1.0, def: 1.1, spd: 1.1, mag: 1.5 },
   },
   {
@@ -131,7 +131,7 @@ export const PREY_CATALOG: PreyDef[] = [
     form: 2,
     color: '#ff6b35',
     icon: 'fa-volcano',
-    description: 'Um tita de magma que dorme nos vulcoes. Seu sangue e lava viva.',
+    description: 'Um titã de magma que dorme nos vulcões. Seu sangue é lava viva.',
     statProfile: { atk: 1.5, def: 1.3, spd: 0.5, mag: 1.1 },
   },
   {
@@ -142,7 +142,7 @@ export const PREY_CATALOG: PreyDef[] = [
     form: 2,
     color: '#1a5276',
     icon: 'fa-water',
-    description: 'Uma fera das trevas oceanicas. Seus olhos brilham nas profundezas sem luz.',
+    description: 'Uma fera das trevas oceânicas. Seus olhos brilham nas profundezas sem luz.',
     statProfile: { atk: 1.3, def: 1.2, spd: 1.0, mag: 1.3 },
   },
 ];
@@ -220,7 +220,7 @@ export const GUILD_RANKS: RankDef[] = [
   },
   {
     id: 'cacador',
-    name: 'Cacador',
+    name: 'Caçador',
     prRequired: 60,
     color: '#27ae60', // verde
     icon: 'fa-crosshairs',
@@ -419,21 +419,21 @@ export const MISSION_CATALOG: {
 }[] = [
   {
     type: 'elemental',
-    title: 'Eliminacao Elemental',
+    title: 'Eliminação Elemental',
     icon: 'fa-fire-flame-simple',
     cadence: 'Semanal',
     description: 'Elimine inimigos de um elemento específico. Só vitórias do elemento-alvo contam.',
   },
   {
     type: 'alpha',
-    title: 'Abates de Ameacas',
+    title: 'Abates de Ameaças',
     icon: 'fa-skull-crossbones',
     cadence: 'Quinzenal',
     description: 'Elimine 5 ALFAs. Eles são inimigos fortes encontrados em diversas rotas.',
   },
   {
     type: 'prey',
-    title: 'Caca de Presa',
+    title: 'Caça de Presa',
     icon: 'fa-paw',
     cadence: 'Mensal',
     description: '',
@@ -472,18 +472,18 @@ export const GUILD_RECIPES: GuildRecipeOffer[] = [
   {
     id: 'guild_recipe_tonic_apprentice',
     resultItemId: 'guild_tonic_apprentice',
-    name: 'Tonico do Aprendiz',
+    name: 'Tônico do Aprendiz',
     tier: 'basic',
     tokenCost: 3,
     goldCost: 80,
     materials: { prey_essence: 1, fragment_aqua: 1 },
-    description: 'Tonico permanente: +2 ATK (cap base). 1 uso por monstro.',
+    description: 'Tônico permanente: +2 ATK (cap base). 1 uso por monstro.',
     minRank: 'recruta',
   },
   {
     id: 'guild_recipe_potion_greater',
     resultItemId: 'potion_hp_greater',
-    name: 'Pocao Maior (Receita)',
+    name: 'Poção Maior (Receita)',
     tier: 'basic',
     tokenCost: 3,
     goldCost: 60,
@@ -495,12 +495,12 @@ export const GUILD_RECIPES: GuildRecipeOffer[] = [
   {
     id: 'guild_recipe_tonic_hunter',
     resultItemId: 'guild_tonic_hunter',
-    name: 'Tonico do Cacador',
+    name: 'Tônico do Caçador',
     tier: 'rare',
     tokenCost: 8,
     goldCost: 200,
     materials: { prey_essence: 3, fragment_ventus: 2 },
-    description: 'Tonico permanente: +3 SPD (cap base). 1 uso por monstro.',
+    description: 'Tônico permanente: +3 SPD (cap base). 1 uso por monstro.',
     minRank: 'cacador',
   },
   {
@@ -518,12 +518,12 @@ export const GUILD_RECIPES: GuildRecipeOffer[] = [
   {
     id: 'guild_recipe_tonic_legend',
     resultItemId: 'guild_tonic_legend',
-    name: 'Tonico da Lenda',
+    name: 'Tônico da Lenda',
     tier: 'epic',
     tokenCost: 15,
     goldCost: 500,
     materials: { prey_essence: 5, ancient_shard: 1, essence_crystal: 2 },
-    description: 'Tonico permanente: +5 MAG (cap base). 1 uso por monstro.',
+    description: 'Tônico permanente: +5 MAG (cap base). 1 uso por monstro.',
     minRank: 'elite',
   },
   {
@@ -649,12 +649,12 @@ export const GUILD_AMULET_DEFS: ItemDef[] = [
   makeGuildAmulet('guild_amulet_aprendiz_hp_def', 'Talismã do Aprendiz (Vida+DEF)', 0, 4, 0, 0, 25, '#9e9e9e', 'uncommon'),
   makeGuildAmulet('guild_amulet_aprendiz_hp_spd', 'Talismã do Aprendiz (Vida+Vel)', 0, 0, 3, 3, 30, '#9e9e9e', 'uncommon'),
   // ===== Caçador (tier médio, stats 5-10) =====
-  makeGuildAmulet('guild_amulet_cacador_atk',    'Amuleto do Cacador (ATK)',     10, 0, 0, 0, 0, '#27ae60', 'uncommon'),
-  makeGuildAmulet('guild_amulet_cacador_def',    'Amuleto do Cacador (DEF)',     0, 10, 0, 0, 0, '#27ae60', 'uncommon'),
-  makeGuildAmulet('guild_amulet_cacador_mixed',  'Amuleto do Cacador (Misto)',   6, 6, 0, 0, 0, '#27ae60', 'uncommon'),
-  makeGuildAmulet('guild_amulet_cacador_hp_atk', 'Talismã do Cacador (Vida+ATK)', 5, 0, 0, 0, 40, '#27ae60', 'uncommon'),
-  makeGuildAmulet('guild_amulet_cacador_hp_def', 'Talismã do Cacador (Vida+DEF)', 0, 5, 0, 0, 40, '#27ae60', 'uncommon'),
-  makeGuildAmulet('guild_amulet_cacador_hp_spd', 'Talismã do Cacador (Vida+Vel)', 0, 0, 4, 4, 50, '#27ae60', 'uncommon'),
+  makeGuildAmulet('guild_amulet_cacador_atk',    'Amuleto do Caçador (ATK)',     10, 0, 0, 0, 0, '#27ae60', 'uncommon'),
+  makeGuildAmulet('guild_amulet_cacador_def',    'Amuleto do Caçador (DEF)',     0, 10, 0, 0, 0, '#27ae60', 'uncommon'),
+  makeGuildAmulet('guild_amulet_cacador_mixed',  'Amuleto do Caçador (Misto)',   6, 6, 0, 0, 0, '#27ae60', 'uncommon'),
+  makeGuildAmulet('guild_amulet_cacador_hp_atk', 'Talismã do Caçador (Vida+ATK)', 5, 0, 0, 0, 40, '#27ae60', 'uncommon'),
+  makeGuildAmulet('guild_amulet_cacador_hp_def', 'Talismã do Caçador (Vida+DEF)', 0, 5, 0, 0, 40, '#27ae60', 'uncommon'),
+  makeGuildAmulet('guild_amulet_cacador_hp_spd', 'Talismã do Caçador (Vida+Vel)', 0, 0, 4, 4, 50, '#27ae60', 'uncommon'),
   // ===== Veterano (tier médio-alto, stats 7-15) =====
   makeGuildAmulet('guild_amulet_veterano_atk',    'Amuleto do Veterano (ATK)',     15, 0, 0, 0, 0, '#2980b9', 'rare'),
   makeGuildAmulet('guild_amulet_veterano_def',    'Amuleto do Veterano (DEF)',     0, 15, 0, 0, 0, '#2980b9', 'rare'),
@@ -679,8 +679,8 @@ export const GUILD_AMULET_DEFS: ItemDef[] = [
   // --- Amuleto equilibrado raro (receita da guilda) ---
   {
     id: 'guild_amulet_balance_rare',
-    name: 'Amuleto do Equilibrio',
-    description: '+6 ATK, +6 DEF, +6 SPD, +6 MAG. Fabricado com Essencia de Presa.',
+    name: 'Amuleto do Equilíbrio',
+    description: '+6 ATK, +6 DEF, +6 SPD, +6 MAG. Fabricado com Essência de Presa.',
     icon: 'fa-circle-nodes',
     category: 'equipment',
     rarity: 'rare',
@@ -694,7 +694,7 @@ export const GUILD_AMULET_DEFS: ItemDef[] = [
   {
     id: 'guild_amulet_ascendant',
     name: 'Amuleto Ascendente',
-    description: '+12 ATK, +12 DEF, +5 SPD, +5 MAG. Reliquia de caçadores lendarios.',
+    description: '+12 ATK, +12 DEF, +5 SPD, +5 MAG. Relíquia de caçadores lendários.',
     icon: 'fa-khanda',
     category: 'equipment',
     rarity: 'epic',
@@ -707,9 +707,9 @@ export const GUILD_AMULET_DEFS: ItemDef[] = [
   // --- Tônicos permanentes da guilda (consumíveis de rancho que aumentam cap de stat) ---
   // Estes são itens que ao serem usados aplicam tempBuff permanente ao monstro ativo.
   // Implementação reusa o sistema de tônico existente (ver gameLogic.applyTonic).
-  makeGuildTonic('guild_tonic_apprentice', 'Tonico do Aprendiz', '+2 ATK permanente (cap base).', 'buff_atk', 2, '#9e9e9e'),
-  makeGuildTonic('guild_tonic_hunter',     'Tonico do Cacador',   '+3 SPD permanente (cap base).', 'buff_spd', 3, '#27ae60'),
-  makeGuildTonic('guild_tonic_legend',     'Tonico da Lenda',      '+5 MAG permanente (cap base).', 'buff_mag', 5, '#daa520'),
+  makeGuildTonic('guild_tonic_apprentice', 'Tônico do Aprendiz', '+2 ATK permanente (cap base).', 'buff_atk', 2, '#9e9e9e'),
+  makeGuildTonic('guild_tonic_hunter',     'Tônico do Caçador',   '+3 SPD permanente (cap base).', 'buff_spd', 3, '#27ae60'),
+  makeGuildTonic('guild_tonic_legend',     'Tônico da Lenda',      '+5 MAG permanente (cap base).', 'buff_mag', 5, '#daa520'),
   // --- Fragmentos elementais (vendidos por tokens, escolhidos pelo jogador) ---
   // Reaproveita os fragmentos já definidos — aqui só os IDs para validação.
 ];

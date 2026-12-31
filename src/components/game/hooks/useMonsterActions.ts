@@ -269,14 +269,14 @@ export function useMonsterActions(params: UseMonsterActionsParams) {
     }
     // ===== Expiração de buffs temporários (tônicos duram 1 semana) =====
     if (expireTempBuffs(m, gs.day)) {
-      addToast(`Os buffs temporarios de ${m.name} expiraram (passou 1 semana).`, 'info');
+      addToast(`Os buffs temporários de ${m.name} expiraram (passou 1 semana).`, 'info');
     }
     // Rastreia dias com felicidade/fome ≥ 80 ANTES de aplicar os efeitos do novo dia
     recordMonthlyStatDay(gs, m);
     if (m.hunger <= 0) {
       const hpLoss = Math.floor(m.maxHp * 0.1);
       m.hp = Math.max(0, m.hp - hpLoss);
-      addToast(`${m.name} esta faminto! Perdeu ${hpLoss} HP por falta de comida.`, 'danger');
+      addToast(`${m.name} está faminto! Perdeu ${hpLoss} HP por falta de comida.`, 'danger');
       SFX.error();
       // ===== Task 10: Malnutrition + starvation =====
       // Se o HP cair a ≤1 com fome=0, mostra modal de AVISO de desnutrição (1x).
@@ -409,7 +409,7 @@ export function useMonsterActions(params: UseMonsterActionsParams) {
           return;
         }
         if (m.hunger >= 95) {
-          addToast(m.name + ' esta cheio!', 'danger');
+          addToast(m.name + ' está cheio!', 'danger');
           SFX.error();
           return;
         }
@@ -642,7 +642,7 @@ export function useMonsterActions(params: UseMonsterActionsParams) {
               if (res.result.isCrit) SFX.critical();
               rerender();
             } else if ((res.result as any)?.maxedOut) {
-              addToast(`${m.name} atingiu o nivel maximo (${m.maxLevel})!`, 'gold');
+              addToast(`${m.name} atingiu o nível máximo (${m.maxLevel})!`, 'gold');
               SFX.achievement();
             }
           }, 300);
@@ -755,7 +755,7 @@ export function useMonsterActions(params: UseMonsterActionsParams) {
       const rarityLabel = RARITIES[rarity].name;
       showConfirm(
         'Libertar Monstro',
-        `Tem certeza que deseja libertar ${name} (${rarityLabel})? Esta acao NAO pode ser desfeita. O monstro sera perdido permanentemente.`,
+        `Tem certeza que deseja libertar ${name} (${rarityLabel})? Esta ação NÃO pode ser desfeita. O monstro será perdido permanentemente.`,
         () => {
           gs.monster = null;
           addToast(name + ' foi libertado.', 'gold');
@@ -776,7 +776,7 @@ export function useMonsterActions(params: UseMonsterActionsParams) {
       const m = gs.monster;
       if (!m) return;
       if (gs.freezer.length >= 6) {
-        addToast('CRYO cheio! (max 6)', 'danger');
+        addToast('CRYO cheio! (máx 6)', 'danger');
         SFX.error();
         return;
       }
@@ -823,7 +823,7 @@ export function useMonsterActions(params: UseMonsterActionsParams) {
       if (!m) return;
       // carinho uma vez por dia
       if (m.lastPetDay >= gs.day) {
-        addToast(`${m.name} ja recebeu carinho hoje.`, 'info');
+        addToast(`${m.name} já recebeu carinho hoje.`, 'info');
         return;
       }
       m.lastPetDay = gs.day;
@@ -846,7 +846,7 @@ export function useMonsterActions(params: UseMonsterActionsParams) {
           }, i * 120);
         }
       }
-      addToast(`Voce deu carinho a ${m.name}. +10 felicidade!`, 'success');
+      addToast(`Você deu carinho a ${m.name}. +10 felicidade!`, 'success');
       SFX.pet();
       trackQuest('pet', 1);
       rerender();
@@ -863,15 +863,15 @@ export function useMonsterActions(params: UseMonsterActionsParams) {
       if (!m) return;
       const curableMax = getCurableHpMax(m, gs.day);
       if (m.hp >= curableMax) {
-        addToast(`${m.name} esta com HP curavel cheio!`, 'info');
+        addToast(`${m.name} está com HP curável cheio!`, 'info');
         return;
       }
       if (m.hunger < 15) {
-        addToast(`${m.name} esta com muita fome para ser tratado!`, 'danger');
+        addToast(`${m.name} está com muita fome para ser tratado!`, 'danger');
         return;
       }
       if (m.energy < 10) {
-        addToast(`${m.name} esta sem energia para ser tratado!`, 'danger');
+        addToast(`${m.name} está sem energia para ser tratado!`, 'danger');
         return;
       }
       // aplica cura e custos (limita ao cap curável)
@@ -923,11 +923,11 @@ export function useMonsterActions(params: UseMonsterActionsParams) {
       const m = gs.monster;
       if (!m) return;
       if (m.hunger < 15) {
-        addToast(`${m.name} esta com muita fome para brincar!`, 'danger');
+        addToast(`${m.name} está com muita fome para brincar!`, 'danger');
         return;
       }
       if (m.energy < 15) {
-        addToast(`${m.name} esta sem energia para brincar!`, 'danger');
+        addToast(`${m.name} está sem energia para brincar!`, 'danger');
         return;
       }
       // aplica ganho e custos — Brincar dá +25 felicidade (vs +10 do carinho que é grátis)

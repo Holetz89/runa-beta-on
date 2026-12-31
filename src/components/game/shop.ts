@@ -118,7 +118,7 @@ export const SHOP_ITEMS: ShopItem[] = [
   // Elixires de stat permanente (respeitam o cap de base)
   {
     id: 'elixir_atk',
-    name: 'Elixir de Forca',
+    name: 'Elixir de Força',
     description: '+5 ATK permanente no monstro ativo.',
     icon: 'fa-hand-fist',
     cost: 150,
@@ -161,7 +161,7 @@ export const SHOP_ITEMS: ShopItem[] = [
   // Permitem que monstros no nível máximo (com stats no cap) ganhem força extra.
   {
     id: 'tonic_atk',
-    name: 'Tonico de Furia',
+    name: 'Tônico de Fúria',
     description: '+8 ATK temporário (bypassa o cap, dura 1 semana).',
     icon: 'fa-fire-flame-curved',
     cost: 80,
@@ -171,7 +171,7 @@ export const SHOP_ITEMS: ShopItem[] = [
   },
   {
     id: 'tonic_def',
-    name: 'Tonico de Guarda',
+    name: 'Tônico de Guarda',
     description: '+8 DEF temporário (bypassa o cap, dura 1 semana).',
     icon: 'fa-shield',
     cost: 80,
@@ -181,7 +181,7 @@ export const SHOP_ITEMS: ShopItem[] = [
   },
   {
     id: 'tonic_spd',
-    name: 'Tonico de Velocidade',
+    name: 'Tônico de Velocidade',
     description: '+8 SPD temporário (bypassa o cap, dura 1 semana).',
     icon: 'fa-wind',
     cost: 80,
@@ -191,7 +191,7 @@ export const SHOP_ITEMS: ShopItem[] = [
   },
   {
     id: 'tonic_mag',
-    name: 'Tonico Arcano',
+    name: 'Tônico Arcano',
     description: '+8 MAG temporário (bypassa o cap, dura 1 semana).',
     icon: 'fa-hat-wizard',
     cost: 80,

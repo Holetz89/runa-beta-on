@@ -271,7 +271,7 @@ export function useRuneSystem(params: UseRuneSystemParams) {
       const input = document.getElementById('monster-name-input') as HTMLInputElement | null;
       const n = input?.value.trim();
       if (!n) {
-        addToast('De um nome!', 'danger');
+        addToast('Dê um nome!', 'danger');
         SFX.error();
         return;
       }

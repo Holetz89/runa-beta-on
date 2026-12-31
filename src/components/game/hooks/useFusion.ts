@@ -90,7 +90,7 @@ export function useFusion(params: UseFusionParams) {
     safe(() => {
       const gs = gsRef.current;
       if (gs.freezerSel.length !== 1 || gs.monster) {
-        addToast('Selecione 1 monstro e nao tenha ativo!', 'danger');
+        addToast('Selecione 1 monstro e não tenha ativo!', 'danger');
         SFX.error();
         return;
       }
@@ -143,14 +143,14 @@ export function useFusion(params: UseFusionParams) {
         gs.lastFusionDay = gs.day;
       }
       if (gs.fusionsToday >= 2) {
-        addToast('Limite de fusoes: 2/dia', 'danger');
+        addToast('Limite de fusões: 2/dia', 'danger');
         SFX.error();
         return;
       }
 
       // === ANTI-ABUSO: Nível mínimo 5 ===
       if (f1.level < 5 || f2.level < 5) {
-        addToast('Nivel 5 min. para fundir', 'danger');
+        addToast('Nível 5 min. para fundir', 'danger');
         SFX.error();
         return;
       }
@@ -214,7 +214,7 @@ export function useFusion(params: UseFusionParams) {
         }
       }
       if (catalystMatched && FUSION_CATALYST_CONSUMED) {
-        addToast('O catalisador foi consumido pela fusao!', 'gold');
+        addToast('O catalisador foi consumido pela fusão!', 'gold');
       }
       if (newMonster.fusionData?.swapped) {
         addToast(`🎨 Cor trocada! ${newMonster.name} puxou toda a cor do outro pai.`, 'gold');
@@ -277,7 +277,7 @@ export function useFusion(params: UseFusionParams) {
       gs.fusionsToday++;
       gs.lastFusionDay = gs.day;
       // Toast de sucesso APÓS a fusão ser realizada
-      addToast(`Fusao realizada! Custo: ${formatGold(totalCost)} ouros`, 'gold');
+      addToast(`Fusão realizada! Custo: ${formatGold(totalCost)} ouros`, 'gold');
       // v0.44.5: popup comemorativo de LENDÁRIO nascido da fusão (toda vez)
       if (newMonster.rarity === 'legendary') {
         celebrateLegendary();

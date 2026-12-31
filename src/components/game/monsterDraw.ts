@@ -111,10 +111,10 @@ export function gFN(m: Monster | Enemy): string {
     const k = a + '_' + b2;
     const exclKey = a + '+' + b2;
     // Só usa nome exclusivo se o par FOR exclusivo de verdade
-    if (EXCL_PAIRS[exclKey]) return EXCL_NAMES[k] || EXCL_NAMES[b2 + '_' + a] || 'Hibrido Exclusivo';
+    if (EXCL_PAIRS[exclKey]) return EXCL_NAMES[k] || EXCL_NAMES[b2 + '_' + a] || 'Híbrido Exclusivo';
     // Par não-exclusivo: usa nome da fusão (fusionData.name) ou nome genérico
     if (m.fusionData) return m.fusionData.name;
-    return 'Hibrido';
+    return 'Híbrido';
   }
   // v0.44.5: híbrido COMUM de forma 2 (progressão, flag false) usa o nome da
   // fusão — não o nome da forma pura do bodyElement (evita um híbrido
@@ -5261,7 +5261,7 @@ export function getAllFormKeys(): GalleryForm[] {
     const [e1raw, e2raw] = pair.split('+') as [ElementKey, ElementKey];
     const [e1, e2] = [e1raw, e2raw].sort() as [ElementKey, ElementKey];
     const key = 'fx_' + e1 + '_' + e2;
-    const label = EXCL_NAMES[e1 + '_' + e2] || EXCL_NAMES[e2 + '_' + e1] || 'Hibrido Exclusivo';
+    const label = EXCL_NAMES[e1 + '_' + e2] || EXCL_NAMES[e2 + '_' + e1] || 'Híbrido Exclusivo';
     result.push({ key, element: e1, form: 2, label, bodyElement: e1, colorElement: e2, isFusion: true, isExclusive: true });
   }
   return result;

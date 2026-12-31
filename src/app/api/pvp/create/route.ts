@@ -16,17 +16,17 @@ export async function POST(req: NextRequest) {
   try {
     const token = extractToken(req);
     if (!token) {
-      return NextResponse.json({ error: 'Nao autenticado.' }, { status: 401 });
+      return NextResponse.json({ error: 'Não autenticado.' }, { status: 401 });
     }
     const payload = verifyToken(token);
     if (!payload) {
-      return NextResponse.json({ error: 'Token invalido ou expirado.' }, { status: 401 });
+      return NextResponse.json({ error: 'Token inválido ou expirado.' }, { status: 401 });
     }
 
     const { monster, skillDefs } = await req.json();
 
     if (!monster || !monster.name || !monster.element) {
-      return NextResponse.json({ error: 'Snapshot do monstro invalido.' }, { status: 400 });
+      return NextResponse.json({ error: 'Snapshot do monstro inválido.' }, { status: 400 });
     }
 
     // v0.44.4: limpa sessões velhas/duplicadas do jogador ANTES de criar
@@ -53,7 +53,7 @@ export async function POST(req: NextRequest) {
       }
     }
     if (!battle) {
-      return NextResponse.json({ error: 'Nao foi possivel gerar um codigo unico. Tente de novo.' }, { status: 500 });
+      return NextResponse.json({ error: 'Não foi possível gerar um código único. Tente de novo.' }, { status: 500 });
     }
 
     return NextResponse.json({ code: battle.code, battleId: battle.id });

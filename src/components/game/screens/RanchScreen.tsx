@@ -412,7 +412,7 @@ export default function RanchScreen({
               <i className="fas fa-coins mr-1" style={{ color: 'var(--rr-a)' }}></i>
               <span id="ranch-gold">{formatGold(gs.gold)}</span>
             </span>
-            <span className="rr-level-display rr-font-cinzel text-sm font-bold flex items-center gap-2" style={{ color: 'var(--rr-m)' }} title="Nivel do monstro">
+            <span className="rr-level-display rr-font-cinzel text-sm font-bold flex items-center gap-2" style={{ color: 'var(--rr-m)' }} title="Nível do monstro">
               <span>
                 Nv.<span id="ranch-level">{m ? m.level : '-'}</span>
                 {m ? `/${m.maxLevel}` : ''}
@@ -442,7 +442,7 @@ export default function RanchScreen({
                 return newCount > 0 ? <span className="rr-top-btn-badge">{newCount}</span> : null;
               })()}
             </button>
-            <button className="rr-top-btn" onClick={() => setDetailedStatsOpen(true)} title="Estatisticas" aria-label="Estatisticas">
+            <button className="rr-top-btn" onClick={() => setDetailedStatsOpen(true)} title="Estatísticas" aria-label="Estatísticas">
               <i className="fas fa-chart-bar"></i>
             </button>
             <button className="rr-top-btn" onClick={() => setTutorialOpen(true)} title="Como Jogar" aria-label="Como Jogar">
@@ -459,8 +459,8 @@ export default function RanchScreen({
             <button
               className="rr-top-btn rr-top-btn-settings"
               onClick={() => { setSettingsOpen(true); SFX.click(); }}
-              title="Configuracoes"
-              aria-label="Configuracoes"
+              title="Configurações"
+              aria-label="Configurações"
             >
               <i className="fas fa-gear"></i>
             </button>
@@ -745,7 +745,7 @@ export default function RanchScreen({
                                 <span id={s.id} title={s.tip} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: isCapped ? '#888' : gE(m).color, fontWeight: 800 }}>
                                   {/* +X buff badge ANTES do valor base (se houver buff) */}
                                   {hasBuff && (
-                                    <span style={{ fontSize: 9, color: '#f0c040', fontWeight: 700, background: 'rgba(240,192,64,.15)', border: '1px solid rgba(240,192,64,.4)', borderRadius: 3, padding: '0 3px' }} title={`Buff temporario +${s.buff}`}>
+                                    <span style={{ fontSize: 9, color: '#f0c040', fontWeight: 700, background: 'rgba(240,192,64,.15)', border: '1px solid rgba(240,192,64,.4)', borderRadius: 3, padding: '0 3px' }} title={`Buff temporário +${s.buff}`}>
                                       +{s.buff}
                                     </span>
                                   )}
@@ -864,15 +864,15 @@ export default function RanchScreen({
                   <button id="btn-play" className="rr-btn" onClick={playMonster} disabled={!(m.hunger >= 15 && m.energy >= 15)} title="Brincar: +15 felicidade, passa o dia, -fome, -energia">
                     <i className="fas fa-baseball mr-1"></i>Brincar
                   </button>
-                  <button id="btn-treat" data-tutorial="treat" className="rr-btn rr-span3" onClick={treatMonster} disabled={!(m.hp < m.maxHp && m.hunger >= 15 && m.energy >= 10)} title="Tratar (medicamento): +40% do HP maximo, passa o dia, -fome, -energia">
+                  <button id="btn-treat" data-tutorial="treat" className="rr-btn rr-span3" onClick={treatMonster} disabled={!(m.hp < m.maxHp && m.hunger >= 15 && m.energy >= 10)} title="Tratar (medicamento): +40% do HP máximo, passa o dia, -fome, -energia">
                     <i className="fas fa-plus mr-1"></i>Tratar
                   </button>
-                  <button id="btn-rest" className="rr-btn rr-span3" onClick={restMonster} disabled={!(m.energy < 90)} title="Descansar para avançar o dia e restaurar energia. Pode triggerar eventos!">
+                  <button id="btn-rest" className="rr-btn rr-span3" onClick={restMonster} disabled={!(m.energy < 90)} title="Descansar para avançar o dia e restaurar energia. Pode disparar eventos!">
                     <i className="fas fa-bed mr-1"></i>Descansar
                   </button>
                 </div>
                 <div className="rr-ranch-btns-grid" role="group" aria-label="Rancho">
-                  <button id="btn-inventory" className="rr-btn" onClick={() => { setInventoryOpen(true); SFX.click(); }} title="Inventario — itens, equipamentos e crafting">
+                  <button id="btn-inventory" className="rr-btn" onClick={() => { setInventoryOpen(true); SFX.click(); }} title="Inventário — itens, equipamentos e crafting">
                     <i className="fas fa-bag-shopping mr-1"></i>Inventário
                   </button>
                   <button

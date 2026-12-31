@@ -249,7 +249,7 @@ export function usePvpBattle(): UsePvpBattleResult {
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error || 'Erro ao criar sessao.');
+        setError(data.error || 'Erro ao criar sessão.');
         return { ok: false, error: data.error };
       }
       sessionCodeRef.current = data.code;
@@ -269,8 +269,8 @@ export function usePvpBattle(): UsePvpBattleResult {
       kickPolling(2500);
       return { ok: true };
     } catch (e: any) {
-      setError('Erro de conexao.');
-      return { ok: false, error: 'Erro de conexao.' };
+      setError('Erro de conexão.');
+      return { ok: false, error: 'Erro de conexão.' };
     } finally {
       setLoading(false);
     }
@@ -295,7 +295,7 @@ export function usePvpBattle(): UsePvpBattleResult {
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error || 'Erro ao entrar na sessao.');
+        setError(data.error || 'Erro ao entrar na sessão.');
         return { ok: false, error: data.error };
       }
       sessionCodeRef.current = code.toUpperCase();
@@ -314,8 +314,8 @@ export function usePvpBattle(): UsePvpBattleResult {
       kickPolling(2500);
       return { ok: true };
     } catch (e: any) {
-      setError('Erro de conexao.');
-      return { ok: false, error: 'Erro de conexao.' };
+      setError('Erro de conexão.');
+      return { ok: false, error: 'Erro de conexão.' };
     } finally {
       setLoading(false);
     }
@@ -326,7 +326,7 @@ export function usePvpBattle(): UsePvpBattleResult {
     action: PvpAction,
   ): Promise<{ ok: boolean; error?: string }> => {
     if (!sessionCodeRef.current) {
-      return { ok: false, error: 'Nenhuma sessao ativa.' };
+      return { ok: false, error: 'Nenhuma sessão ativa.' };
     }
     try {
       const res = await authFetch('/api/pvp/action', {
@@ -336,7 +336,7 @@ export function usePvpBattle(): UsePvpBattleResult {
       });
       const data = await res.json();
       if (!res.ok || !data.ok) {
-        return { ok: false, error: data.error || 'Erro ao enviar acao.' };
+        return { ok: false, error: data.error || 'Erro ao enviar ação.' };
       }
       // Atualiza estado local imediatamente
       setSession((prev) => prev ? {
@@ -357,7 +357,7 @@ export function usePvpBattle(): UsePvpBattleResult {
       }
       return { ok: true };
     } catch (e: any) {
-      return { ok: false, error: 'Erro de conexao.' };
+      return { ok: false, error: 'Erro de conexão.' };
     }
   }, []);
 
@@ -384,7 +384,7 @@ export function usePvpBattle(): UsePvpBattleResult {
       clearSession();
       return { ok: true };
     } catch (e: any) {
-      return { ok: false, error: 'Erro de conexao.' };
+      return { ok: false, error: 'Erro de conexão.' };
     }
   }, [clearSession]);
 

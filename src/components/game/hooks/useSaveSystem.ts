@@ -158,7 +158,7 @@ export function useSaveSystem(params: UseSaveSystemParams) {
           SFX.toast();
           setSaveModalMode(null);
         } else {
-          setErrorMsg('Nao foi possivel salvar o jogo. Verifique o espaco do navegador.');
+          setErrorMsg('Não foi possível salvar o jogo. Verifique o espaço do navegador.');
           SFX.error();
         }
       }, 'Erro ao salvar');
@@ -233,7 +233,7 @@ export function useSaveSystem(params: UseSaveSystemParams) {
         reader.onload = (ev) => {
           try {
             const data = JSON.parse(ev.target?.result as string) as SaveSlotData;
-            if (!data.version) throw new Error('Save invalido');
+            if (!data.version) throw new Error('Save inválido');
             // salva no primeiro slot vazio, ou slot 0
             const slots = listAllSlots();
             let slotIdx = slots.findIndex((s) => s === null);
@@ -243,7 +243,7 @@ export function useSaveSystem(params: UseSaveSystemParams) {
             SFX.toast();
             setSaveModalMode(null);
           } catch (err: any) {
-            setErrorMsg('Falha ao importar save: ' + (err?.message || 'arquivo invalido'));
+            setErrorMsg('Falha ao importar save: ' + (err?.message || 'arquivo inválido'));
             SFX.error();
           }
         };

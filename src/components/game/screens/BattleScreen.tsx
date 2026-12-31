@@ -293,7 +293,7 @@ export default function BattleScreen({
               <i className="fas fa-coins mr-1" style={{ color: 'var(--rr-a)' }}></i>
               {formatGold(gs.gold)}
             </span>
-            <span className="rr-level-display rr-font-cinzel text-xs flex items-center gap-2" style={{ color: 'var(--rr-m)' }} title="Nivel do monstro">
+            <span className="rr-level-display rr-font-cinzel text-xs flex items-center gap-2" style={{ color: 'var(--rr-m)' }} title="Nível do monstro">
               <span>
                 Nv.{m ? m.level : '-'}{m ? `/${m.maxLevel}` : ''}
                 {m && m.level >= m.maxLevel ? <span className="rr-max-level-badge">MAX</span> : null}
@@ -312,8 +312,8 @@ export default function BattleScreen({
             <button
               className="rr-top-btn rr-top-btn-settings"
               onClick={() => { setSettingsOpen(true); SFX.click(); }}
-              title="Configuracoes"
-              aria-label="Configuracoes"
+              title="Configurações"
+              aria-label="Configurações"
             >
               <i className="fas fa-gear"></i>
             </button>
@@ -506,7 +506,7 @@ export default function BattleScreen({
             </p>
             {b && b.streak > 0 && (
               <p className="text-xs mt-1" style={{ color: 'var(--rr-a)' }}>
-                Sequencia: {b.streak + 1}
+                Sequência: {b.streak + 1}
               </p>
             )}
           </div>
@@ -664,7 +664,7 @@ export default function BattleScreen({
               <button className="rr-btn rr-btn-sm rr-battle-action-btn" data-tutorial="battle-defend" onClick={() => battleAction('defend')}>
                 <i className="fas fa-shield-halved mr-1"></i>Defender<span className="rr-kbd">3</span>
               </button>
-              <button className="rr-btn rr-btn-sm rr-battle-action-btn" onClick={() => { setItemPanelOpen(true); SFX.click(); }} title="Usar item do inventario" disabled={gs.tutorialStep > 0} style={gs.tutorialStep > 0 ? { opacity: 0.3, cursor: "not-allowed" } : undefined}>
+              <button className="rr-btn rr-btn-sm rr-battle-action-btn" onClick={() => { setItemPanelOpen(true); SFX.click(); }} title="Usar item do inventário" disabled={gs.tutorialStep > 0} style={gs.tutorialStep > 0 ? { opacity: 0.3, cursor: "not-allowed" } : undefined}>
                 <i className="fas fa-bag-shopping mr-1"></i>Itens<span className="rr-kbd">5</span>
               </button>
               <button className="rr-btn rr-btn-sm rr-btn-danger rr-battle-action-btn" onClick={() => battleAction('flee')} disabled={gs.tutorialStep > 0} style={gs.tutorialStep > 0 ? { opacity: 0.3, cursor: "not-allowed" } : undefined}>
@@ -726,7 +726,7 @@ export default function BattleScreen({
                 const canCast = !onCooldown && b.player.energy >= sk.energyCost;
                 // Calcula slot original (Lvl 1, 5, 10, 15) para mostrar como subtítulo.
                 const slotLabel =
-                  sk.levelReq === 1 ? 'Basica' :
+                  sk.levelReq === 1 ? 'Básica' :
                   sk.levelReq === 5 ? 'Geral' :
                   sk.levelReq === 15 ? 'Super' :
                   sk.levelReq === 10 ? 'Elemental' : 'Skill';
@@ -1062,7 +1062,7 @@ export default function BattleScreen({
               {/* Se não há itens usáveis, mostra mensagem */}
               {!ALL_ITEMS.some((itemDef) => itemDef.category === 'consumable' && itemDef.usableInBattle && (inventory?.stackable?.[itemDef.id] || 0) > 0) && (
                 <p className="text-xs text-center" style={{ color: 'var(--rr-m)' }}>
-                  Nenhum item de batalha disponivel.
+                  Nenhum item de batalha disponível.
                 </p>
               )}
             </div>
@@ -1136,7 +1136,7 @@ export default function BattleScreen({
                   padding: 0, flex: 1, minHeight: 34, fontSize: 11, fontWeight: 700,
                 }}
                 onClick={() => { setAutoSkip((v) => !v); if (!autoRunning) setAutoRunning(true); SFX.click(); }}
-                title="Avancar streaks (pausa em alfa/boss/forte)"
+                title="Avançar streaks (pausa em alfa/boss/forte)"
               >
                 <i className="fas fa-forward"></i>
               </button>
