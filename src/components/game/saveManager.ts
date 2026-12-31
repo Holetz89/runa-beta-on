@@ -401,7 +401,7 @@ export function preloadSaveFields(gs: any, data: SaveSlotData, day: number): voi
   if (gs.coliseum && gs.coliseum.activeTournament) {
     const at: any = gs.coliseum.activeTournament;
     const count: number = at.bracket?.participants ?? 0;
-    const isPow2 = count >= 2 && (count & (count - 1)) === 0;
+    const isPow2 = count >= 4 && (count & (count - 1)) === 0;
     const hasParticipants = Array.isArray(at.participants) && at.participants.length > 0;
     const hasBye = Array.isArray(at.participants) && at.participants.some((p: any) => p?.isBye);
     if (!isPow2 || !hasParticipants || hasBye) {

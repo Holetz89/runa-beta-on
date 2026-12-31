@@ -77,10 +77,10 @@ export const TOURNAMENT_DEFS: Record<TournamentType, TournamentDef> = {
     color: '#cd7f32',
     // v0.44.9: 6→8 — fim do formato de 6 participantes (chave com 2 byes
     //   fantasma não fazia sentido). Agora todos os torneios têm chave real.
-    participants: 8,
+    participants: 4,
     noticeWeeks: 2,
     registrationWeeks: 1,
-    description: 'Torneio local aberto a todos os rancheiros. 8 participantes. Bom para ganhar experiência e ouro inicial.',
+    description: 'Torneio local e rápido: 4 participantes e prêmios simples.',
     minRank: 'recruta',
     entryCost: { type: 'gold', amount: 100, label: '100 ouro' },
     // v0.39: Regional = cap Prata (idx 1). Oponentes fracos — iniciantes.
@@ -95,8 +95,8 @@ export const TOURNAMENT_DEFS: Record<TournamentType, TournamentDef> = {
     participants: 8,
     noticeWeeks: 4,
     registrationWeeks: 1,
-    description: 'Torneio prestigioso para caçadores experientes. 8 participantes. Recompensas significativas.',
-    minRank: 'cacador',
+    description: 'Chave de 8 participantes e prêmios melhores.',
+    minRank: 'recruta',
     entryCost: { type: 'gold', amount: 300, label: '300 ouro' },
     // v0.39: Grand = cap Ouro (idx 2). Oponentes intermediários.
     maxTierIdx: 2,
@@ -113,7 +113,7 @@ export const TOURNAMENT_DEFS: Record<TournamentType, TournamentDef> = {
     participants: 16,
     noticeWeeks: 3,
     registrationWeeks: 1,
-    description: 'Torneio especial que promove seu rank na guilda. Chave grande: 16 participantes. Oponentes podem ter formas exclusivas. Pode coincidir com outros eventos.',
+    description: 'Vença para liberar a próxima categoria. 16 participantes, prêmios altos.',
     minRank: 'aprendiz',
     allowOverlap: true,
     promotesRank: true,
@@ -128,11 +128,11 @@ export const TOURNAMENT_DEFS: Record<TournamentType, TournamentDef> = {
     icon: 'fa-trophy',
     emoji: '👑',
     color: '#e74c3c',
-    participants: 8,
+    participants: 16,
     noticeWeeks: 4,
     registrationWeeks: 1,
-    description: 'Torneio lendário para veteranos+. Oponentes podem ter formas exclusivas. Recompensas excepcionais.',
-    minRank: 'veterano',
+    description: 'A elite: 16 participantes no topo da categoria, com magias próprias. Prêmios exuberantes.',
+    minRank: 'recruta',
     entryCost: { type: 'championInvite', amount: 1, label: '1 Convite de Campeão' },
     isSpecial: true,
     // v0.39: Champion = sem cap (Diamante idx 4). Oponentes lendários.
@@ -153,7 +153,7 @@ export const TOURNAMENT_DEFS: Record<TournamentType, TournamentDef> = {
     participants: 8,
     noticeWeeks: 1,
     registrationWeeks: 1,
-    description: 'Torneio especial do Festival das Flores. A categoria escala com seu rank atual na guilda.',
+    description: 'Torneio especial do Festival das Flores. Chave de 8 e item exclusivo do festival.',
     minRank: 'recruta',
     entryCost: { type: 'gold', amount: 150, label: '150 ouro' },
     isSpecial: true,
@@ -171,7 +171,7 @@ export const TOURNAMENT_DEFS: Record<TournamentType, TournamentDef> = {
     participants: 8,
     noticeWeeks: 1,
     registrationWeeks: 1,
-    description: 'Torneio especial do Festival da Noite Eterna. A categoria escala com seu rank atual na guilda.',
+    description: 'Torneio especial do Festival da Noite Eterna. Chave de 8 e item exclusivo do festival.',
     minRank: 'recruta',
     entryCost: { type: 'gold', amount: 150, label: '150 ouro' },
     isSpecial: true,
@@ -189,7 +189,7 @@ export const TOURNAMENT_DEFS: Record<TournamentType, TournamentDef> = {
     participants: 8,
     noticeWeeks: 1,
     registrationWeeks: 1,
-    description: 'Torneio especial do Festival das Abóboras. A categoria escala com seu rank atual na guilda.',
+    description: 'Torneio especial do Festival das Abóboras. Chave de 8 e item exclusivo do festival.',
     minRank: 'recruta',
     entryCost: { type: 'gold', amount: 150, label: '150 ouro' },
     isSpecial: true,
@@ -206,7 +206,7 @@ export const TOURNAMENT_DEFS: Record<TournamentType, TournamentDef> = {
     participants: 8,
     noticeWeeks: 1,
     registrationWeeks: 1,
-    description: 'Torneio especial do Festival da Estrela Guia. A categoria escala com seu rank atual na guilda.',
+    description: 'Torneio especial do Festival da Estrela Guia. Chave de 8 e item exclusivo do festival.',
     minRank: 'recruta',
     entryCost: { type: 'gold', amount: 200, label: '200 ouro' },
     isSpecial: true,
@@ -312,6 +312,46 @@ export function getRoundLetter(round: number, participants: number): string {
   return letters[fromEnd] || `R${round + 1}`;
 }
 
+// ===== Categorias =====
+// Cada rancheiro começa no Bronze; vencer a Ascensão da categoria libera a próxima.
+// A Ascensão pede também um rank mínimo na guilda (índice = categoria).
+const ASCENSION_RANKS: RankId[] = ['recruta', 'aprendiz', 'cacador', 'veterano', 'elite'];
+const ASCENSION_COSTS = [150, 300, 500, 800, 1200];
+export const CHAMPION_MIN_TIER = 2; // Campeões: Ouro, Platina e Diamante
+
+export function categoryDef(type: TournamentType, tier: number): TournamentDef {
+  const base = TOURNAMENT_DEFS[type];
+  const t = Math.max(0, Math.min(4, tier));
+  const def = { ...base, name: `${base.name} ${MONSTER_TIERS[t].name}`, maxTierIdx: t };
+  if (type === 'ascension') {
+    def.minRank = ASCENSION_RANKS[t];
+    def.entryCost = { type: 'gold', amount: ASCENSION_COSTS[t], label: `${ASCENSION_COSTS[t]} ouro` };
+    def.isSpecial = false;
+    def.description = t < 4
+      ? `Vença para liberar a categoria ${MONSTER_TIERS[t + 1].name}. 16 participantes.`
+      : 'Vença para conquistar o título de Campeão Diamante. 16 participantes.';
+  }
+  return def;
+}
+
+// Ascensão em datas fixas: dias 1 e 36 de cada estação (75 dias).
+export function getAscensionDays(fromDay: number, toDay: number): number[] {
+  const out: number[] = [];
+  for (let start = Math.floor((Math.max(1, fromDay) - 1) / 75) * 75 + 1; start <= toDay; start += 75) {
+    for (const day of [start, start + 35]) if (day >= fromDay && day <= toDay) out.push(day);
+  }
+  return out;
+}
+
+// Torneios comuns ficam na categoria liberada, ou na do monstro se ele for mais
+// fraco (um monstro novo não é jogado direto contra o Ouro). Ascensão e
+// Campeões são sempre na categoria liberada.
+export interface PlayerTiers { unlocked: number; monster?: number }
+export function tierFor(type: TournamentType, tiers: PlayerTiers): number {
+  if (type === 'ascension' || type === 'champion') return tiers.unlocked;
+  return Math.min(tiers.unlocked, tiers.monster ?? tiers.unlocked);
+}
+
 // ===== Calendário de Torneios (v0.36: aleatório determinístico por semana) =====
 // A cada semana, um RNG baseado no número da semana decide quais torneios ocorrem.
 // Regras:
@@ -333,6 +373,7 @@ export interface ScheduledTournament {
   daysUntilEvent: number;      // dias até o evento (0 = hoje)
   daysUntilRegistration: number; // dias até inscrições abrirem (-1 = já abertas)
   status: 'announced' | 'registration' | 'today' | 'past';
+  tier: number; // categoria (índice em MONSTER_TIERS)
 }
 
 // RNG determinístico (mulberry32) para gerar torneios por semana.
@@ -363,15 +404,11 @@ function getTournamentsForWeek(week: number, ranchSeed: number): TournamentType[
       result.push('regional');
     }
   }
-  // Ascension: 12% de chance, independente dos outros (pode se sobrepor)
-  const ascensionRoll = rng();
-  if (ascensionRoll < 0.12) {
-    result.push('ascension');
-  }
+  rng(); // (posição do antigo sorteio da Ascensão, hoje em datas fixas)
   // v0.36.1: Champion: 5% de chance, independente (pode se sobrepor)
   // Torneio raro e lendário — requer Convite de Campeão para participar.
   const championRoll = rng();
-  if (championRoll < 0.05) {
+  if (championRoll < 0.10) {
     result.push('champion');
   }
   // v0.40.8: Torneios de Festivais — fixos na semana do festival correspondente.
@@ -397,59 +434,51 @@ export function getTournamentCalendar(
   currentDay: number,
   windowDays: number = 28,
   ranchSeed: number = 1,
-  playerRankIdx: number = 0,
+  tiers: PlayerTiers = { unlocked: 0 },
 ): ScheduledTournament[] {
   const calendar: ScheduledTournament[] = [];
   const currentWeek = Math.floor(currentDay / 7);
   const endWeek = Math.floor((currentDay + windowDays) / 7) + 1;
-  // Order dos ranks para comparação
-  const rankOrder: RankId[] = ['recruta', 'aprendiz', 'cacador', 'veterano', 'elite', 'lenda'];
+  const push = (type: TournamentType, eventDay: number) => {
+    // Se o evento já passou (antes do dia atual), pula
+    if (eventDay < currentDay - 7) return;
+    const tier = tierFor(type, tiers);
+    const def = categoryDef(type, tier);
+    // Aviso prévio: só mostra se o evento está dentro do período de aviso
+    const noticeStartDay = eventDay - def.noticeWeeks * 7;
+    if (currentDay < noticeStartDay && eventDay > currentDay + windowDays) return;
+    const registrationOpenDay = eventDay - def.registrationWeeks * 7;
+    const daysUntilEvent = eventDay - currentDay;
+    const daysUntilRegistration = registrationOpenDay - currentDay;
+    const isToday = daysUntilEvent === 0;
+    // v0.40.8: Inscrição aberta apenas se o evento está a até 14 dias (2 semanas).
+    const MAX_REGISTRATION_DAYS_AHEAD = 14;
+    const registrationOpen = currentDay >= registrationOpenDay
+      && currentDay < eventDay
+      && daysUntilEvent <= MAX_REGISTRATION_DAYS_AHEAD;
+    let status: ScheduledTournament['status'];
+    if (daysUntilEvent < 0) status = 'past';
+    else if (isToday) status = 'today';
+    else if (registrationOpen) status = 'registration';
+    else status = 'announced';
+    calendar.push({
+      type, def, tier, eventDay,
+      eventWeek: Math.floor(eventDay / 7),
+      registrationOpenDay, registrationOpen, isToday,
+      daysUntilEvent, daysUntilRegistration, status,
+    });
+  };
+  // Ascensão primeiro: no mesmo dia, ela é o evento principal.
+  for (const day of getAscensionDays(Math.max(1, currentDay - 7), (endWeek + 1) * 7)) push('ascension', day);
   // Para cada semana na janela, determina quais torneios ocorrem
   for (let week = currentWeek; week <= endWeek; week++) {
     const types = getTournamentsForWeek(week, ranchSeed);
     for (const type of types) {
-      const def = TOURNAMENT_DEFS[type];
-      // Gating por rank: se o rank do jogador é menor que o minRank, não mostra
-      const minRankIdx = rankOrder.indexOf(def.minRank);
-      if (playerRankIdx < minRankIdx) continue;
+      if (type === 'champion' && tiers.unlocked < CHAMPION_MIN_TIER) continue;
       // O evento acontece no dia 7*week + offset (offset aleatório dentro da semana)
       const rng = weekRng(week, ranchSeed);
       rng(); // consome os primeiros rolls (já usados em getTournamentsForWeek)
-      const dayOffset = Math.floor(rng() * 7); // 0-6 (dia dentro da semana)
-      const eventDay = week * 7 + dayOffset;
-      // Se o evento já passou (antes do dia atual), pula
-      if (eventDay < currentDay - 7) continue;
-      // Aviso prévio: só mostra se o evento está dentro do período de aviso
-      const noticeStartDay = eventDay - def.noticeWeeks * 7;
-      if (currentDay < noticeStartDay && eventDay > currentDay + windowDays) continue;
-      // Calcula status
-      const registrationOpenDay = eventDay - def.registrationWeeks * 7;
-      const daysUntilEvent = eventDay - currentDay;
-      const daysUntilRegistration = registrationOpenDay - currentDay;
-      const isToday = daysUntilEvent === 0;
-      // v0.40.8: Inscrição aberta apenas se o evento está a até 14 dias (2 semanas).
-      //   Antes, torneios a 76+ dias apareciam com inscrição "aberta" (bug de janela).
-      const MAX_REGISTRATION_DAYS_AHEAD = 14;
-      const registrationOpen = currentDay >= registrationOpenDay
-        && currentDay < eventDay
-        && daysUntilEvent <= MAX_REGISTRATION_DAYS_AHEAD;
-      let status: ScheduledTournament['status'];
-      if (daysUntilEvent < 0) status = 'past';
-      else if (isToday) status = 'today';
-      else if (registrationOpen) status = 'registration';
-      else status = 'announced';
-      calendar.push({
-        type,
-        def,
-        eventDay,
-        eventWeek: week,
-        registrationOpenDay,
-        registrationOpen,
-        isToday,
-        daysUntilEvent,
-        daysUntilRegistration,
-        status,
-      });
+      push(type, week * 7 + Math.floor(rng() * 7));
     }
   }
   // Remove duplicatas (mesmo tipo + mesmo dia — pode acontecer se a janela cobrir 2 rolagens)
@@ -466,14 +495,14 @@ export function getTournamentCalendar(
 }
 
 // Retorna o torneio que está acontecendo HOJE (se houver).
-export function getTodayTournament(currentDay: number, ranchSeed: number = 1, playerRankIdx: number = 0): ScheduledTournament | null {
-  const calendar = getTournamentCalendar(currentDay, 0, ranchSeed, playerRankIdx);
+export function getTodayTournament(currentDay: number, ranchSeed: number = 1, tiers?: PlayerTiers): ScheduledTournament | null {
+  const calendar = getTournamentCalendar(currentDay, 0, ranchSeed, tiers);
   return calendar.find((t) => t.isToday) || null;
 }
 
 // Retorna torneios com inscrições abertas agora.
-export function getOpenRegistrations(currentDay: number, ranchSeed: number = 1, playerRankIdx: number = 0): ScheduledTournament[] {
-  const calendar = getTournamentCalendar(currentDay, 28, ranchSeed, playerRankIdx);
+export function getOpenRegistrations(currentDay: number, ranchSeed: number = 1, tiers?: PlayerTiers): ScheduledTournament[] {
+  const calendar = getTournamentCalendar(currentDay, 28, ranchSeed, tiers);
   return calendar.filter((t) => t.registrationOpen);
 }
 
@@ -488,207 +517,51 @@ export interface TournamentReward {
   pr?: number;
 }
 
-// v0.44.7: Premiação APENAS para os 3 primeiros colocados. O "prêmio de
-//   participação" (4º-8º) foi REMOVIDO por design — colocar fora do pódio
-//   não dá nada. Salva antigas com pendingRewards de participação continuam
-//   resgatáveis normalmente (claimPendingReward não foi alterado).
+// v0.44.7: Premiação APENAS para os 3 primeiros colocados.
 const NO_TOURNAMENT_REWARD: TournamentReward = { gold: 0, guildTokens: 0, items: [] };
 
-export function getTournamentRewards(type: TournamentType, placement: number): TournamentReward {
-  // v0.40.8: Recompensas de Festivais — intermediárias entre Regional e Grand,
-  //   mais o item exclusivo do festival correspondente.
-  if (type.startsWith('festival_')) {
-    // Itens exclusivos por festival (v0.40.8)
-    const festivalItem: Record<string, string> = {
-      festival_flores: 'flor_nectar',
-      festival_noite: 'noite_tonic',
-      festival_aboboras: 'abobora_candy',
-      festival_estrela: 'estrela_charm',
-    };
-    const exclusiveItem = festivalItem[type] || 'potion_hp_medium';
-    switch (placement) {
-      case 1:
-        return {
-          gold: 800,
-          guildTokens: 8,
-          pr: 5,
-          items: [
-            { itemId: exclusiveItem, quantity: 2 },
-            { itemId: 'essence_crystal', quantity: 2 },
-            { itemId: 'potion_hp_full', quantity: 1 },
-          ],
-        };
-      case 2:
-        return {
-          gold: 400,
-          guildTokens: 4,
-          items: [
-            { itemId: exclusiveItem, quantity: 1 },
-            { itemId: 'potion_hp_medium', quantity: 2 },
-          ],
-        };
-      case 3:
-        return {
-          gold: 200,
-          guildTokens: 2,
-          items: [{ itemId: exclusiveItem, quantity: 1 }],
-        };
-      default: // v0.44.7: sem prêmio de participação
-        return NO_TOURNAMENT_REWARD;
-    }
-  }
-  if (type === 'regional') {
-    switch (placement) {
-      case 1: // Vencedor
-        return {
-          gold: 500,
-          guildTokens: 5,
-          items: [
-            { itemId: 'essence_crystal', quantity: 2 },
-            { itemId: 'potion_hp_full', quantity: 1 },
-            { itemId: 'amulet_lucky', quantity: 1 }, // amuleto raro (sorte) — útil mas não OP
-          ],
-        };
-      case 2: // Vice
-        return {
-          gold: 300,
-          guildTokens: 3,
-          items: [
-            { itemId: 'essence_crystal', quantity: 1 },
-            { itemId: 'potion_hp_medium', quantity: 2 },
-          ],
-        };
-      case 3: // Terceiro
-        return {
-          gold: 150,
-          guildTokens: 2,
-          items: [
-            { itemId: 'fragment_ignis', quantity: 3 },
-            { itemId: 'potion_hp_small', quantity: 3 },
-          ],
-        };
-      default: // v0.44.7: sem prêmio de participação
-        return NO_TOURNAMENT_REWARD;
-    }
-  }
-  if (type === 'grand') {
-    switch (placement) {
-      case 1: // Vencedor
-        return {
-          gold: 1500,
-          guildTokens: 15,
-          pr: 10,
-          items: [
-            { itemId: 'ancient_shard', quantity: 2 },
-            { itemId: 'essence_crystal', quantity: 3 },
-            { itemId: 'amulet_mighty', quantity: 1 }, // amuleto épico (poder) — forte mas não OP
-            { itemId: 'potion_hp_full', quantity: 3 },
-          ],
-        };
-      case 2: // Vice
-        return {
-          gold: 800,
-          guildTokens: 8,
-          pr: 5,
-          items: [
-            { itemId: 'ancient_shard', quantity: 1 },
-            { itemId: 'essence_crystal', quantity: 2 },
-            { itemId: 'potion_hp_full', quantity: 1 },
-          ],
-        };
-      case 3: // Terceiro
-        return {
-          gold: 400,
-          guildTokens: 5,
-          pr: 3,
-          items: [
-            { itemId: 'essence_crystal', quantity: 2 },
-            { itemId: 'potion_hp_medium', quantity: 3 },
-          ],
-        };
-      default: // v0.44.7: sem prêmio de participação
-        return NO_TOURNAMENT_REWARD;
-    }
-  }
-  // v0.44.7 (fix código morto): as tabelas de Ascensão e Champion eram
-  //   INATINGÍVEIS — o `else` acima cobria grand+ascension+champion e
-  //   retornava sempre a tabela do Grand. Agora cada tipo tem seu bloco.
-  if (type === 'ascension') {
-    // Ascension — recompensas + PR alto para promover rank
-    switch (placement) {
-      case 1: // Vencedor — PR alto o suficiente para subir 1 rank
-        return {
-          gold: 1000,
-          guildTokens: 10,
-          pr: 25, // PR alto para garantir subida de rank
-          items: [
-            { itemId: 'ancient_shard', quantity: 2 },
-            { itemId: 'essence_crystal', quantity: 3 },
-            { itemId: 'potion_hp_full', quantity: 2 },
-          ],
-        };
-      case 2:
-        return {
-          gold: 500,
-          guildTokens: 6,
-          pr: 10,
-          items: [
-            { itemId: 'ancient_shard', quantity: 1 },
-            { itemId: 'essence_crystal', quantity: 2 },
-          ],
-        };
-      case 3:
-        return {
-          gold: 250,
-          guildTokens: 4,
-          pr: 5,
-          items: [
-            { itemId: 'essence_crystal', quantity: 2 },
-            { itemId: 'potion_hp_medium', quantity: 2 },
-          ],
-        };
-      default:
-        return NO_TOURNAMENT_REWARD;
-    }
-  }
-  // Champion — recompensas excepcionais + convites para próximos torneios
-  switch (placement) {
-    case 1: // Vencedor
-      return {
-        gold: 3000,
-        guildTokens: 20,
-        pr: 15,
-        items: [
-          { itemId: 'ancient_shard', quantity: 3 },
-          { itemId: 'essence_crystal', quantity: 5 },
-          { itemId: 'amulet_mighty', quantity: 1 },
-          { itemId: 'potion_hp_full', quantity: 5 },
-          { itemId: 'champion_invite', quantity: 1 }, // convite para defender o título
-        ],
-      };
-    case 2:
-      return {
-        gold: 1500,
-        guildTokens: 12,
-        pr: 8,
-        items: [
-          { itemId: 'ancient_shard', quantity: 2 },
-          { itemId: 'essence_crystal', quantity: 3 },
-        ],
-      };
-    case 3:
-      return {
-        gold: 700,
-        guildTokens: 8,
-        pr: 4,
-        items: [
-          { itemId: 'essence_crystal', quantity: 3 },
-          { itemId: 'potion_hp_full', quantity: 2 },
-        ],
-      };
-    default:
-      return NO_TOURNAMENT_REWARD;
-  }
+type Loot = [string, number][];
+interface PrizeRow { gold: number; tk: number; pr?: number; items: Loot }
+// Valores no Bronze (Campeões: no Ouro); ouro e tokens crescem com a categoria.
+const TIER_MULT = [1, 1.2, 1.5, 1.9, 2.4];
+const PRIZES: Record<'regional' | 'grand' | 'ascension' | 'champion', PrizeRow[]> = {
+  regional: [
+    { gold: 200, tk: 2, items: [['potion_hp_medium', 2], ['essence_crystal', 1]] },
+    { gold: 120, tk: 1, items: [['potion_hp_medium', 1]] },
+    { gold: 60, tk: 1, items: [['potion_hp_small', 2]] },
+  ],
+  grand: [
+    { gold: 700, tk: 7, pr: 10, items: [['ancient_shard', 1], ['essence_crystal', 3], ['potion_hp_full', 2], ['amulet_lucky', 1]] },
+    { gold: 400, tk: 4, pr: 5, items: [['essence_crystal', 2], ['potion_hp_full', 1]] },
+    { gold: 200, tk: 3, pr: 3, items: [['essence_crystal', 1], ['potion_hp_medium', 2]] },
+  ],
+  ascension: [
+    { gold: 1200, tk: 12, pr: 25, items: [['ancient_shard', 3], ['essence_crystal', 4], ['potion_hp_full', 3]] },
+    { gold: 600, tk: 7, pr: 10, items: [['ancient_shard', 1], ['essence_crystal', 2], ['potion_hp_full', 1]] },
+    { gold: 300, tk: 5, pr: 5, items: [['essence_crystal', 2], ['potion_hp_medium', 2]] },
+  ],
+  champion: [
+    { gold: 3000, tk: 20, pr: 25, items: [['ancient_shard', 5], ['essence_crystal', 8], ['amulet_mighty', 1], ['potion_hp_full', 5], ['champion_invite', 1]] },
+    { gold: 1500, tk: 12, pr: 12, items: [['ancient_shard', 3], ['essence_crystal', 4], ['potion_hp_full', 2]] },
+    { gold: 700, tk: 8, pr: 6, items: [['essence_crystal', 3], ['potion_hp_full', 2]] },
+  ],
+};
+const FESTIVAL_ITEMS: Record<string, string> = {
+  festival_flores: 'flor_nectar',
+  festival_noite: 'noite_tonic',
+  festival_aboboras: 'abobora_candy',
+  festival_estrela: 'estrela_charm',
+};
+
+export function getTournamentRewards(type: TournamentType, placement: number, tier: number = 0): TournamentReward {
+  const festival = type.startsWith('festival_');
+  const table = PRIZES[festival ? 'grand' : (type as keyof typeof PRIZES)];
+  const row = table?.[placement - 1];
+  if (!row) return NO_TOURNAMENT_REWARD;
+  const mult = TIER_MULT[type === 'champion' ? Math.max(0, tier - CHAMPION_MIN_TIER) * 2 : Math.max(0, Math.min(4, tier))];
+  const items = row.items.map(([itemId, quantity]) => ({ itemId, quantity }));
+  if (festival) items.unshift({ itemId: FESTIVAL_ITEMS[type] || 'potion_hp_medium', quantity: placement === 1 ? 2 : 1 });
+  return { gold: Math.round(row.gold * mult), guildTokens: Math.round(row.tk * mult), pr: row.pr, items };
 }
 
 // ===== Bracket de eliminação direta =====
@@ -737,6 +610,7 @@ export interface ColiseumState {
     monsterName: string;
     monsterTier: MonsterTier;
     monsterStatPoints: number;
+    tier?: number; // categoria da inscrição
   }>;
   // Histórico de torneios disputados
   history: {
@@ -747,6 +621,7 @@ export interface ColiseumState {
   }[];
   // Torneio em andamento (se o jogador está no meio de um)
   activeTournament: {
+    tier?: number;
     type: TournamentType;
     eventDay: number;
     bracket: TournamentBracket;
@@ -772,6 +647,8 @@ export interface ColiseumState {
   //   goldWon) foi REMOVIDO junto com a aposta. Saves antigos podem carregar
   //   o campo friendlyStats no JSON; ele é ignorado (nunca lido).
   visitedOnce: boolean;
+  unlockedTier?: number; // maior categoria liberada (0 = Bronze)
+  titles?: string[];
   // v0.35.3: Dia em que o lembrete de torneio foi exibido (evita repetir no mesmo dia).
   // -1 = nenhum lembrete exibido ainda.
   tournamentNotifiedDay: number;
@@ -798,6 +675,8 @@ export function createInitialColiseumState(): ColiseumState {
     totalWins: 0,
     bestPlacement: 0,
     visitedOnce: false,
+    unlockedTier: 0,
+    titles: [],
     tournamentNotifiedDay: -1,
     energyDrinkUsed: false,
     pendingRewards: [],
@@ -852,10 +731,7 @@ export function generateTournamentOpponents(
   eventDay: number,
   playerMonster: Monster,
   count: number,
-  // v0.46.1: índice do rank ATUAL do jogador em GUILD_RANKS (0..5). Usado
-  //   apenas pelos torneios de FESTIVAL para escalar a categoria junto com
-  //   o rank vigente (derivado do PR) — o teto nunca passa de 700 pts.
-  playerRankIdx?: number,
+  tierIdx: number = 0, // categoria do torneio
 ): { name: string; element: ElementKey; form: 0 | 1 | 2; tier: MonsterTier; level: number; statPoints: number; archetype?: OpponentArchetype }[] {
   const def = TOURNAMENT_DEFS[type];
   let seed = (eventDay * 7919 + playerMonster.seed * 31) | 0;
@@ -888,12 +764,7 @@ export function generateTournamentOpponents(
   //   (maxTierIdx) continua valendo como TETO — jogador Diamante domina um
   //   Regional (≤200 pts v0.46.1) como no design v0.39, mas NINGUÉM abaixo do
   //   diamante encara um diamante real.
-  // v0.46.1: FESTIVAIS escalam com o rank ATUAL do jogador (antes: fixo no
-  //   Diamante): Recruta→Bronze · Aprendiz→Prata · Caçador→Ouro ·
-  //   Veterano→Platina · Elite/Lenda→Diamante. O teto NUNCA passa de 700.
-  const effMaxTierIdx = type.startsWith('festival_')
-    ? Math.max(0, Math.min(4, playerRankIdx ?? 4))
-    : Math.max(0, Math.min(4, def.maxTierIdx));
+  const effMaxTierIdx = Math.max(0, Math.min(4, tierIdx));
   const rawPoints = getMonsterStatPoints(playerMonster);
   // Sem monstro (espectador sem save): usa o piso da categoria do torneio como referência.
   const playerPoints = Number.isFinite(rawPoints) && rawPoints > 0
@@ -902,11 +773,7 @@ export function generateTournamentOpponents(
   const baseLevel = Number.isFinite((playerMonster as any).level) && (playerMonster as any).level > 0
     ? (playerMonster as any).level as number
     : 10;
-  // Categoria do confronto: a do jogador, limitada pela do torneio. Os oponentes
-  // ficam perto da BASE dela; torneios maiores sobem um pouco mais na faixa.
-  let playerTierIdx = MONSTER_TIERS.findIndex((t) => playerPoints <= t.maxPoints);
-  if (playerTierIdx < 0) playerTierIdx = 4;
-  const category = Math.min(playerTierIdx, effMaxTierIdx);
+  const category = effMaxTierIdx;
   const low = MONSTER_TIERS[category].minPoints;
   const high = Math.min(MONSTER_TIERS[category].maxPoints, COLISEUM_MAX_POINTS);
   const spreadByType: Record<string, number> = { regional: 0.25, grand: 0.35, ascension: 0.4, champion: 0.5 };
@@ -931,9 +798,12 @@ export function generateTournamentOpponents(
     const formScale = form === 2 ? 1.4 : form === 1 ? 1.1 : 1.0; // mesmo fator de buildColiseumEnemy
     const roll = rng();
     // Bronze começa em 0 pontos, então ali a base é relativa ao monstro inscrito.
-    const targetBudget = category === 0
-      ? Math.max(45, Math.round(Math.min(playerPoints, high) * (0.65 + 0.25 * roll)))
-      : Math.round(low + (high - low) * spread * roll * roll);
+    // Campeões ficam perto do topo da categoria; os demais, perto do piso.
+    const targetBudget = type === 'champion'
+      ? Math.round(low + (high - low) * (0.8 + 0.2 * roll))
+      : category === 0
+        ? Math.max(45, Math.round(Math.min(playerPoints, high) * (0.65 + 0.25 * roll)))
+        : Math.round(low + (high - low) * spread * roll * roll);
     // buildColiseumEnemy multiplica statPoints pelo formScale — dividimos aqui
     // para o orçamento EFETIVO (statPoints × formScale) voltar ao alvo.
     const statPoints = Math.max(1, Math.round(targetBudget / formScale));

@@ -28,6 +28,9 @@ import {
   createInitialColiseumState,
   getTitleRoundCount,
   getBracketSize,
+  categoryDef,
+  MONSTER_TIERS,
+  type PlayerTiers,
   type TournamentReward,
 } from './coliseum';
 import { GUILD_RANKS, getRankForPR } from './guild';
@@ -46,6 +49,20 @@ export function getColiseum(gs: any): ColiseumState {
     gs.coliseum = createInitialColiseumState();
   }
   return gs.coliseum as ColiseumState;
+}
+
+// Categoria liberada e a do monstro ativo.
+export function getPlayerTiers(gs: any): PlayerTiers {
+  return {
+    unlocked: getColiseum(gs).unlockedTier ?? 0,
+    monster: gs.monster ? MONSTER_TIERS.findIndex((t) => t.id === getMonsterTier(gs.monster).id) : undefined,
+  };
+}
+
+// A chave é "tipo_dia", e o tipo pode ter "_" (festivais).
+export function parseTournamentKey(key: string): [TournamentType, number] {
+  const i = key.lastIndexOf('_');
+  return [key.slice(0, i) as TournamentType, parseInt(key.slice(i + 1))];
 }
 
 // ===== Inscrição em torneio =====
@@ -74,7 +91,7 @@ export function canRegister(gs: any, tournament: ScheduledTournament): ColiseumO
   const minRankIdx = GUILD_RANKS.findIndex((r) => r.id === tournament.def.minRank);
   const playerRankIdx = GUILD_RANKS.findIndex((r) => r.id === playerRank.id);
   if (playerRankIdx < minRankIdx) {
-    return { ok: false, message: `Rank insuficiente. Necessário: ${tournament.def.minRank} (você é ${playerRank.name}).`, toastType: 'danger' };
+    return { ok: false, message: `Rank insuficiente. Necessário: ${GUILD_RANKS[minRankIdx]?.name ?? tournament.def.minRank} (você é ${playerRank.name}).`, toastType: 'danger' };
   }
   // v0.36.1: Verifica custo de inscrição
   const cost = tournament.def.entryCost;
@@ -111,6 +128,7 @@ export function registerForTournament(gs: any, tournament: ScheduledTournament):
   col.registrations[key] = {
     registered: true,
     registeredDay: gs.day,
+    tier: tournament.tier,
     monsterName: m.name,
     monsterTier: getMonsterTier(m).id,
     monsterStatPoints: getMonsterStatPoints(m),
@@ -143,15 +161,15 @@ export interface SpectatorTournamentView {
 }
 
 export function generateSpectatorBracket(gs: any, tournament: ScheduledTournament): SpectatorTournamentView | null {
-  const def = TOURNAMENT_DEFS[tournament.type];
-  if (!def) return null;
+  if (!TOURNAMENT_DEFS[tournament.type]) return null;
+  const def = categoryDef(tournament.type, tournament.tier);
   // Oponentes são calibrados pela CATEGORIA do torneio (não pelo jogador) —
   // o monstro do jogador só entra no seed. Sem monstro, usa seed do dia.
   const seedMonster = gs.monster ?? { seed: tournament.eventDay };
   // v0.44.9: conta derivada da def (todos os torneios agora têm chave real;
   //   v0.45: Ascensão tem 16) — o bracket é gerado com o tamanho da def.
   // v0.46.1: festivais escalam com o rank ATUAL do jogador (espectador).
-  const opponents = generateTournamentOpponents(tournament.type, tournament.eventDay, seedMonster as any, def.participants, getPlayerRankIdx(gs));
+  const opponents = generateTournamentOpponents(tournament.type, tournament.eventDay, seedMonster as any, def.participants, tournament.tier);
   const participants = opponents.map((o) => ({
     name: o.name,
     element: o.element,
@@ -197,7 +215,8 @@ export function startTournament(gs: any, tournament: ScheduledTournament): Colis
   if (col.activeTournament) {
     return { ok: false, message: 'Você já tem um torneio em andamento.', toastType: 'info' };
   }
-  const def = TOURNAMENT_DEFS[tournament.type];
+  const tier: number = col.registrations[getTournamentKey(tournament.type, tournament.eventDay)]?.tier ?? tournament.tier;
+  const def = categoryDef(tournament.type, tier);
   const m = gs.monster;
   const playerTier = getMonsterTier(m);
   const playerPoints = getMonsterStatPoints(m);
@@ -208,7 +227,7 @@ export function startTournament(gs: any, tournament: ScheduledTournament): Colis
     tournament.eventDay,
     m,
     def.participants - 1,
-    getPlayerRankIdx(gs),
+    tier,
   );
   // Lista de participantes: oponentes + jogador
   const participants = [
@@ -254,6 +273,7 @@ export function startTournament(gs: any, tournament: ScheduledTournament): Colis
   col.activeTournament = {
     type: tournament.type,
     eventDay: tournament.eventDay,
+    tier,
     bracket,
     opponents: opponents.map((o) => ({ name: o.name, element: o.element, form: o.form as 0 | 1 | 2, tier: o.tier, level: o.level, statPoints: o.statPoints, archetype: o.archetype })),
     // v0.35.5: Salva a lista completa de participantes (8 slots, ordem embaralhada)
@@ -596,7 +616,11 @@ export function resolvePlayerMatch(gs: any, playerWon: boolean, opts?: { wo?: bo
     //   finalizeTournamentAfterSpectating(gs).
     return {
       ok: true,
-      message: `🏆 VOCÊ VENCEU O TORNEIO! Colocação: 1º`,
+      message: col.activeTournament.type !== 'ascension'
+        ? `🏆 VOCÊ VENCEU O TORNEIO! Colocação: 1º`
+        : (col.activeTournament.tier ?? 0) < 4
+          ? `🏆 ASCENSÃO! Categoria ${MONSTER_TIERS[(col.activeTournament.tier ?? 0) + 1].name} liberada!`
+          : '🏆 Você conquistou o título de Campeão Diamante!',
       toastType: 'gold',
     };
   }
@@ -679,7 +703,15 @@ function finishTournament(gs: any) {
   const placement = bracket.playerPlacement;
   const eventDay = col.activeTournament.eventDay;
   // Recompensas
-  const rewards = getTournamentRewards(type, placement);
+  const tier: number = col.activeTournament.tier ?? col.unlockedTier ?? 0;
+  const rewards = getTournamentRewards(type, placement, tier);
+  if (type === 'ascension' && placement === 1) {
+    if (tier >= 4) {
+      col.titles = Array.from(new Set([...(col.titles || []), 'Campeão Diamante']));
+    } else {
+      col.unlockedTier = Math.max(col.unlockedTier ?? 0, tier + 1);
+    }
+  }
   // v0.36.1: Vencer Grand ou Ascension tem chance de dropar Convite de Campeão
   //   (incluído nas recompensas pendentes como item extra)
   let bonusInvite = 0;
@@ -830,82 +862,42 @@ export function forfeitTournament(gs: any): ColiseumOpResult {
 function getRanchSeed(gs: any): number {
   return gs.ranchSeed ?? 1;
 }
-function getPlayerRankIdx(gs: any): number {
-  if (!gs.guild) return 0;
-  const rank = getRankForPR(gs.guild.reputation);
-  return GUILD_RANKS.findIndex((r) => r.id === rank.id);
-}
+
 
 // ===== Verifica se há torneio acontecendo hoje em que o jogador está inscrito =====
 // Verifica tanto torneios do calendário normal quanto inscrições manuais (debug).
 export function getActiveTournamentForToday(gs: any): ScheduledTournament | null {
-  // Primeiro verifica o calendário normal (com ranchSeed e rank)
-  const today = getTodayTournament(gs.day, getRanchSeed(gs), getPlayerRankIdx(gs));
-  if (today && isRegistered(gs, today.type, today.eventDay)) return today;
-  // Depois verifica inscrições manuais com eventDay = gs.day (debug rr.tournament)
+  const today = getTournamentCalendar(gs.day, 0, getRanchSeed(gs), getPlayerTiers(gs))
+    .find((t) => t.isToday && isRegistered(gs, t.type, t.eventDay));
+  // Depois as inscrições manuais com eventDay = gs.day (debug rr.tournament)
+  return today || registeredToday(gs);
+}
+
+function registeredToday(gs: any): ScheduledTournament | null {
   const col = getColiseum(gs);
   for (const [key, reg] of Object.entries(col.registrations)) {
     if (!reg.registered) continue;
-    const [type, eventDayStr] = key.split('_');
-    const eventDay = parseInt(eventDayStr);
-    if (eventDay === gs.day) {
-      const tType = type as TournamentType;
-      const def = TOURNAMENT_DEFS[tType];
-      if (def) {
-        return {
-          type: tType,
-          def,
-          eventDay,
-          eventWeek: Math.floor(eventDay / 7),
-          registrationOpenDay: eventDay - def.registrationWeeks * 7,
-          registrationOpen: false,
-          isToday: true,
-          daysUntilEvent: 0,
-          daysUntilRegistration: -1,
-          status: 'today' as const,
-        };
-      }
-    }
+    const [type, eventDay] = parseTournamentKey(key);
+    if (eventDay !== gs.day || !TOURNAMENT_DEFS[type]) continue;
+    const tier: number = (reg as any).tier ?? col.unlockedTier ?? 0;
+    const def = categoryDef(type, tier);
+    return {
+      type, def, tier, eventDay,
+      eventWeek: Math.floor(eventDay / 7),
+      registrationOpenDay: eventDay - def.registrationWeeks * 7,
+      registrationOpen: false,
+      isToday: true,
+      daysUntilEvent: 0,
+      daysUntilRegistration: -1,
+      status: 'today' as const,
+    };
   }
   return null;
 }
 
 // ===== v0.44.4: Torneio AGENDADO para HOJE (calendário) — independente de inscrição =====
-// Usado pelo portão/botão "Entrar no Torneio" e pela tag HOJE!: dias com torneio
-// contam para TODOS (inscrito entra pela porta; não-inscrito sobe na ARQUIBANCADA
-// e acompanha a chave). O getActiveTournamentForToday acima continua sendo usado
-// nos fluxos que EXIGEM inscrição (iniciar batalha, footer do admin).
 export function getTodayScheduledTournament(gs: any): ScheduledTournament | null {
-  // Calendário real de hoje (com ranchSeed e rank).
-  const today = getTodayTournament(gs.day, getRanchSeed(gs), getPlayerRankIdx(gs));
-  if (today) return today;
-  // Fallback: torneio de debug com eventDay=hoje (rr.tournament) — vale para
-  // inscrito (o esperado) ou não (limpou a inscrição de teste).
-  const col = getColiseum(gs);
-  for (const [key, reg] of Object.entries(col.registrations)) {
-    if (!reg.registered) continue;
-    const [type, eventDayStr] = key.split('_');
-    const eventDay = parseInt(eventDayStr);
-    if (eventDay === gs.day) {
-      const tType = type as TournamentType;
-      const def = TOURNAMENT_DEFS[tType];
-      if (def) {
-        return {
-          type: tType,
-          def,
-          eventDay,
-          eventWeek: Math.floor(eventDay / 7),
-          registrationOpenDay: eventDay - def.registrationWeeks * 7,
-          registrationOpen: false,
-          isToday: true,
-          daysUntilEvent: 0,
-          daysUntilRegistration: -1,
-          status: 'today' as const,
-        };
-      }
-    }
-  }
-  return null;
+  return getActiveTournamentForToday(gs) || getTodayTournament(gs.day, getRanchSeed(gs), getPlayerTiers(gs));
 }
 
 // ===== v0.44.2: Portões do Coliseu =====
@@ -921,24 +913,24 @@ export function isColiseumOpen(gs: any): boolean {
   // Combate em andamento (bracket vivo com próxima partida do jogador)
   if (col.activeTournament) return true;
   // Torneio acontecendo hoje (calendário normal, com o rank do jogador)
-  const today = getTodayTournament(gs.day, getRanchSeed(gs), getPlayerRankIdx(gs));
+  const today = getTodayTournament(gs.day, getRanchSeed(gs), getPlayerTiers(gs));
   if (today) return true;
   // Inscrição manual (ex: debug rr.tournament) com evento HOJE
   for (const [key, reg] of Object.entries(col.registrations)) {
     if (!reg.registered) continue;
-    const eventDay = parseInt(key.split('_')[1]);
+    const eventDay = parseTournamentKey(key)[1];
     if (eventDay === gs.day) return true;
   }
   // Recompensas pendentes a resgatar
   if (col.pendingRewards && col.pendingRewards.length > 0) return true;
   // Inscrições abertas
-  const regs = getOpenRegistrations(gs.day, getRanchSeed(gs), getPlayerRankIdx(gs));
+  const regs = getOpenRegistrations(gs.day, getRanchSeed(gs), getPlayerTiers(gs));
   return regs.length > 0;
 }
 
 // ===== Calendário para exibição (4 semanas) =====
 export function getCalendar(gs: any): ScheduledTournament[] {
-  return getTournamentCalendar(gs.day, 28, getRanchSeed(gs), getPlayerRankIdx(gs));
+  return getTournamentCalendar(gs.day, 28, getRanchSeed(gs), getPlayerTiers(gs));
 }
 
 // ===== Estatísticas para exibição =====

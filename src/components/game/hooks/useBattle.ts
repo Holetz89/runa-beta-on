@@ -50,7 +50,7 @@ import { resolveSkillEffect, resolveSkillEffectCtx } from '../effects/skillEffec
 import { SFX, stopHeartbeatLoop } from '../sound';
 import { Music, battleTrack } from '../music';
 import { getWeekNumber, setMonthlyQuestProgress } from '../quests';
-import { SKILLS, getSkillCooldown, getUnstableSkill, type Skill } from '../skills';
+import { SKILLS, ELEMENTAL_SKILLS, getSkillCooldown, getUnstableSkill, type Skill } from '../skills';
 import * as PlaytestLog from '../playtestLog';
 import { getGuild, trackGuildKill, applyRankBonus, buildPreyEnemy, findPreyClue, preyClues, PREY_CLUES } from '../guildLogic';
 import { getColiseum, startTournament, getPlayerNextMatch, resolvePlayerMatch, getActiveTournamentForToday } from '../coliseumLogic';
@@ -793,6 +793,11 @@ export function useBattle(params: UseBattleParams) {
         archetype: oppData?.archetype,
         hpPct: oppHpPct,
       });
+      // Campeões: rivais com magias próprias do elemento.
+      if (col.activeTournament?.type === 'champion') {
+        (enemy as any).spells = ELEMENTAL_SKILLS[enemy.element as ElementKey]
+          .filter((s) => s.category === 'offensive').slice(-3).map((s) => s.name);
+      }
       // v0.39: Não consome energia inicial em batalhas de torneio (só snapshot).
       gs._battleSnapshot = JSON.parse(JSON.stringify(m));
       m.defending = false;
@@ -1948,7 +1953,9 @@ export function useBattle(params: UseBattleParams) {
       // Agora: 20% de chance de magia (mais raro que o ataque físico).
       // Quando usa magia, 25% de chance de aplicar debuff no player (vs 40% + MAG-DEF do player).
       // O debuff é determinado pelo elemento do inimigo (e.element) — mesma função applyMagicDebuff.
-      const useMagic = Math.random() < 0.20;
+      const spells: string[] | undefined = e.spells;
+      const useMagic = Math.random() < (spells ? 0.45 : 0.20);
+      const spell = useMagic && spells?.length ? spells[Math.floor(Math.random() * spells.length)] : null;
       const elMult = getElementMultiplier(b.enemy.element, gBE(m));
       let dmg: number;
       let dmgWithoutDefMult = 0;
@@ -1968,6 +1975,7 @@ export function useBattle(params: UseBattleParams) {
         // Dano mágico: magic do inimigo contra defense pura do player * 0.4
         // (mesma proporção usada pelo player em ataques mágicos)
         dmg = Math.max(1, Math.floor((b.enemy.magic - Math.floor(m.defense * 0.4) + Math.floor(Math.random() * 5) - 2) * elMult));
+        if (spell) dmg = Math.floor(dmg * 1.25);
         if (m.defending) {
           dmgWithoutDefMult = dmg;
           dmg = Math.floor(dmg * 0.6);
@@ -2044,7 +2052,7 @@ export function useBattle(params: UseBattleParams) {
       // Assinatura: applyMagicDebuff(element, defender, attacker, logFn).
       // Aqui: attacker = inimigo (e), defender = monstro do player (m).
       if (useMagic) {
-        const debuffChance = Math.min(0.5, 0.25);
+        const debuffChance = spell ? 0.4 : 0.25;
         if (Math.random() < debuffChance) {
           if (b.playerBuffs?.debuffImmune && b.playerBuffs.debuffImmune > 0) {
             debuffWasBlocked = true;
@@ -2058,7 +2066,7 @@ export function useBattle(params: UseBattleParams) {
       const relTag = rel.type === 'strong' ? ' (SUPER EFETIVO!)' : rel.type === 'weak' ? ' (pouco efetivo)' : '';
       // Mensagem de dano — informa o ELEMENTO da magia usada pelo inimigo
       const enemyElInfo = EL[b.enemy.element as ElementKey];
-      const magicName = useMagic ? `magia ${enemyElInfo?.name || b.enemy.element}` : 'ataque';
+      const magicName = spell ? spell : useMagic ? `magia ${enemyElInfo?.name || b.enemy.element}` : 'ataque';
       const chargedTag = isChargedAttack ? ' ATAQUE CARREGADO!' : '';
       const logColor = isChargedAttack ? '#e74c3c' : undefined;
       if (dmg > 0) {

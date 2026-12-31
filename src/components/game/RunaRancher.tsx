@@ -3102,6 +3102,7 @@ export default function RunaRancher() {
         col.registrations[key] = {
           registered: true,
           registeredDay: gs.day,
+          tier: col.unlockedTier ?? 0,
           monsterName: gs.monster.name,
           monsterTier: 'bronze',
           monsterStatPoints: 50,
@@ -4626,7 +4627,7 @@ EXPORT CSV (sempre disponível — não modifica estado):
                 </p>
                 <div style={{ display: 'flex', gap: 8, justifyContent: 'center', marginTop: 12, fontSize: 11, color: 'var(--rr-m)' }}>
                   <span><i className="fas fa-users mr-1"></i>{def.participants} participantes</span>
-                  <span><i className="fas fa-trophy mr-1" style={{ color: '#daa520' }}></i>1º: {getTournamentRewards(today.type, 1).gold}g</span>
+                  <span><i className="fas fa-trophy mr-1" style={{ color: '#daa520' }}></i>1º: {getTournamentRewards(today.type, 1, today.tier).gold}g</span>
                 </div>
               </div>
               {/* Footer */}

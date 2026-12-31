@@ -15,8 +15,8 @@
 
 import { useState, useEffect } from 'react';
 import type { Monster, TournamentType, ScheduledTournament } from './types';
-import { TOURNAMENT_DEFS, MONSTER_TIERS, getMonsterTier, getMonsterStatPoints, getTournamentRewards, getTitleRoundCount, getRoundName, getRoundFullName, getRoundLetter } from './coliseum';
-import { getCalendar, canRegister, registerForTournament, isRegistered, getActiveTournamentForToday, getTodayScheduledTournament, getPlayerNextMatch, forfeitTournament, getColiseumStats, simulateRestOfTournament, finalizeTournamentAfterSpectating, claimPendingReward, applyTournamentEnergyDrink, generateSpectatorBracket } from './coliseumLogic';
+import { TOURNAMENT_DEFS, MONSTER_TIERS, getMonsterTier, getMonsterStatPoints, getTournamentRewards, getTitleRoundCount, getRoundName, getRoundFullName, getRoundLetter, categoryDef } from './coliseum';
+import { getCalendar, canRegister, registerForTournament, isRegistered, getActiveTournamentForToday, getTodayScheduledTournament, getPlayerNextMatch, forfeitTournament, getColiseumStats, simulateRestOfTournament, finalizeTournamentAfterSpectating, claimPendingReward, applyTournamentEnergyDrink, generateSpectatorBracket, getPlayerTiers, parseTournamentKey } from './coliseumLogic';
 import { TournamentBracket } from './TournamentBracket';
 import { getItemDef } from './itemsData';
 import { EL } from './data';
@@ -222,6 +222,10 @@ export function ColiseumModal(props: ColiseumModalProps) {
               </span>
             </>
           )}
+          <span className="text-xs" style={{ color: MONSTER_TIERS[gs.coliseum?.unlockedTier ?? 0].color }}>
+            <i className="fas fa-unlock mr-1"></i>Categoria liberada: {MONSTER_TIERS[gs.coliseum?.unlockedTier ?? 0].name}
+            {gs.coliseum?.titles?.length ? ` · ${gs.coliseum.titles.join(', ')}` : ''}
+          </span>
         </div>
 
         {/* ===== Tabs ===== */}
@@ -299,7 +303,7 @@ function ColiseumTutorialModal({ step, onNext, onSkip }: {
     {
       icon: 'fa-landmark',
       title: 'Bem-vindo ao Coliseu!',
-      text: 'Aqui você participa de torneios de combate entre rancheiros. Inscreva-se com antecedência, lute no dia do evento e ganhe ouro, tokens e itens. Torneios especiais podem promover seu rank na guilda!',
+      text: 'Aqui você participa de torneios de combate entre rancheiros. Inscreva-se com antecedência, lute no dia do evento e ganhe ouro, tokens e itens. Vencer a Ascensão libera a próxima categoria.',
     },
     {
       icon: 'fa-calendar-days',
@@ -314,7 +318,7 @@ function ColiseumTutorialModal({ step, onNext, onSkip }: {
     {
       icon: 'fa-trophy',
       title: 'Categorias e Bebida Energética',
-      text: 'Torneios são limitados por categoria: Regional (Bronze-Prata), Grande (até Ouro), Ascensão (até Platina) e Campeões (Diamante). Batalhas do torneio não custam energia inicial, e você pode usar uma bebida energética (+40 energia) uma vez por torneio.',
+      text: 'Você começa no Bronze. Vença a Ascensão (dias 1 e 36 de cada estação) para liberar a próxima categoria. Regional tem 4 competidores, Grande e festivais 8, Ascensão e Campeões 16. Os Campeões aparecem a partir do Ouro. Batalhas do torneio não custam energia inicial, e você pode usar uma bebida energética (+40 energia) uma vez por torneio.',
     },
   ];
   const current = steps[step] || steps[0];
@@ -494,7 +498,7 @@ function CalendarPanel({ calendar, currentDay, monster, onRegister, gs }: {
                     {/* v0.44.8: ícones de moedas no resumo de recompensas (padrão do projeto) */}
                     <span style={{ color: 'var(--rr-m)' }}>
                       <i className="fas fa-trophy mr-1" style={{ color: def.color }}></i>
-                      1º: <i className="fas fa-coins mx-0.5" style={{ color: '#daa520' }}></i>{getTournamentRewards(t.type, 1).gold}g + <i className="fas fa-gem mx-0.5" style={{ color: '#9b59b6' }}></i>{getTournamentRewards(t.type, 1).guildTokens} TK
+                      1º: <i className="fas fa-coins mx-0.5" style={{ color: '#daa520' }}></i>{getTournamentRewards(t.type, 1, t.tier).gold}g + <i className="fas fa-gem mx-0.5" style={{ color: '#9b59b6' }}></i>{getTournamentRewards(t.type, 1, t.tier).guildTokens} TK
                     </span>
                   </div>
                 </div>
@@ -542,9 +546,9 @@ function TournamentDetailModal({ tournament, monster, gs, registered, onRegister
   onClose: () => void;
 }) {
   const def = tournament.def;
-  const rewards1st = getTournamentRewards(tournament.type, 1);
-  const rewards2nd = getTournamentRewards(tournament.type, 2);
-  const rewards3rd = getTournamentRewards(tournament.type, 3);
+  const rewards1st = getTournamentRewards(tournament.type, 1, tournament.tier);
+  const rewards2nd = getTournamentRewards(tournament.type, 2, tournament.tier);
+  const rewards3rd = getTournamentRewards(tournament.type, 3, tournament.tier);
   const canAfford = (() => {
     const cost = def.entryCost;
     if (cost.type === 'gold') return gs.gold >= cost.amount;
@@ -587,7 +591,7 @@ function TournamentDetailModal({ tournament, monster, gs, registered, onRegister
           <div className="rr-card mb-3" style={{ padding: 10, borderColor: `${def.color}40` }}>
             <div className="flex flex-wrap gap-3 text-xs">
               <span style={{ color: 'var(--rr-al)' }}><i className="fas fa-users mr-1" style={{ color: def.color }}></i>{def.participants} participantes</span>
-              <span style={{ color: 'var(--rr-al)' }}><i className="fas fa-shield-halved mr-1" style={{ color: def.color }}></i>Rank mín: {def.minRank}</span>
+              <span style={{ color: 'var(--rr-al)' }}><i className="fas fa-shield-halved mr-1" style={{ color: def.color }}></i>Rank mín: {GUILD_RANKS.find((r) => r.id === def.minRank)?.name ?? def.minRank}</span>
               <span style={{ color: def.isSpecial ? '#e74c3c' : 'var(--rr-al)' }}>
                 <i className="fas fa-ticket mr-1" style={{ color: def.isSpecial ? '#e74c3c' : '#daa520' }}></i>
                 Custo: <b>{def.entryCost.label}</b>
@@ -777,11 +781,11 @@ function RegistrationPanel({ openRegs, onRegister, gs }: {
   if (col?.registrations) {
     for (const [key, reg] of Object.entries(col.registrations)) {
       if (!(reg as any).registered) continue;
-      const [type, eventDayStr] = key.split('_');
-      const eventDay = parseInt(eventDayStr);
+      const [type, eventDay] = parseTournamentKey(key);
       // Encontra o tournament no calendar ou cria a partir da def
-      const def = TOURNAMENT_DEFS[type as TournamentType];
-      if (!def) continue;
+      if (!TOURNAMENT_DEFS[type as TournamentType]) continue;
+      const tier: number = (reg as any).tier ?? col.unlockedTier ?? 0;
+      const def = categoryDef(type as TournamentType, tier);
       const calendarMatch = openRegs.find((t) => t.type === type && t.eventDay === eventDay);
       if (calendarMatch) {
         registeredTournaments.push(calendarMatch);
@@ -790,6 +794,7 @@ function RegistrationPanel({ openRegs, onRegister, gs }: {
         registeredTournaments.push({
           type: type as TournamentType,
           def,
+          tier,
           eventDay,
           eventWeek: Math.floor(eventDay / 7),
           registrationOpenDay: eventDay - def.registrationWeeks * 7,
@@ -863,7 +868,7 @@ function TournamentPanel({ activeTournament, playerNextMatch, monster, onStartBa
   gs: any;
 }) {
   const bracket = activeTournament.bracket;
-  const def = TOURNAMENT_DEFS[activeTournament.type as TournamentType];
+  const def = categoryDef(activeTournament.type as TournamentType, activeTournament.tier ?? 0);
   return (
     <div>
       <div className="text-sm font-semibold mb-2" style={{ color: def.color }}>
@@ -981,7 +986,7 @@ function TournamentPanel({ activeTournament, playerNextMatch, monster, onStartBa
         <b style={{ color: '#daa520' }}>Recompensas:</b>
         <div className="flex flex-col gap-1 mt-1">
           {[1, 2, 3].map((p) => (
-            <RewardRow key={p} placement={p} rewards={getTournamentRewards(activeTournament.type, p)} />
+            <RewardRow key={p} placement={p} rewards={getTournamentRewards(activeTournament.type, p, activeTournament.tier)} />
           ))}
         </div>
       </div>
@@ -1552,7 +1557,7 @@ export function TournamentLiveModal({ gsRef, onMutate, onStartNextBattle, onOpen
     onClose();
   };
 
-  const def = TOURNAMENT_DEFS[activeTournament.type as TournamentType];
+  const def = categoryDef(activeTournament.type as TournamentType, activeTournament.tier ?? 0);
 
   return (
     <div className="rr-overlay rr-overlay-backdrop active" style={{ zIndex: 145 }} onClick={onClose}>
@@ -1686,7 +1691,7 @@ export function TournamentLiveModal({ gsRef, onMutate, onStartNextBattle, onOpen
 
           {/* Recompensas (se o torneio terminou) — v0.44.7: só o pódio (1º-3º) tem prêmio */}
           {isTournamentFinished && playerPlacement > 0 && playerPlacement <= 3 && (() => {
-            const rewards = getTournamentRewards(activeTournament.type, playerPlacement);
+            const rewards = getTournamentRewards(activeTournament.type, playerPlacement, activeTournament.tier);
             return (
               <div className="rr-card mb-3" style={{ padding: 10, borderColor: '#daa520' }}>
                 <div className="text-xs font-semibold mb-1" style={{ color: '#daa520' }}>
@@ -1859,7 +1864,7 @@ export function TournamentLiveModal({ gsRef, onMutate, onStartNextBattle, onOpen
           // v0.44.8 fix: "monsterName" não existia neste escopo (TS2304/ReferenceError
           // ao renderizar o overlay de vitória) — usa o nome do monstro ativo do gs.
           monsterName={gs.monster?.name || 'Seu monstro'}
-          rewards={getTournamentRewards(activeTournament.type, 1)}
+          rewards={getTournamentRewards(activeTournament.type, 1, activeTournament.tier)}
           onClose={handleContinue}
         />
       )}
@@ -2083,7 +2088,7 @@ export function CalendarModal({ gsRef, onMutate, monster, onClose, addToast }: {
     //   base de 300 dias (eventos antigos são filtrados dentro do gerador).
     Math.max(300, seasonEndDay - currentDay + 7),
     gs.ranchSeed ?? 1,
-    GUILD_RANKS.findIndex((r) => r.id === getRankForPR(gs.guild?.reputation || 0).id),
+    getPlayerTiers(gs),
   ).filter((t) => t.eventDay >= seasonStartDay && t.eventDay <= seasonEndDay);
 
   const handleRegister = (tournament: ScheduledTournament) => {
