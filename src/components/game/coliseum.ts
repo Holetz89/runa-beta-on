@@ -444,9 +444,9 @@ export function getTournamentCalendar(
     if (eventDay < currentDay - 7) return;
     const tier = tierFor(type, tiers);
     const def = categoryDef(type, tier);
-    // Aviso prévio: só mostra se o evento está dentro do período de aviso
-    const noticeStartDay = eventDay - def.noticeWeeks * 7;
-    if (currentDay < noticeStartDay && eventDay > currentDay + windowDays) return;
+    // Torneios comuns só aparecem a até 1 mês (25 dias) do evento; Ascensão e festivais aparecem sempre.
+    const commonType = type === 'regional' || type === 'grand' || type === 'champion';
+    if (commonType && eventDay - currentDay > 25) return;
     const registrationOpenDay = eventDay - def.registrationWeeks * 7;
     const daysUntilEvent = eventDay - currentDay;
     const daysUntilRegistration = registrationOpenDay - currentDay;
