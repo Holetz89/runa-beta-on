@@ -209,13 +209,13 @@ export function claimMissionRewards(gs: any, currentDay: number): MissionClaimRe
   // Catalyst bônus para PREY Veterano+ (1 aleatório dos 7 catalysts do jogo)
   if (m.type === 'prey') {
     const preyTable = PREY_MISSION_TABLE[m.rank];
-    if (preyTable.dropsCatalyst) {
+    if (preyTable.dropsCatalyst && Math.random() < (preyTable.catalystChance ?? 0)) {
       const catalystId = FUSION_CATALYST_IDS[Math.floor(Math.random() * FUSION_CATALYST_IDS.length)];
       gs.inventory.equipments.push({ uid: generateItemUid(), itemId: catalystId });
-      // Lenda: dropa 2 essências extras em vez de catalyst raro (todos são legendary)
-      if (preyTable.rareCatalyst) {
-        gs.inventory.stackable['prey_essence'] = (gs.inventory.stackable['prey_essence'] || 0) + 2;
-      }
+    }
+    // Lenda: 2 essências extras (sempre)
+    if (preyTable.rareCatalyst) {
+      gs.inventory.stackable['prey_essence'] = (gs.inventory.stackable['prey_essence'] || 0) + 2;
     }
   }
 

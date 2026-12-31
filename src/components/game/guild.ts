@@ -377,14 +377,15 @@ export const PREY_MISSION_TABLE: Record<RankId, {
   drops: string[];
   // Veterano+: dropa também um fusion_catalyst (aleatório dos 7 catalysts do jogo).
   dropsCatalyst?: boolean;
+  catalystChance?: number; // chance do drop (0–1)
   rareCatalyst?: boolean; // Lenda: catalyst raro (ja que todos os catalysts sao legendary, "raro" = 2 essências extras)
 }> = {
   recruta:  { levelDelta: 2, hpMult: 1.3, gold: 200,  drops: ['prey_essence'] },
   aprendiz: { levelDelta: 3, hpMult: 1.4, gold: 300,  drops: ['prey_essence'] },
   cacador:  { levelDelta: 4, hpMult: 1.5, gold: 500,  drops: ['prey_essence'] },
-  veterano: { levelDelta: 5, hpMult: 1.7, gold: 800,  drops: ['prey_essence'], dropsCatalyst: true },
-  elite:    { levelDelta: 6, hpMult: 2.0, gold: 1200, drops: ['prey_essence'], dropsCatalyst: true },
-  lenda:    { levelDelta: 8, hpMult: 2.5, gold: 2000, drops: ['prey_essence'], dropsCatalyst: true, rareCatalyst: true },
+  veterano: { levelDelta: 5, hpMult: 1.7, gold: 800,  drops: ['prey_essence'], dropsCatalyst: true, catalystChance: 0.05 },
+  elite:    { levelDelta: 6, hpMult: 2.0, gold: 1200, drops: ['prey_essence'], dropsCatalyst: true, catalystChance: 0.08 },
+  lenda:    { levelDelta: 8, hpMult: 2.5, gold: 2000, drops: ['prey_essence'], dropsCatalyst: true, catalystChance: 0.12, rareCatalyst: true },
 };
 
 // PR ganho por missão (fixo por tipo, não por rank)

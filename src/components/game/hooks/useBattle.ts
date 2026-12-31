@@ -1360,9 +1360,9 @@ export function useBattle(params: UseBattleParams) {
         const bossBonusGold = Math.round((100 + d.level * 10) * darkMult);
         gs.gold += bossBonusGold;
         addBattleLog(`Bônus do boss: +${bossBonusGold} ouro!`, '#ffd700');
-        // 15% de chance de catalisador de fusão ao derrotar o boss.
+        // Catalisador ao derrotar o boss: 8% (15% na masmorra sombria).
         // v0.44.6: inclui os catalisadores CATALYST-ONLY (Pena Celeste, Olho do Deserto).
-        if (Math.random() < (d.dark ? 0.30 : 0.15)) {
+        if (Math.random() < (d.dark ? 0.15 : 0.08)) {
           const catalysts = ['catalyst_inferno', 'catalyst_tempest', 'catalyst_eclipse', 'catalyst_prism', 'catalyst_crypt', 'catalyst_abyss', 'catalyst_shadowflame', 'catalyst_phoenix', 'catalyst_mirage'];
           const catId = catalysts[Math.floor(Math.random() * catalysts.length)];
           if (gs.inventory) {
