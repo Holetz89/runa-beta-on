@@ -876,7 +876,7 @@ export function resolveTrap(
 //   pedestal, um modal informa "Você se sente protegido nessa sala".
 //   Cura é em % de vida máxima (30-100%), não valor fixo.
 export interface PedestalResult {
-  outcome: 'buff' | 'heal' | 'energy' | 'nothing';
+  outcome: 'buff' | 'heal' | 'energy' | 'nothing' | 'ebano';
   stat?: 'attack' | 'defense' | 'speed' | 'magic';
   amount?: number;       // para buff/energy
   healPct?: number;      // para heal: % do HP máximo (30-100)
@@ -890,12 +890,19 @@ export function getPedestalNothingChance(favorCount: number): number {
   return Math.max(PEDESTAL_NOTHING_CHANCE_MIN, PEDESTAL_NOTHING_CHANCE_START - favorCount * PEDESTAL_NOTHING_STEP);
 }
 
-export function activatePedestal(room: DungeonRoom, rng: () => number, dungeonLevel: number, offerGold: number, favorCount: number): { result: PedestalResult; newFavor: number } {
+export function activatePedestal(room: DungeonRoom, rng: () => number, dungeonLevel: number, offerGold: number, favorCount: number, ebanoChance = 0): { result: PedestalResult; newFavor: number } {
   room.pedestalUsed = true;
   room.cleared = true;
   // Oferta maior não muda a chance agora: aumenta o apreço (50→+1, 100→+2, 200→+4).
   const newFavor = Math.min(PEDESTAL_MAX_FAVOR, favorCount + Math.max(1, Math.floor(offerGold / 50)));
   const nothingChance = getPedestalNothingChance(favorCount); // usa favor ANTES do incremento
+  // Visco ébano: bênção rara que marca o rancheiro (não o monstro).
+  if (ebanoChance > 0 && rng() < ebanoChance) {
+    return {
+      result: { outcome: 'ebano', message: 'Um visco ébano pinga sobre sua mão; sua consistência é pesada e constringente. Parece ter deixado uma marca em sua mão.' },
+      newFavor,
+    };
+  }
   const roll = rng();
   if (roll < nothingChance) {
     return {

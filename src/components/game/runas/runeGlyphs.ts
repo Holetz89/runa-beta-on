@@ -60,12 +60,25 @@ const NEUTRAL: Record<string, Stroke[]> = {
   g_swift: [line(8, 50, 92, 50), line(62, 20, 92, 50, 62, 80), line(12, 24, 40, 50, 12, 76)],
 };
 
+// Vórtice do Ébano: braços em espiral saindo do centro (3 na Nulidade, 9 na Soma Zer0).
+const vortex = (arms: number): Stroke[] =>
+  Array.from({ length: arms }, (_, arm) =>
+    Array.from({ length: 14 }, (_, i) => {
+      const f = i / 13;
+      const r = 9 + f * 37;
+      const a = (arm / arms) * Math.PI * 2 - Math.PI / 2 + f * (arms > 3 ? 1.1 : 2.4);
+      return { x: 50 + Math.cos(a) * r, y: 50 + Math.sin(a) * r };
+    }),
+  );
+
 export interface SpellGlyph extends RuneGlyph {
   tier: 1 | 2 | 3;
 }
 
 /** Runa de uma magia: neutras têm desenho próprio; as de elemento crescem com o nível. */
 export function spellGlyph(element: ElementKey, skill?: { id: string; element: string; levelReq: number }): SpellGlyph {
+  if (skill?.id === 'eb_nulidade') return { strokes: vortex(3), ink: '#cfcfda', tier: 1 };
+  if (skill?.id === 'eb_soma_zero') return { strokes: vortex(9), ink: '#f4f4ff', tier: 3 };
   if (skill?.element === 'general' && NEUTRAL[skill.id]) return { strokes: NEUTRAL[skill.id], ink: NEUTRAL_INK, tier: 2 };
   const el = skill && skill.element !== 'general' ? (skill.element as ElementKey) : element;
   const tier = !skill || skill.levelReq < 10 ? 1 : skill.levelReq < 15 ? 2 : 3;

@@ -30,7 +30,8 @@ export default function RuneCast({ element, skill, spellName, onCast, onCancel }
   const finished = useRef(false);
   const target = useMemo(() => spellGlyph(element, skill), [element, skill]);
   const ink = target.ink;
-  const time = CAST_TIME[target.tier];
+  // os nove braços pedem mais tempo
+  const time = skill?.id === 'eb_soma_zero' ? 16000 : CAST_TIME[target.tier];
   const neutral = skill?.element === 'general';
   const runeName = neutral ? spellName : EL[(skill?.element as ElementKey) ?? element].name;
 

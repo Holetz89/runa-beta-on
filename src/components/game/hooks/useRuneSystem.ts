@@ -14,7 +14,8 @@
 // comportamento não mude. Os deps arrays de cada useCallback também são preservados.
 
 import { summonsLeft, spendSummon, canDropMonster } from '../summonLimit';
-import { useCallback } from 'react';
+import { useCallback, useRef } from 'react';
+import { getBasicSkill } from '../skills';
 import type { ToastType } from '../types';
 import type { GS } from '../ui';
 import type { QuestType } from '../quests';
@@ -71,6 +72,8 @@ export function useRuneSystem(params: UseRuneSystemParams) {
     celebrateLegendary,
     autoSave,
   } = params;
+
+  const unnamed = useRef<string | null>(null); // nome provisório do último invocado
 
   // ===== Rune Canvas Init =====
   const initRuneCanvas = useCallback(() => {
@@ -188,12 +191,21 @@ export function useRuneSystem(params: UseRuneSystemParams) {
       // lendário após 50 invocações sem um. Depois atualiza o contador conforme resultado.
       spendSummon(gsRef.current);
       gsRef.current.monster = makeMonsterFromRune(r, gsRef.current.day, gsRef.current.summonsSinceLegendary);
+      // Visco do altar: este monstro nasce Ébano (a cor não mistura com Cromático).
+      if (gsRef.current.ebanoMark) {
+        const born = gsRef.current.monster;
+        born.ebano = true;
+        born.shiny = false;
+        born.skills = [getBasicSkill(born).id];
+        gsRef.current.ebanoMark = false;
+      }
       if (gsRef.current.monster.rarity === 'legendary') {
         gsRef.current.summonsSinceLegendary = 0;
       } else {
         gsRef.current.summonsSinceLegendary++;
       }
       gsRef.current.totalSummons++;
+      unnamed.current = gsRef.current.monster.name;
       // Novo monstro: reseta contadores SEMANAIS de elixires e tônicos
       // FIX 0809-63: elixirPerMonster não é mais zerado aqui — vive dentro do monstro.
       gsRef.current.elixirUses = {};
@@ -292,6 +304,8 @@ export function useRuneSystem(params: UseRuneSystemParams) {
         SFX.error();
         return;
       }
+      // descartou antes de dar nome: a marca volta para a mão
+      if (gsRef.current.monster?.ebano && gsRef.current.monster.name === unnamed.current) gsRef.current.ebanoMark = true;
       gsRef.current.monster = null;
       clearRune();
       if (gsRef.current.freezer.length === 0) {
@@ -311,6 +325,7 @@ export function useRuneSystem(params: UseRuneSystemParams) {
       SFX.error();
       return;
     }
+    if (gsRef.current.monster?.ebano) gsRef.current.ebanoMark = true;
     gsRef.current.monster = null;
     clearRune();
     addToast('Redesenhando...', 'gold');

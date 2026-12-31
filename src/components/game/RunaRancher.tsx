@@ -3124,6 +3124,14 @@ export default function RunaRancher() {
       },
       // ===== v0.41: rr.dungeon() — força descoberta de masmorra (debug) =====
       // Gera uma masmorra no mapa para teste. Requer desbloqueio do console.
+      // rr.ebano() — marca o rancheiro com o visco (debug)
+      ebano() {
+        if (!consoleUnlocked) return 'Console locked. Comandos de modificação requerem desbloqueio do desenvolvedor.';
+        gsRef.current.ebanoMark = true;
+        autoSave();
+        rerender();
+        return 'A próxima invocação nasce Ébano.';
+      },
       dungeon(type?: 'caverna' | 'derrelito' | 'masmorra', dark?: boolean) {
         if (!consoleUnlocked) return 'Console locked. Comandos de modificação requerem desbloqueio do desenvolvedor.';
         const gs = gsRef.current;

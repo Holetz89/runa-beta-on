@@ -56,6 +56,7 @@ export default function SummonScreen({
           <i className="fas fa-circle-info"></i>
         </span>
       </div>
+      <div style={{ position: 'relative', maxWidth: '100%' }}>
       <canvas
         ref={runeCanvasRef}
         className="rr-rune-canvas"
@@ -66,6 +67,21 @@ export default function SummonScreen({
         onPointerUp={onRunePointerUp}
         onPointerLeave={onRunePointerUp}
       ></canvas>
+      {/* marca do altar: um visco negro rasteja pela borda da mandala */}
+      {gs.ebanoMark && (
+        <svg className="rr-visco" viewBox="0 0 320 320" aria-hidden="true">
+          <g className="rr-visco-a">
+            <circle cx="160" cy="160" r="111" strokeWidth="9" strokeDasharray="95 26 40 18 130 34 60 30" />
+            <circle cx="160" cy="49" r="8" />
+            <circle cx="256" cy="216" r="6" />
+          </g>
+          <g className="rr-visco-b">
+            <circle cx="160" cy="160" r="116" strokeWidth="4" strokeDasharray="30 70 85 45 20 90" />
+            <circle cx="47" cy="134" r="5" />
+          </g>
+        </svg>
+      )}
+      </div>
       <div style={{ width: '100%', maxWidth: 320, marginTop: 8 }}>
         <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 4, marginBottom: 4 }}>
           <i className="fas fa-star" style={{ fontSize: 10, color: pityFull ? '#ffd700' : 'var(--rr-a)' }}></i>

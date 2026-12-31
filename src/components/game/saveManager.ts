@@ -164,6 +164,7 @@ export function migrateMonster(m: Partial<Monster>, fv: number): Monster {
     tempBuffs: (m.tempBuffs || undefined) as Monster['tempBuffs'],
     tempBuffExpires: m.tempBuffExpires as Monster['tempBuffExpires'],
     generation: m.generation != null ? m.generation : 1, // G1 default para saves legados
+    ebano: m.ebano === true ? true : undefined,
     shiny: m.shiny ?? false, // Task 1E: shiny default false para saves legados
     // Task 2C: skills default [] para saves legados. Monstros criados antes desta
     // task não terão skills — elas serão adicionadas conforme subirem de nível (5/10/15),
@@ -418,6 +419,7 @@ export function preloadSaveFields(gs: any, data: SaveSlotData, day: number): voi
   }
   // v0.41.7: Favor do Deus esquecido (pedestal da masmorra)
   (gs as any).mortos = (data as any).mortos ?? [];
+  gs.ebanoMark = (data as any).ebanoMark === true;
   gs.pedestalFavor = (data as any).pedestalFavor != null ? (data as any).pedestalFavor : 0;
 }
 
@@ -505,6 +507,7 @@ export function serializeSaveData(gs: any, slotName: string): SaveSlotData {
     dungeon: (gs as any).dungeon || null,
     // v0.41.7: Favor do Deus esquecido (pedestal da masmorra).
     ...{ mortos: (gs as any).mortos ?? [] },
+    ...{ ebanoMark: gs.ebanoMark === true },
     pedestalFavor: (gs as any).pedestalFavor ?? 0,
     savedAt: Date.now(),
     slotName,

@@ -1360,3 +1360,11 @@ body.rr-vignette-red::after { animation: rr-heartbeat 1.8s ease-in-out infinite;
   60% { transform: translate(-8px, -20px); opacity: .5; }
   80% { transform: translate(-16px, -4px); opacity: .9; }
 }
+
+/* Ébano: visco negro na borda da mandala de invocação */
+.rr-visco { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; fill: #040405; filter: drop-shadow(0 0 3px rgba(215,215,215,.55)); }
+.rr-visco circle[stroke-width] { fill: none; stroke: #040405; stroke-linecap: round; }
+.rr-visco g { transform-origin: 160px 160px; }
+.rr-visco-a { animation: rr-visco-turn 26s linear infinite; }
+.rr-visco-b { animation: rr-visco-turn 17s linear infinite reverse; }
+@keyframes rr-visco-turn { to { transform: rotate(360deg); } }

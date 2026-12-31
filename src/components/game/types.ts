@@ -130,6 +130,7 @@ export interface Monster extends MonsterStats {
   // 1% de chance ao invocar/fundir — cores invertidas + faíscas no drawMonster.
   // Persistido no save (migrateMonster garante default false para saves legados).
   shiny?: boolean;
+  ebano?: boolean; // bênção do altar; não passa na fusão
   // ===== Task 2C: Skills/Magias de combate =====
   // IDs das habilidades aprendidas pelo monstro (em skills.ts). Aprendidas
   // automaticamente: 1 básica no Lvl 1 (ao invocar/fundir), +1 geral no Lvl 5,
@@ -507,6 +508,7 @@ export interface SaveSlotData {
   dungeon?: DungeonState;
   // v0.41.7: Contador oculto de favor do Deus esquecido (pedestal da masmorra).
   pedestalFavor?: number;
+  ebanoMark?: boolean; // visco do altar: a próxima invocação nasce Ébano
 }
 
 // ===== v0.41: Masmorras / Derrelitos / Cavernas =====

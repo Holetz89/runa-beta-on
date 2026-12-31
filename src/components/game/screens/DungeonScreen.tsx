@@ -25,7 +25,7 @@ import {
   resetToEntrance, hasAdjacentHidden, resolveTrap, activatePedestal,
   type TrapResult, type PedestalResult,
 } from '../dungeonLogic';
-import { DARK_TRAP_MULT } from '../dungeonConfig';
+import { DARK_TRAP_MULT, EBANO_CHANCE, EBANO_CHANCE_DARK } from '../dungeonConfig';
 import { drawDungeonArt } from '../dungeonArt';
 import { drawMonster, gE } from '../monsterDraw';
 import type { TrapAction } from '../types';
@@ -798,7 +798,10 @@ export default function DungeonScreen({
           gs.gold -= gold;
           const favor = gs.pedestalFavor ?? 0;
           const rng = mulberry32((d!.seed ^ pedestalModal.id ^ Date.now()) >>> 0);
-          const { result, newFavor } = activatePedestal(pedestalModal, rng, d!.level, gold, favor);
+          // quem já tem a marca não recebe outra
+          const ebanoChance = gs.ebanoMark ? 0 : d!.dark ? EBANO_CHANCE_DARK : EBANO_CHANCE;
+          const { result, newFavor } = activatePedestal(pedestalModal, rng, d!.level, gold, favor, ebanoChance);
+          if (result.outcome === 'ebano') gs.ebanoMark = true;
           gs.pedestalFavor = newFavor; // persiste favor do deus esquecido
           if (result.outcome === 'heal' && result.healPct && gs.monster) {
             const healAmt = Math.floor(gs.monster.maxHp * result.healPct / 100);
@@ -846,7 +849,7 @@ export default function DungeonScreen({
         <DgModal
           accent={pedestalResult.outcome === 'nothing' ? '#888888' : '#b388ff'}
           icon={pedestalResult.outcome === 'nothing' ? 'fa-question' : 'fa-star'}
-          title={pedestalResult.outcome === 'nothing' ? 'Silêncio...' : 'Bênção Recebida!'}
+          title={pedestalResult.outcome === 'nothing' ? 'Silêncio...' : pedestalResult.outcome === 'ebano' ? 'Visco Ébano' : 'Bênção Recebida!'}
           maxWidth={380}
           zIndex={201}
         >

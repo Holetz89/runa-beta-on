@@ -2506,7 +2506,8 @@ export function useBattle(params: UseBattleParams) {
     // 0809-78b: Ultimate Instável usa multiplicador REDUZIDO (1.4/0.75/1.0) — metade
     // do amplificador. Trade-off: dano base alto mas eficácia elemental menos acentuada.
     const isUnstableSkill = skill.id.startsWith('unstable_');
-    const elMult = isUnstableSkill
+    const noElement = skill.id === 'eb_soma_zero'; // não tem forte nem fraco
+    const elMult = noElement ? 1 : isUnstableSkill
       ? getUnstableElementMultiplier(gBE(m), e.element)
       : getSkillElementMultiplier(gBE(m), e.element);
     // === DAMAGE ===
@@ -2549,7 +2550,7 @@ export function useBattle(params: UseBattleParams) {
       if (enemyHpBeforeAttack >= e.maxHp * 0.9 && e.hp <= 0) {
         unlockAchievement('overkill');
       }
-      const rel = getElementRelation(gBE(m), e.element);
+      const rel = noElement ? { ...getElementRelation(gBE(m), e.element), type: 'neutral' as const } : getElementRelation(gBE(m), e.element);
       const relTag = rel.type === 'strong' ? ' (SUPER EFETIVO!)' : rel.type === 'weak' ? ' (pouco efetivo)' : '';
       // LIST-0609-BATCH2: log colorido para charged/super-efetivo
       const logColor = chargeMult > 1 ? '#e74c3c' : rel.type === 'strong' ? '#ff6b35' : undefined;
@@ -2598,6 +2599,7 @@ export function useBattle(params: UseBattleParams) {
         'mx_ventus_ult': 'tempestade',
         'mx_umbra_ult': 'annihilation',
         'mx_lux_ult': 'judgement',
+        'eb_soma_zero': 'annihilation',
       };
       const elaborateEffect = SKILL_EFFECT_MAP[skill.id];
       // v0.39: Posição do efeito alinhada ao monstro inimigo real (conversão canvas→viewport)
@@ -2765,6 +2767,13 @@ export function useBattle(params: UseBattleParams) {
         spawnDmgNumber(healed, 'heal', 'player');
         addLog(`${m.name} drenou ${healed} HP!`, '#2ecc71');
       }
+    }
+    if (noElement) {
+      const cost = Math.floor(m.maxHp * 0.2);
+      b.player.hp = Math.max(1, b.player.hp - cost);
+      m.hp = Math.max(1, m.hp - cost);
+      spawnDmgNumber(cost, 'player', 'player');
+      addLog(`Soma Zer0 consumiu ${cost} de HP de ${m.name}.`, '#e74c3c');
     }
     // ===== 0809-78b: Ultimate Instável recoil (Phase 4) =====
     // Aplicado APÓS todos os efeitos da skill. Recoil é elemental — cada elemento
@@ -3026,6 +3035,12 @@ export function useBattle(params: UseBattleParams) {
           // Skill poderosa mas perigosa — não pode ser usada à beira da morte.
           if (skill.id.startsWith('unstable_') && m.hp < m.maxHp * 0.15) {
             addToast('⚠ HP muito baixo para Ultimate Instável!', 'danger');
+            SFX.error();
+            return;
+          }
+          // Soma Zer0 cobra 20% da vida: não pode ser o golpe que mata o próprio monstro
+          if (skill.id === 'eb_soma_zero' && b.player.hp <= Math.floor(m.maxHp * 0.2)) {
+            addToast('⚠ HP muito baixo para Soma Zer0!', 'danger');
             SFX.error();
             return;
           }

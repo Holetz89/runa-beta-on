@@ -1,4 +1,5 @@
 import type { Monster, Enemy, ElementInfo, FusionData, FormIndex, ElementKey } from './types';
+import { drawEbano } from './ebano';
 import { EL, EM, FN, EXCL_NAMES, EXCL_PAIRS, FUS_NAMES } from './data';
 
 // Utilidade: mistura de cores
@@ -1714,7 +1715,7 @@ export const BS: Record<string, DrawFn> = {
     // HALO radiante girando — MAIOR (24×8 vs 18×6) e com MAIS raios (12 vs 8)
     c.save();
     c.rotate(t * 0.3);
-    c.strokeStyle = e.color2;
+    c.strokeStyle = (e as any).halo || e.color2;
     c.lineWidth = 3 * s;
     c.globalAlpha = 0.85;
     c.beginPath();
@@ -3682,7 +3683,13 @@ export function drawMonster(
 ): void {
   if (!m) return;
   const bk = gBK(m);
-  const el = gE(m as Monster);
+  if ((m as Monster).ebano) {
+    const plain = { ...(m as Monster), ebano: false, shiny: false, haloWhite: true };
+    drawEbano(ctx, x, y, scale, time, opts, bk, gBE(m), (off, cx, cy) => drawMonster(off, plain, cx, cy, scale, time, opts));
+    return;
+  }
+  // no Ébano o halo do Lux é branco
+  const el = (m as any).haloWhite ? { ...gE(m as Monster), halo: '#ffffff' } : gE(m as Monster);
   // ===== Task 1E: Shiny =====
   // Se o monstro for shiny, desenhamos com as cores invertidas (color/color2/color3).
   // Contornos, glow e shadowColor permanecem os mesmos do monstro base.
