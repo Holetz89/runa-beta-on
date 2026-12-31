@@ -336,14 +336,17 @@ export async function renderArrangement(a: Arrangement, section = 0): Promise<{ 
   const harmony = theme ? { length: 32, chords: battleTheme ? (alt ? BATTLE_B_CHORDS : BATTLE_CHORDS) : BOSS_CHORDS } : combat ? harmonize(track) : null;
   const span = harmony ? harmony.length : melody.duration; // duração em tempo musical
   // Janela deste trecho, em tempo musical.
-  // O título tem um trecho extra (o segredo): 8 compassos com outra instrumentação.
+  // O título tem um trecho extra (o segredo): o tema inteiro (16 compassos) com outra
+  // instrumentação; os 2 últimos já voltam ao som normal, como ponte para o recomeço.
   const secret = a.base === 'title' && section === SECTIONS;
-  const sectionSpan = secret ? span / 2 : span / SECTIONS;
+  const sectionSpan = secret ? span : span / SECTIONS;
   const from = secret ? 0 : (span / SECTIONS) * section;
   const to = from + sectionSpan;
   if (secret) tempo = 1.14;
   const inside = (t: number) => t >= from - 1e-6 && t < to - 1e-6;
-  const loop = sectionSpan / tempo;
+  // No segredo, a ponte (a partir de BRIDGE) volta ao andamento normal.
+  const BRIDGE = span - 4;
+  const loop = secret ? BRIDGE / tempo + 4 : sectionSpan / tempo;
   const Offline = window.OfflineAudioContext || (window as any).webkitOfflineAudioContext;
   const ctx: OfflineAudioContext = new Offline(1, Math.ceil((loop + TAIL) * RATE), RATE);
 
@@ -513,29 +516,48 @@ export async function renderArrangement(a: Arrangement, section = 0): Promise<{ 
   } else if (secret) {
     // ===== Segredo do título: a abertura em 8 bits, com baixo saltitante e samba de brinquedo =====
     const chip = (freq: number, start: number, dur: number, vol: number) => {
-      if (inside(start)) playNote(ctx, bus, 'chip', freq, start / tempo, dur / tempo, vol);
+      if (start < BRIDGE) playNote(ctx, bus, 'chip', freq, start / tempo, dur / tempo, vol);
     };
     let at = 0;
     for (const n of track.melody) {
-      if (at >= to) break;
       // melodia picotada: cada nota repica em semicolcheias
       for (let k = 0; k * 0.25 < n.dur - 0.001; k++) chip(n.freq * (k % 2 ? 2 : 1), at + k * 0.25, 0.14, k % 2 ? 0.06 : 0.13);
       at += n.dur;
     }
     const chords = (track as typeof REMASTER_TRACKS.title).chords!;
-    for (let bar = 0; bar < to / 2; bar++) {
+    for (let bar = 0; bar < BRIDGE / 2; bar++) {
       const triad = chords.slice(bar * 3, bar * 3 + 3).map((n) => n.freq);
-      for (let i = 0; i < 16; i++) chip(triad[i % 3] * 4, bar * 2 + i * 0.125, 0.05, 0.035); // arpejo cintilante
+      // na segunda metade o arpejo sobe uma oitava nos compassos alternados
+      const lift = bar >= 8 && bar % 2 ? 8 : 4;
+      for (let i = 0; i < 16; i++) chip(triad[i % 3] * lift, bar * 2 + i * 0.125, 0.05, lift === 8 ? 0.025 : 0.035); // arpejo cintilante
       const root = track.bass[bar * 2].freq;
       for (let i = 0; i < 8; i++) if (i !== 3) chip(root * (i % 2 ? 2 : 1), bar * 2 + i * 0.25, 0.12, 0.14);
       for (let i = 0; i < 16; i++) {
-        const t = bar * 2 + i * 0.125;
-        if (i % 8 === 0 || i % 8 === 3 || i % 8 === 6) beat(bus, t, 60, 0.3);
-        if (i === 4 || i === 12 || i === 15) beat(bus, t, 200, 0.2);
-        beat(bus, t, 800, i % 4 === 2 ? 0.1 : 0.035);
+        const when = (bar * 2 + i * 0.125) / tempo;
+        if (i % 8 === 0 || i % 8 === 3 || i % 8 === 6) hit(ctx, bus, when, 60, 0.3);
+        if (i === 4 || i === 12 || i === 15) hit(ctx, bus, when, 200, 0.2);
+        hit(ctx, bus, when, 800, i % 4 === 2 ? 0.1 : 0.035);
       }
     }
     [587.33, 739.99, 880, 1174.66, 1479.98].forEach((f, i) => chip(f, i * 0.07, 0.1, 0.12)); // fanfarra de "achou!"
+    // ===== Ponte: flauta, baixo e cordas do tema normal + 3 notas de chamada para o Ré inicial =====
+    const bridge = (inst: Instrument, freq: number, start: number, dur: number, vol: number) =>
+      playNote(ctx, bus, inst, freq, BRIDGE / tempo + (start - BRIDGE), dur * 0.92, vol * (0.6 + 0.1 * (start - BRIDGE))); // cresce até o volume normal
+    const bridgeLane = (notes: Note[], inst: Instrument, gain: number) => {
+      for (const { note: n, time: start } of buildLane(notes).events) {
+        // a última nota da melodia encurta para abrir espaço à chamada
+        const dur = notes === track.melody && start + n.dur >= span - 0.001 ? n.dur - 0.75 : n.dur;
+        if (start >= BRIDGE - 0.001) bridge(inst, n.freq, start, dur, (n.vol || 0.2) * gain);
+      }
+    };
+    bridgeLane(track.melody, 'flute', 1);
+    bridgeLane(track.bass, 'bass', 1);
+    bridgeLane(chords, 'strings', 1.2);
+    bridgeLane((track as typeof REMASTER_TRACKS.title).counterMelody!, 'harmonica', 1);
+    [220, 246.94, 277.18].forEach((f, i) => bridge('flute', f, span - 0.75 + i * 0.25, 0.25, 0.2 + i * 0.04)); // Lá, Si, Dó# -> Ré
+    // bateria: o eco do samba some no penúltimo compasso
+    for (let i = 0; i < 8; i++) hit(ctx, bus, BRIDGE / tempo + i * 0.25, 800, 0.08 * (1 - i / 8));
+    hit(ctx, bus, BRIDGE / tempo, 60, 0.3);
   } else if (a.base === 'coliseum_final') {
     // ===== Final do Coliseu: guitarra distorcida (solo e base) e bateria pesada =====
     const amp = (drive: number, cut: number, level: number) => {
