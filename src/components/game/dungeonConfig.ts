@@ -60,8 +60,7 @@ export const DUNGEON_REPOPULATE_CHANCE = 0.30;
 
 // ===== MASMORRA SOMBRIA =====
 // Chance de uma masmorra nova ser sombria.
-export const EBANO_CHANCE = 0.05; // bênção do visco no pedestal
-export const EBANO_CHANCE_DARK = 0.10;
+export const EBANO_CHANCE_DARK = 0.10; // visco no pedestal, só em masmorra sombria
 export const DARK_DUNGEON_CHANCE = 0.20;
 // Multiplicadores dos monstros: vida 1.5x, golpes 1.3x, defesa e velocidade 1.15x.
 export const DARK_HP_MULT = 1.5;
