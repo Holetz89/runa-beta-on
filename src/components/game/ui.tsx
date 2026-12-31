@@ -2325,6 +2325,7 @@ function SkillsModal({ monster, onClose }: { monster: Monster; onClose: () => vo
     : skillIds;
   // Agrupa skills por slot de nível (1/5/10/15/20/25) para exibição organizada.
   const slotLabel = (sk: Skill) =>
+    sk.id === 'eb_soma_zero' ? 'Suprema' :
     sk.levelReq === 1 ? 'Básica' :
     sk.levelReq === 5 ? 'Geral' :
     sk.levelReq === 15 ? 'Super' :

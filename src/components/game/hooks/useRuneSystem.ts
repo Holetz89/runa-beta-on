@@ -190,7 +190,7 @@ export function useRuneSystem(params: UseRuneSystemParams) {
       // Pity system: passa o contador atual para rollRarity aumentar a chance de
       // lendário após 50 invocações sem um. Depois atualiza o contador conforme resultado.
       spendSummon(gsRef.current);
-      gsRef.current.monster = makeMonsterFromRune(r, gsRef.current.day, gsRef.current.summonsSinceLegendary);
+      gsRef.current.monster = makeMonsterFromRune(r, gsRef.current.day, gsRef.current.summonsSinceLegendary, gsRef.current.ebanoMark);
       // Visco do altar: este monstro nasce Ébano (a cor não mistura com Cromático).
       if (gsRef.current.ebanoMark) {
         const born = gsRef.current.monster;

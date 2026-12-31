@@ -3216,7 +3216,7 @@ export function useBattle(params: UseBattleParams) {
           // - super (lvl 15): cooldown médio (3 turnos), agora também persiste (0809-44)
           // - Ultimate Instável (lvl 20): cooldown 5 turnos, persiste (0809-78b)
           // Básicas (1) e Gerais (5) resetam a cada batalha — não persistem.
-          if (skill.levelReq === 25 || skill.levelReq === 15 || skill.id.startsWith('unstable_')) {
+          if (skill.levelReq === 25 || skill.levelReq === 15 || skill.id === 'eb_soma_zero' || skill.id.startsWith('unstable_')) {
             if (!b.masterSkillCooldowns) b.masterSkillCooldowns = {};
             b.masterSkillCooldowns[skill.id] = b.skillCooldowns[skill.id];
           }

@@ -381,11 +381,13 @@ export function assignVariant(form: FormIndex, seed: number): 'a' | 'b' {
   return (Math.floor(seed * 0.6180339887) % 2 === 0) ? 'a' : 'b';
 }
 
-export function makeMonsterFromRune(r: RuneAnalysis, day: number, pityCounter?: number): Monster {
+export function makeMonsterFromRune(r: RuneAnalysis, day: number, pityCounter?: number, ebano = false): Monster {
   const seed = Math.floor(Math.random() * 1_000_000);
   // raridade: sorteio puro por seed. Pity system opcional: aumenta a chance de
   // lendário após 50 invocações sem um (passado pelo caller em summonMonster).
-  const rarity: Rarity = rollRarity(seed, pityCounter);
+  // Ébano nunca é Comum: sobe para Raro
+  const rolled = rollRarity(seed, pityCounter);
+  const rarity: Rarity = ebano && rolled === 'common' ? 'rare' : rolled;
   // nivel máximo aleatório baseado na raridade e na seed
   const maxLevel = maxLevelByRarity(rarity, seed);
   // aplica bônus de raridade aos stats
@@ -593,6 +595,12 @@ export function checkLevelUp(m: Monster, currentDay?: number): { triggered: bool
           lastLearnedSkill = newSkillId;
         }
       }
+    }
+    // Ébano: Soma Zer0 no Nv.20
+    if (m.ebano && m.level >= 20 && !skillsArr.includes('eb_soma_zero')) {
+      skillsArr.push('eb_soma_zero');
+      skillLearnedThisLevel = 'eb_soma_zero';
+      lastLearnedSkill = 'eb_soma_zero';
     }
     m.skills = skillsArr;
 

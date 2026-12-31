@@ -726,6 +726,7 @@ export default function BattleScreen({
                 const canCast = !onCooldown && b.player.energy >= sk.energyCost;
                 // Calcula slot original (Lvl 1, 5, 10, 15) para mostrar como subtítulo.
                 const slotLabel =
+                  sk.id === 'eb_soma_zero' ? 'Suprema' :
                   sk.levelReq === 1 ? 'Básica' :
                   sk.levelReq === 5 ? 'Geral' :
                   sk.levelReq === 15 ? 'Super' :

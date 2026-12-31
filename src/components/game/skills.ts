@@ -1674,7 +1674,7 @@ export const EBANO_SKILLS: [Skill, Skill] = [
   },
   {
     id: 'eb_soma_zero', name: 'Soma Zer0', description: '80% ATK + 80% MAG + 80% SPD. Consome 20% do HP máximo. 50% de imobilizar por 2 rodadas. Sem vantagem nem fraqueza.',
-    icon: 'fa-hurricane', category: 'offensive', element: 'general', levelReq: 15, energyCost: 12,
+    icon: 'fa-hurricane', category: 'offensive', element: 'general', levelReq: 20, energyCost: 12,
     effect: { damage: '0.8*atk+0.8*mag+0.8*spd', damageType: 'magical', debuff: { type: 'petrify', chance: 0.5, turns: 2, potency: 0 } },
     color: '#e8e8f0',
   },
@@ -1846,9 +1846,9 @@ export function learnSkill(seed: number, m: Monster, level: 1 | 5 | 10 | 15 | 25
     if (pool.length === 0) return null;
     return pool[seed % pool.length].id;
   }
-  // Ébano: a ultimate é sempre Soma Zer0 (no Nv.15, que todo monstro alcança)
-  if (level === 15 && m.ebano) return EBANO_SKILLS[1].id;
   if (level === 25) {
+    // Ébano não tem Mestre: a suprema dele é Soma Zer0 (Nv.20, em checkLevelUp)
+    if (m.ebano) return null;
     // ===== Skills Mestre (lvl 25) — exclusivas por elemento, custo 12 =====
     const pool = SKILLS_MASTER[m.element as ElementKey] || [];
     if (pool.length === 0) return null;
@@ -1885,7 +1885,7 @@ export function getSkillCooldown(skill: Skill): number {
   // 0809-78b: Ultimate Instável (lvl 20) — 5 turnos de cooldown
   if (skill.id.startsWith('unstable_')) return 5;
   // Skills Mestre (lvl 25): 4 turnos de cooldown
-  if (skill.levelReq === 25) return 4;
+  if (skill.levelReq === 25 || skill.id === 'eb_soma_zero') return 4;
   if (skill.element === 'general') return 2;
   if (skill.levelReq === 1) return 1;
   if (skill.levelReq === 5) return 2; // FIX 0809-75: lvl 5 elementais mixed-stat
