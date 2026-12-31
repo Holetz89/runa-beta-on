@@ -542,7 +542,7 @@ export async function renderArrangement(a: Arrangement, section = 0): Promise<{ 
     [587.33, 739.99, 880, 1174.66, 1479.98].forEach((f, i) => chip(f, i * 0.07, 0.1, 0.12)); // fanfarra de "achou!"
     // ===== Ponte: flauta, baixo e cordas do tema normal + 3 notas de chamada para o Ré inicial =====
     const bridge = (inst: Instrument, freq: number, start: number, dur: number, vol: number) =>
-      playNote(ctx, bus, inst, freq, BRIDGE / tempo + (start - BRIDGE), dur * 0.92, vol * (0.6 + 0.1 * (start - BRIDGE))); // cresce até o volume normal
+      playNote(ctx, bus, inst, freq, BRIDGE / tempo + (start - BRIDGE), dur * 0.92, vol);
     const bridgeLane = (notes: Note[], inst: Instrument, gain: number) => {
       for (const { note: n, time: start } of buildLane(notes).events) {
         // a última nota da melodia encurta para abrir espaço à chamada
@@ -676,6 +676,15 @@ export async function renderArrangement(a: Arrangement, section = 0): Promise<{ 
   const buf = await ctx.startRendering();
   let peak = 0;
   const data = buf.getChannelData(0);
+  // Segredo do título: o 8 bits sai baixo; sobe até o volume do tema normal (a ponte fica como está).
+  if (secret) {
+    const end = Math.floor((BRIDGE / tempo) * RATE);
+    const ramp = Math.floor(0.3 * RATE);
+    for (let i = 0; i < Math.min(end + ramp, data.length); i++) {
+      const v = data[i] * (i < end ? 2.35 : 2.35 - 1.35 * ((i - end) / ramp));
+      data[i] = Math.abs(v) > 0.5 ? Math.sign(v) * (0.5 + 0.22 * Math.tanh((Math.abs(v) - 0.5) / 0.22)) : v;
+    }
+  }
   // Chefe e Alfa: segura só os picos dos tambores, para a melodia não perder volume.
   if (boss || a.elite || a.base === 'coliseum_final') {
     for (let i = 0; i < data.length; i++) {
