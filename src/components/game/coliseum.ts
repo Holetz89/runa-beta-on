@@ -829,8 +829,8 @@ export function generateTournamentOpponents(
 //   Agora o orçamento é distribuído diretamente, sem scale extra, mantendo o total fiel.
 // v0.44.7: hpPct opcional — fração do HP máximo com que o oponente entra na disputa
 //   de 3º lugar (HP remanescente das quartas; bronze segue a mesma regra do jogador).
-// Vida por ponto de HP do orçamento (10 deixava as lutas longas demais).
-const HP_PER_POINT = 6;
+// Vida por ponto de HP do orçamento: mesma conta do monstro do jogador.
+const HP_PER_POINT = 10;
 
 export function buildColiseumEnemy(opp: {
   name: string;
