@@ -18,7 +18,7 @@
 
 import { useState, useEffect } from 'react';
 import type { InventoryState, Monster } from './types';
-import { GUILD_RANKS, MISSION_CATALOG, GUILD_RECIPES, ELEMENTAL_FRAGMENT_IDS, TOKEN_COSTS, PREY_CATALOG, type GuildMissionType } from './guild';
+import { GUILD_RANKS, MISSION_CATALOG, guildRecipesInCycle, ELEMENTAL_FRAGMENT_IDS, TOKEN_COSTS, PREY_CATALOG, type GuildMissionType } from './guild';
 import {
   getGuildRank,
   getRankProgress,
@@ -970,11 +970,12 @@ function CounterPanel({ guild, rank, gold, inventory, counterInfo, onRefresh, on
   // Cada rank tem um índice na hierarquia (0=Recreta ... 5=Lenda). Se o índice do rank
   // atual for >= o índice do minRank da receita, ela é visível.
   const currentRankIdx = GUILD_RANKS.findIndex((r) => r.id === rank.id);
-  const visibleRecipes = GUILD_RECIPES.filter((r) => {
+  const cycleRecipes = guildRecipesInCycle(guild.counterRefreshDay);
+  const visibleRecipes = cycleRecipes.filter((r) => {
     const minIdx = GUILD_RANKS.findIndex((rr) => rr.id === r.minRank);
     return currentRankIdx >= minIdx;
   });
-  const lockedRecipes = GUILD_RECIPES.filter((r) => !visibleRecipes.includes(r));
+  const lockedRecipes = cycleRecipes.filter((r) => !visibleRecipes.includes(r));
   // v0.34.2: Calcula custo total de todos os fragmentos selecionados.
   const totalFragQty = Object.values(fragQtys).reduce((sum, q) => sum + (q || 0), 0);
   const totalFragCost = TOKEN_COSTS.elementalFragment * totalFragQty;
@@ -1114,6 +1115,9 @@ function CounterPanel({ guild, rank, gold, inventory, counterInfo, onRefresh, on
             <i className="fas fa-paw mr-1" style={{ color: '#27ae60' }}></i>
             Essência de Presa: <b style={{ color: '#fff' }}>{preyEssenceQty}</b>
           </div>
+        </div>
+        <div className="text-xs mb-2" style={{ color: 'var(--rr-m)' }}>
+          Os tônicos se revezam a cada 15 dias.
         </div>
         <div className="flex flex-col gap-2">
           {visibleRecipes.length === 0 && (

@@ -879,3 +879,15 @@ export interface GuildState {
   visitedOnce: boolean;
   totalPR: number;
 }
+
+// Rodízio dos tônicos: só um de cada nível por ciclo do balcão (15 dias),
+// com atributos diferentes entre os níveis. As outras receitas ficam sempre.
+export function guildRecipesInCycle(refreshDay: number): GuildRecipeOffer[] {
+  const cycle = Math.floor(Math.max(0, refreshDay) / 15);
+  const onOffer = new Set((['basic', 'rare', 'epic'] as const).map((tier, i) => {
+    const pool = GUILD_TONICS.filter((t) => t.tier === tier);
+    return pool[(cycle + i) % pool.length].recipeId;
+  }));
+  const tonics = new Set(GUILD_TONICS.map((t) => t.recipeId));
+  return GUILD_RECIPES.filter((r) => !tonics.has(r.id) || onOffer.has(r.id));
+}
