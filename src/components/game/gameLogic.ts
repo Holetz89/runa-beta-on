@@ -482,6 +482,28 @@ export interface LevelUpResult {
 
 const STAT_KEYS = ['maxHp', 'attack', 'defense', 'speed', 'magic'] as const;
 
+// Junta um level up novo ao que ainda está na tela (ex.: modo automático).
+export function mergeLevelUp(prev: LevelUpResult, next: LevelUpResult): LevelUpResult {
+  const gains = { ...prev.gains };
+  const critStats = { ...prev.critStats };
+  const cappedStats = { ...next.cappedStats };
+  for (const k of Object.keys(gains) as (keyof typeof gains)[]) {
+    gains[k] += next.gains[k];
+    critStats[k] = critStats[k] || next.critStats[k];
+    cappedStats[k] = !!next.cappedStats?.[k] && gains[k] === 0;
+  }
+  return {
+    ...next,
+    oldLevel: prev.oldLevel,
+    oldStats: prev.oldStats,
+    gains, critStats, cappedStats,
+    isCrit: prev.isCrit || next.isCrit,
+    learnedSkill: next.learnedSkill ?? prev.learnedSkill,
+    levelsGained: prev.levelsGained + next.levelsGained,
+    levelDetails: [...prev.levelDetails, ...next.levelDetails],
+  };
+}
+
 export function checkLevelUp(m: Monster, currentDay?: number): { triggered: boolean; result: LevelUpResult | null } {
   if (m.exp < m.expNext) return { triggered: false, result: null };
   // nível máximo: não permite passar

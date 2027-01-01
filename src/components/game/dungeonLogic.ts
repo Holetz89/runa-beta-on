@@ -44,7 +44,7 @@ import {
   TRAP_PREPARED_BONUS,
   TRAP_DEFEND_DAMAGE_MULT,
   TRAP_DEFEND_ENERGY_MULT,
-  TRAP_DISARM_FAIL_MULT,
+  TRAP_DISARM_FAIL_MULT, TRAP_HP_PCT, BOSS_HP_MULT, BOSS_ATTACK_MULT, BOSS_GUARD_MULT, DUNGEON_ATTACK_MULT,
   TRAP_CURSE_HAPPINESS_MIN,
   TRAP_CURSE_HAPPINESS_SPAN,
   DUNGEON_LOOP_RATIO,
@@ -331,6 +331,12 @@ function rollSearchTreasure(rng: () => number, dungeonLevel: number): { gold?: n
   return { itemId: pick(FUSION_CATALYST_IDS), itemCount: 1 }; // 0,5%
 }
 
+function buffEnemy(e: Enemy, hp: number, atk: number, guard: number): Enemy {
+  const up = (v: number, m: number) => Math.round(v * m);
+  const maxHp = up(e.maxHp, hp);
+  return { ...e, maxHp, hp: maxHp, attack: up(e.attack, atk), magic: up(e.magic, atk), defense: up(e.defense, guard), speed: up(e.speed, guard) };
+}
+
 // Monstro de masmorra sombria: mais vida e golpes mais fortes.
 function darkEnemy(e: Enemy): Enemy {
   const up = (v: number, m: number) => Math.round(v * m);
@@ -492,7 +498,7 @@ export function generateDungeon(
   // v0.41.10: limpa o flag cleared do bossRoom se for diferente da entrada
   if (bossRoom.id !== entrance.id) bossRoom.cleared = false;
   bossRoom.content = 'boss';
-  bossRoom.monster = generateEnemy(level, 3, level + 3) as Enemy;
+  bossRoom.monster = buffEnemy(generateEnemy(level, 3, level + 3) as Enemy, BOSS_HP_MULT, BOSS_ATTACK_MULT, BOSS_GUARD_MULT);
   if (dark) bossRoom.monster = darkEnemy(bossRoom.monster);
   (bossRoom.monster as any).isBossMonster = true;
 
@@ -557,7 +563,7 @@ export function generateDungeon(
       if (rng() < 0.5) r.treasure = darkLoot(rollTreasure(rng, level), dark);
     } else if (roll < (dark ? 0.48 : 0.40)) {
       r.content = 'monster';
-      r.monster = generateEnemy(level, 1, level + 2) as Enemy;
+      r.monster = buffEnemy(generateEnemy(level, 1, level + 2) as Enemy, 1, DUNGEON_ATTACK_MULT, 1);
       if (dark) r.monster = darkEnemy(r.monster);
     } else if (roll < (dark ? 0.62 : 0.58)) {
       r.content = 'treasure';
@@ -568,7 +574,8 @@ export function generateDungeon(
       //   A sala parece vazia no mapa — a armadilha fica oculta até ser acionada
       //   (ou identificada via Busca, o que a marca com um sinal laranja).
       r.content = 'trap';
-      r.trapType = (['damage', 'energy_drain', 'debuff'] as TrapType[])[Math.floor(rng() * 3)];
+      // A maioria fere; dreno e maldição ficam como variação.
+      r.trapType = (['damage', 'damage', 'damage', 'energy_drain', 'debuff'] as TrapType[])[Math.floor(rng() * 5)];
     } else if (roll < (dark ? 0.90 : 0.82)) {
       // v0.41.6: Pedestal misterioso.
       r.content = 'pedestal';
@@ -793,7 +800,7 @@ export function resolveTrap(
   action: TrapAction,
   rng: () => number,
   dungeonLevel: number,
-  stats: { speed: number; defense: number; magic: number },
+  stats: { speed: number; defense: number; magic: number; maxHp?: number },
 ): TrapResult {
   const trapType = room.trapType ?? 'damage';
   const identified = !!room.trapIdentified && !room.trapResolved;
@@ -802,7 +809,7 @@ export function resolveTrap(
   room.trapResolved = true; // one-shot: dispara e quebra, independente do resultado
   room.cleared = true;
   // v0.41.7: dano e dreno reduzidos (dreno 15-25, não escalado por nível).
-  const baseDamage = 8 + Math.floor(dungeonLevel * 1.5);
+  const baseDamage = Math.max(8 + Math.floor(dungeonLevel * 1.5), Math.round((stats.maxHp ?? 0) * TRAP_HP_PCT));
   const baseEnergy = 15 + Math.floor(rng() * 11); // 15-25 (fixo, não escala)
   // ===== DEFENDER: não é uma rolagem — o monstro SEMPRE defende. =====
   // Amortece dano à vida e à energia pela METADE (50%). Maldições nunca são
@@ -948,7 +955,7 @@ export function activatePedestal(room: DungeonRoom, rng: () => number, dungeonLe
 export function repopulateRooms(d: DungeonState, rng: () => number): void {
   for (const r of d.rooms) {
     if (r.content === 'monster' && r.cleared && rng() < DUNGEON_REPOPULATE_CHANCE) {
-      r.monster = generateEnemy(d.level, 1, d.level + 2) as Enemy;
+      r.monster = buffEnemy(generateEnemy(d.level, 1, d.level + 2) as Enemy, 1, DUNGEON_ATTACK_MULT, 1);
       if (d.dark) r.monster = darkEnemy(r.monster);
       r.cleared = false;
       r.explored = true;        // continua explorada (clareia no mapa)

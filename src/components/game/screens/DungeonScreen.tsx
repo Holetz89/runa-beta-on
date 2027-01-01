@@ -63,8 +63,9 @@ function mulberry32(seed: number): () => number {
 //   título Cinzel e conteúdo livre. Entrada com rr-dgModalIn (pop suave).
 // =============================================================================
 function DgModal({
-  accent, icon, title, children, maxWidth, zIndex, onClose,
+  accent, icon, title, children, maxWidth, zIndex, onClose, rare,
 }: {
+  rare?: boolean;
   accent: string; icon: string; title: string; children: React.ReactNode;
   maxWidth?: number; zIndex?: number; onClose?: () => void;
 }) {
@@ -78,7 +79,7 @@ function DgModal({
       }}
     >
       <div
-        className="rr-pix rr-pix-panel rr-dg-modal-in"
+        className={`rr-pix rr-pix-panel rr-dg-modal-in${rare ? ' rr-rare' : ''}`}
         style={{ maxWidth: maxWidth ?? 430, width: '100%', padding: 18, '--pixc': accent } as React.CSSProperties}
       >
         <div className="text-center mb-2">
@@ -115,6 +116,13 @@ function DgBar({ label, val, max, color, color2, valueCls }: {
   );
 }
 
+// Item que merece destaque: catalisadores e tudo que é épico ou lendário.
+const isRareItem = (id?: string) => {
+  const def = id ? getItemDef(id) : undefined;
+  return !!def && (def.category === 'fusion_catalyst' || def.rarity === 'epic' || def.rarity === 'legendary');
+};
+const RARE_TAG = <div className="rr-rare-tag">✦ ITEM RARO ✦</div>;
+
 interface LogEntry { id: number; text: string; gold: boolean; }
 
 export default function DungeonScreen({
@@ -133,7 +141,7 @@ export default function DungeonScreen({
   //   abre o modal "Lutar ou Recuar" em vez de entrar direto.
   const [pendingMonsterRoom, setPendingMonsterRoom] = useState<DungeonRoom | null>(null);
   // v0.41.6: modais de descoberta (tesouro, armadilha, pedestal, sala inquietante)
-  const [discoveryModal, setDiscoveryModal] = useState<{ type: string; title: string; icon: string; color: string; body: React.ReactNode } | null>(null);
+  const [discoveryModal, setDiscoveryModal] = useState<{ type: string; title: string; icon: string; color: string; body: React.ReactNode; rare?: boolean } | null>(null);
   const [trapModal, setTrapModal] = useState<DungeonRoom | null>(null);
   const [pedestalModal, setPedestalModal] = useState<DungeonRoom | null>(null);
   const [trapResult, setTrapResult] = useState<TrapResult | null>(null);
@@ -251,12 +259,14 @@ export default function DungeonScreen({
             {def?.name ?? loot.itemId}{(loot.itemCount || 1) > 1 ? ` ×${loot.itemCount}` : ''}
           </div>);
         }
+        const rare = isRareItem(loot.itemId);
         setDiscoveryModal({
           type: 'treasure',
           title: 'Tesouro Encontrado!',
           icon: 'fa-treasure-chest',
           color: '#daa520',
-          body: <div className="text-center">{bodyParts}</div>,
+          rare,
+          body: <div className="text-center">{rare && RARE_TAG}{bodyParts}</div>,
         });
         SFX.achievement();
       }
@@ -397,6 +407,16 @@ export default function DungeonScreen({
         }
         const def = getItemDef(result.itemId);
         msg += `Encontrou: ${def?.name ?? result.itemId}${(result.itemCount || 1) > 1 ? ` ×${result.itemCount}` : ''}. `;
+        if (isRareItem(result.itemId)) {
+          setDiscoveryModal({
+            type: 'treasure',
+            title: 'Achado Raro!',
+            icon: def?.icon ?? 'fa-gem',
+            color: '#ffd700',
+            rare: true,
+            body: <div className="text-center">{RARE_TAG}<div style={{ color: '#fff', fontSize: 15 }}>{def?.name ?? result.itemId}</div></div>,
+          });
+        }
       }
       SFX.achievement();
       gold = true;
@@ -701,6 +721,7 @@ export default function DungeonScreen({
           icon={discoveryModal.icon}
           title={discoveryModal.title}
           maxWidth={380}
+          rare={discoveryModal.rare}
           onClose={() => setDiscoveryModal(null)}
         >
           <div onClick={(e) => e.stopPropagation()}>
@@ -724,7 +745,7 @@ export default function DungeonScreen({
         const r = trapModal;
         const gs = gsRef.current;
         const mon = gs.monster;
-        const stats = { speed: mon?.speed ?? 10, defense: mon?.defense ?? 10, magic: mon?.magic ?? 10 };
+        const stats = { speed: mon?.speed ?? 10, defense: mon?.defense ?? 10, magic: mon?.magic ?? 10, maxHp: Math.round((mon?.maxHp ?? 0) * (d!.dark ? DARK_TRAP_MULT : 1)) };
         const identified = !!r.trapIdentified;
         // v0.44: sem hints — nem %, nem stats, nem explicação de consequências.
         const trapButtons: Array<{ action: TrapAction; label: string; color: string; icon: string }> = [

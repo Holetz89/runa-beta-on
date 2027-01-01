@@ -18,7 +18,7 @@ import {
   gFN,
   getAllFormKeys,
 } from './monsterDraw';
-import { checkLevelUp, generateEnemy, monsterAge, addToGallery, clampHpToCurable, addTempBuff, MAX_TONICS_PER_WEEK, BATTLE_START_ENERGY, makeMonsterFromRune, type LevelUpResult, type RunePoint, type RuneAnalysis } from './gameLogic';
+import { checkLevelUp, mergeLevelUp, generateEnemy, monsterAge, addToGallery, clampHpToCurable, addTempBuff, MAX_TONICS_PER_WEEK, BATTLE_START_ENERGY, makeMonsterFromRune, type LevelUpResult, type RunePoint, type RuneAnalysis } from './gameLogic';
 import { readSlot, writeSlot, migrateMonster, AUTO_SLOT, ONLINE_AUTO_SLOT, getSlotKey, preloadSaveFields, serializeSaveData } from './saveManager';
 import {
   INITIAL_GS,
@@ -554,7 +554,11 @@ export default function RunaRancher() {
   const [battleWarning, setBattleWarning] = useState<{ type: 'low_hp' | 'powerful'; enemyName: string; enemyLevel: number; hpPct: number } | null>(null);
   // Modal da semente de ouro (progresso/colheita)
   const [goldSeedModal, setGoldSeedModal] = useState(false);
-  const [levelUpData, setLevelUpData] = useState<LevelUpResult | null>(null);
+  const [levelUpData, setLevelUpRaw] = useState<LevelUpResult | null>(null);
+  // Com o modal ainda aberto, novos níveis somam ao resumo (1→2 vira 1→4).
+  const setLevelUpData = useCallback((next: LevelUpResult | null) => {
+    setLevelUpRaw((prev) => (prev && next ? mergeLevelUp(prev, next) : next));
+  }, []);
   // v0.37: Helper que envolve setLevelUpData + SFX + pixelEffects (levelUp)
   const triggerLevelUp = useCallback((result: LevelUpResult) => {
     setLevelUpData(result);

@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import type { GS } from '../ui';
+import { EL } from '../data';
 import { CHAPTERS, PROLOGUE, chapterGoal, openChapters } from './story';
 
 export default function StoryJournal({ gs, onClose }: { gs: GS; onClose: () => void }) {
@@ -37,6 +38,15 @@ export default function StoryJournal({ gs, onClose }: { gs: GS; onClose: () => v
               <p>As páginas ainda estão em branco.</p>
             )}
             {open < CHAPTERS.length && <p className="rr-journal-goal">Próxima página: {chapterGoal(CHAPTERS[open], gs)}</p>}
+            {open < CHAPTERS.length && CHAPTERS[open].checklist && (
+              <p className="rr-journal-goal">
+                {CHAPTERS[open].checklist!(gs).map(({ el, done }) => (
+                  <span key={el} style={{ display: 'inline-block', marginRight: 10, color: done ? undefined : EL[el].color, opacity: done ? 0.45 : 1, textDecoration: done ? 'line-through' : 'none' }}>
+                    <i className={`fas ${EL[el].icon} mr-1`}></i>{EL[el].name}
+                  </span>
+                ))}
+              </p>
+            )}
             {chapter?.ongoing && <p className="rr-journal-goal">Objetivo: {chapter.ongoing}</p>}
             {CHAPTERS[open]?.hint && <p className="rr-journal-goal">{CHAPTERS[open].hint}</p>}
           </article>

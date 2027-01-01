@@ -3,6 +3,7 @@ import type { ElementKey } from '../types';
 import { ELEMENT_LIST } from '../data';
 
 export interface Chapter {
+  checklist?: (gs: GS) => { el: ElementKey; done: boolean }[];
   title: string;
   text: string[];
   goal: string | ((gs: GS) => string); // o que falta para abrir
@@ -67,6 +68,10 @@ export const CHAPTERS: Chapter[] = [
   {
     title: 'As seis assinaturas',
     goal: 'Descubra uma criatura de cada elemento.',
+    checklist: (gs) => {
+      const known = knownElements(gs);
+      return ELEMENT_LIST.map((el) => ({ el, done: known.has(el) }));
+    },
     isOpen: (gs) => knownElements(gs).size === ELEMENT_LIST.length,
     text: [
       'Triângulo, quadrado, círculo, raio, estrela e cruz. Como as seis na enciclopédia, uma vez lado a lado, dá para ver: os traços se encaixam.',

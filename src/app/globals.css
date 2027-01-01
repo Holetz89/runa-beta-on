@@ -171,6 +171,12 @@ html {
 /* Barra do modal pixel — entrada suave */
 @keyframes rr-dgModalIn { from { opacity: 0; transform: translateY(10px) scale(.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
 .rr-dg-modal-in { animation: rr-dgModalIn .22s cubic-bezier(.17,.67,.35,1.2) both; }
+/* Item raro: moldura dourada pulsando e uma faixa de luz passando */
+.rr-dg-modal-in.rr-rare { position: relative; overflow: hidden; animation: rr-dgModalIn .22s cubic-bezier(.17,.67,.35,1.2) both, rr-rareGlow 1.4s ease-in-out infinite alternate; }
+.rr-rare::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(110deg, transparent 35%, rgba(255,222,110,.32) 50%, transparent 65%); background-size: 260% 100%; animation: rr-rareShine 2.2s linear infinite; }
+.rr-rare-tag { color: #ffd700; font-weight: 900; letter-spacing: 3px; font-size: 13px; margin-bottom: 8px; text-shadow: 0 0 10px rgba(255,215,0,.8); }
+@keyframes rr-rareGlow { from { box-shadow: 0 0 12px 2px rgba(255,200,40,.45); } to { box-shadow: 0 0 34px 10px rgba(255,215,0,.85); } }
+@keyframes rr-rareShine { from { background-position: 130% 0; } to { background-position: -130% 0; } }
 
 @keyframes rr-float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-10px)} }
 @keyframes rr-pulse-glow { 0%,100%{box-shadow:0 0 10px rgba(212,160,23,.2)} 50%{box-shadow:0 0 30px rgba(212,160,23,.5)} }

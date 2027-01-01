@@ -40,6 +40,17 @@ export const TRAP_DISARM_FAIL_MULT = 1.2;
 export const TRAP_CURSE_HAPPINESS_MIN = 15;
 export const TRAP_CURSE_HAPPINESS_SPAN = 16;
 
+// Dano da armadilha de ferimento: fração da vida máxima (x DARK_TRAP_MULT na sombria).
+export const TRAP_HP_PCT = 0.25;
+
+// ===== INIMIGOS =====
+// Chefe: bem mais forte que um monstro comum do mesmo nível.
+export const BOSS_HP_MULT = 1.8;
+export const BOSS_ATTACK_MULT = 1.2;
+export const BOSS_GUARD_MULT = 1.1;
+// Monstros comuns batem um pouco mais forte que os da caçada.
+export const DUNGEON_ATTACK_MULT = 1.15;
+
 // ===== GERAÇÃO DO LABIRINTO =====
 // Proporção de salas extras que fecham loops sobre a árvore mínima (0.15 = 15%).
 export const DUNGEON_LOOP_RATIO = 0.15;
