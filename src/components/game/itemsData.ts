@@ -14,7 +14,7 @@
 // - special: itens de evento — não vendível, não destrutível
 
 import type { ItemDef, CraftingRecipe } from './types';
-import { GUILD_AMULET_DEFS } from './guild';
+import { GUILD_AMULET_DEFS, GUILD_TONICS } from './guild';
 
 // ===== Consumíveis (empilháveis) =====
 // Poções de cura, energia, antídotos, bombas, buff temporário de batalha.
@@ -1115,27 +1115,11 @@ export const CRAFTING_RECIPES: CraftingRecipe[] = [
   // Cada receita requer Essência de Presa (drop de PREY) + materiais elementais.
   // Aprendidas via buyRecipe em guildLogic.ts (adicionadas a inventory.learnedRecipes).
   {
-    id: 'guild_recipe_tonic_apprentice',
-    resultItemId: 'guild_tonic_apprentice',
-    resultQuantity: 1,
-    materials: { prey_essence: 1, fragment_aqua: 1 },
-    goldCost: 80,
-    learnable: true,
-  },
-  {
     id: 'guild_recipe_potion_greater',
     resultItemId: 'potion_hp_greater',
     resultQuantity: 1,
     materials: { prey_essence: 1, fragment_ignis: 2 },
     goldCost: 60,
-    learnable: true,
-  },
-  {
-    id: 'guild_recipe_tonic_hunter',
-    resultItemId: 'guild_tonic_hunter',
-    resultQuantity: 1,
-    materials: { prey_essence: 3, fragment_ventus: 2 },
-    goldCost: 200,
     learnable: true,
   },
   {
@@ -1147,14 +1131,6 @@ export const CRAFTING_RECIPES: CraftingRecipe[] = [
     learnable: true,
   },
   {
-    id: 'guild_recipe_tonic_legend',
-    resultItemId: 'guild_tonic_legend',
-    resultQuantity: 1,
-    materials: { prey_essence: 5, ancient_shard: 1, essence_crystal: 2 },
-    goldCost: 500,
-    learnable: true,
-  },
-  {
     id: 'guild_recipe_amulet_ascendant',
     resultItemId: 'guild_amulet_ascendant',
     resultQuantity: 1,
@@ -1162,6 +1138,9 @@ export const CRAFTING_RECIPES: CraftingRecipe[] = [
     goldCost: 600,
     learnable: true,
   },
+  ...GUILD_TONICS.map((t) => ({
+    id: t.recipeId, resultItemId: t.id, resultQuantity: 1, materials: t.materials, goldCost: t.goldCost, learnable: true,
+  })),
 ];
 
 // ===== Helpers de inventário =====

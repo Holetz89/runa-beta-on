@@ -468,19 +468,54 @@ export interface GuildRecipeOffer {
   minRank: RankId;
 }
 
+// ===== Tônicos permanentes: 3 níveis × 4 atributos, um uso de cada por monstro =====
+export interface GuildTonic {
+  id: string; recipeId: string; name: string; description: string; color: string;
+  stat: 'attack' | 'defense' | 'speed' | 'magic';
+  kind: 'buff_atk' | 'buff_def' | 'buff_spd' | 'buff_mag';
+  amount: number;
+  tier: 'basic' | 'rare' | 'epic';
+  tokenCost: number; goldCost: number; materials: Record<string, number>;
+  minRank: 'recruta' | 'cacador' | 'elite';
+}
+
+const TONIC_STATS = [
+  { key: 'atk', label: 'ATK', stat: 'attack', fragment: 'fragment_ignis' },
+  { key: 'def', label: 'DEF', stat: 'defense', fragment: 'fragment_terra' },
+  { key: 'spd', label: 'SPD', stat: 'speed', fragment: 'fragment_ventus' },
+  { key: 'mag', label: 'MAG', stat: 'magic', fragment: 'fragment_aqua' },
+] as const;
+
+// `old` é o atributo que mantém o id antigo (saves e receitas já aprendidas continuam valendo)
+const TONIC_TIERS = [
+  { base: 'apprentice', old: 'atk', of: 'do Aprendiz', amount: 2, tier: 'basic', tokenCost: 3, goldCost: 80, essence: 1, fragments: 1, extra: {}, minRank: 'recruta', color: '#9e9e9e' },
+  { base: 'hunter', old: 'spd', of: 'do Caçador', amount: 3, tier: 'rare', tokenCost: 8, goldCost: 200, essence: 3, fragments: 2, extra: {}, minRank: 'cacador', color: '#27ae60' },
+  { base: 'legend', old: 'mag', of: 'da Elite', amount: 5, tier: 'epic', tokenCost: 15, goldCost: 500, essence: 5, fragments: 0, extra: { ancient_shard: 1, essence_crystal: 2 }, minRank: 'elite', color: '#8e44ad' },
+] as const;
+
+export const GUILD_TONICS: GuildTonic[] = TONIC_TIERS.flatMap((t) => TONIC_STATS.map((s) => {
+  const suffix = s.key === t.old ? t.base : `${t.base}_${s.key}`;
+  const materials: Record<string, number> = { prey_essence: t.essence, ...t.extra };
+  if (t.fragments) materials[s.fragment] = t.fragments;
+  return {
+    id: `guild_tonic_${suffix}`,
+    recipeId: `guild_recipe_tonic_${suffix}`,
+    name: `Tônico de ${s.label} ${t.of}`,
+    description: `+${t.amount} ${s.label} permanente (sobe também o teto). 1 uso por monstro.`,
+    color: t.color, stat: s.stat, kind: `buff_${s.key}` as const, amount: t.amount,
+    tier: t.tier, tokenCost: t.tokenCost, goldCost: t.goldCost, materials, minRank: t.minRank,
+  };
+}));
+
+const tonicOffers = (tier: GuildTonic['tier']): GuildRecipeOffer[] =>
+  GUILD_TONICS.filter((t) => t.tier === tier).map((t) => ({
+    id: t.recipeId, resultItemId: t.id, name: t.name, tier: t.tier, tokenCost: t.tokenCost,
+    goldCost: t.goldCost, materials: t.materials, description: t.description, minRank: t.minRank,
+  }));
+
 export const GUILD_RECIPES: GuildRecipeOffer[] = [
   // ----- Básicas (3 tokens, Recreta+) -----
-  {
-    id: 'guild_recipe_tonic_apprentice',
-    resultItemId: 'guild_tonic_apprentice',
-    name: 'Tônico do Aprendiz',
-    tier: 'basic',
-    tokenCost: 3,
-    goldCost: 80,
-    materials: { prey_essence: 1, fragment_aqua: 1 },
-    description: 'Tônico permanente: +2 ATK (cap base). 1 uso por monstro.',
-    minRank: 'recruta',
-  },
+  ...tonicOffers('basic'),
   {
     id: 'guild_recipe_potion_greater',
     resultItemId: 'potion_hp_greater',
@@ -493,17 +528,7 @@ export const GUILD_RECIPES: GuildRecipeOffer[] = [
     minRank: 'recruta',
   },
   // ----- Raras (8 tokens, Cacador+) -----
-  {
-    id: 'guild_recipe_tonic_hunter',
-    resultItemId: 'guild_tonic_hunter',
-    name: 'Tônico do Caçador',
-    tier: 'rare',
-    tokenCost: 8,
-    goldCost: 200,
-    materials: { prey_essence: 3, fragment_ventus: 2 },
-    description: 'Tônico permanente: +3 SPD (cap base). 1 uso por monstro.',
-    minRank: 'cacador',
-  },
+  ...tonicOffers('rare'),
   {
     id: 'guild_recipe_amulet_balance',
     resultItemId: 'guild_amulet_balance_rare',
@@ -516,17 +541,7 @@ export const GUILD_RECIPES: GuildRecipeOffer[] = [
     minRank: 'cacador',
   },
   // ----- Épicas (15 tokens, Elite+) -----
-  {
-    id: 'guild_recipe_tonic_legend',
-    resultItemId: 'guild_tonic_legend',
-    name: 'Tônico da Lenda',
-    tier: 'epic',
-    tokenCost: 15,
-    goldCost: 500,
-    materials: { prey_essence: 5, ancient_shard: 1, essence_crystal: 2 },
-    description: 'Tônico permanente: +5 MAG (cap base). 1 uso por monstro.',
-    minRank: 'elite',
-  },
+  ...tonicOffers('epic'),
   {
     id: 'guild_recipe_amulet_ascendant',
     resultItemId: 'guild_amulet_ascendant',
@@ -708,9 +723,7 @@ export const GUILD_AMULET_DEFS: ItemDef[] = [
   // --- Tônicos permanentes da guilda (consumíveis de rancho que aumentam cap de stat) ---
   // Estes são itens que ao serem usados aplicam tempBuff permanente ao monstro ativo.
   // Implementação reusa o sistema de tônico existente (ver gameLogic.applyTonic).
-  makeGuildTonic('guild_tonic_apprentice', 'Tônico do Aprendiz', '+2 ATK permanente (cap base).', 'buff_atk', 2, '#9e9e9e'),
-  makeGuildTonic('guild_tonic_hunter',     'Tônico do Caçador',   '+3 SPD permanente (cap base).', 'buff_spd', 3, '#27ae60'),
-  makeGuildTonic('guild_tonic_legend',     'Tônico da Lenda',      '+5 MAG permanente (cap base).', 'buff_mag', 5, '#daa520'),
+  ...GUILD_TONICS.map((t) => makeGuildTonic(t)),
   // --- Fragmentos elementais (vendidos por tokens, escolhidos pelo jogador) ---
   // Reaproveita os fragmentos já definidos — aqui só os IDs para validação.
 ];
@@ -758,32 +771,21 @@ function makeGuildAmulet(
   };
 }
 
-function makeGuildTonic(
-  id: string,
-  name: string,
-  description: string,
-  kind: 'buff_atk' | 'buff_def' | 'buff_spd' | 'buff_mag',
-  amount: number,
-  color: string,
-): ItemDef {
+function makeGuildTonic(t: GuildTonic): ItemDef {
   return {
-    id,
-    name,
-    description,
+    id: t.id,
+    name: t.name,
+    description: t.description,
     icon: 'fa-flask-vial',
     category: 'consumable',
-    rarity: 'epic',
-    color,
+    rarity: t.tier === 'basic' ? 'uncommon' : t.tier === 'rare' ? 'rare' : 'epic',
+    color: t.color,
     sellable: false,
     destroyable: false,
     sellPrice: 0,
     usableInRanch: true,
     usableInBattle: false,
-    effect: {
-      kind,
-      amount,
-      buffTurns: 0, // 0 = permanente (tratado em gameLogic.applyTonic)
-    },
+    effect: { kind: t.kind, amount: t.amount, buffTurns: 0 }, // aplicado em useInventoryItem
   };
 }
 

@@ -102,6 +102,7 @@ import { useRuneSystem } from './hooks/useRuneSystem';
 import * as PlaytestLog from './playtestLog';
 import { SKILLS } from './skills';
 import { getItemDef, generateItemUid, CRAFTING_RECIPES, FUSION_CATALYST_ITEMS } from './itemsData';
+import { GUILD_TONICS } from './guild';
 import { exportItemsCsv, exportAchievementsCsv, exportSpellsCsv } from './csvExport';
 
 const RANCH_CANVAS_W = 840;
@@ -2247,6 +2248,20 @@ export default function RunaRancher() {
         return;
       }
       let msg = `${def.name} usado!`;
+      // Tônicos da guilda: ganho permanente no atributo e no teto, 1 vez por monstro.
+      const tonic = GUILD_TONICS.find((t) => t.id === itemId);
+      if (tonic) {
+        if (m.guildTonics?.includes(itemId)) { addToast(`${m.name} já tomou este tônico.`, 'danger'); SFX.error(); return; }
+        const cap = ({ attack: 'maxAttack', defense: 'maxDefense', speed: 'maxSpeed', magic: 'maxMagic' } as const)[tonic.stat];
+        if (m[cap] != null) m[cap] = m[cap]! + tonic.amount;
+        m[tonic.stat] += tonic.amount;
+        m.guildTonics = [...(m.guildTonics ?? []), itemId];
+        removeStackable(itemId, 1);
+        addToast(`${def.name}: +${tonic.amount} permanente!`, 'success');
+        SFX.feed();
+        rerender();
+        return;
+      }
       switch (eff.kind) {
         case 'heal_hp':
           if (eff.amount) {

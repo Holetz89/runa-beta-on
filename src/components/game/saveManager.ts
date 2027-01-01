@@ -165,6 +165,7 @@ export function migrateMonster(m: Partial<Monster>, fv: number): Monster {
     tempBuffExpires: m.tempBuffExpires as Monster['tempBuffExpires'],
     generation: m.generation != null ? m.generation : 1, // G1 default para saves legados
     ebano: m.ebano === true ? true : undefined,
+    guildTonics: Array.isArray(m.guildTonics) ? m.guildTonics : undefined,
     shiny: m.shiny ?? false, // Task 1E: shiny default false para saves legados
     // Task 2C: skills default [] para saves legados. Monstros criados antes desta
     // task não terão skills — elas serão adicionadas conforme subirem de nível (5/10/15),

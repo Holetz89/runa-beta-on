@@ -131,6 +131,7 @@ export interface Monster extends MonsterStats {
   // Persistido no save (migrateMonster garante default false para saves legados).
   shiny?: boolean;
   ebano?: boolean; // bênção do altar; não passa na fusão
+  guildTonics?: string[]; // tônicos permanentes já tomados
   // ===== Task 2C: Skills/Magias de combate =====
   // IDs das habilidades aprendidas pelo monstro (em skills.ts). Aprendidas
   // automaticamente: 1 básica no Lvl 1 (ao invocar/fundir), +1 geral no Lvl 5,
