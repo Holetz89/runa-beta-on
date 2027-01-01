@@ -15,6 +15,7 @@
 
 import type { ItemDef, CraftingRecipe } from './types';
 import { GUILD_AMULET_DEFS, GUILD_TONICS } from './guild';
+import { TIERED_AMULETS } from './equipTiers';
 
 // ===== Consumíveis (empilháveis) =====
 // Poções de cura, energia, antídotos, bombas, buff temporário de batalha.
@@ -197,6 +198,21 @@ export const CONSUMABLE_ITEMS: ItemDef[] = [
     destroyable: true,
     sellPrice: 30,
     effect: { kind: 'heal_hp', amount: 200 },
+    usableInBattle: true,
+    usableInRanch: true,
+  },
+  {
+    id: 'potion_hp_supreme',
+    name: 'Poção Suprema da Guilda',
+    description: 'Restaura 350 HP do monstro ativo. Receita exclusiva da guilda.',
+    icon: 'fa-flask-vial',
+    category: 'consumable',
+    rarity: 'rare',
+    color: '#f39c12',
+    sellable: true,
+    destroyable: true,
+    sellPrice: 60,
+    effect: { kind: 'heal_hp', amount: 350 },
     usableInBattle: true,
     usableInRanch: true,
   },
@@ -955,6 +971,29 @@ export const ALL_ITEMS: ItemDef[] = [
   ...SPECIAL_ITEMS,
 ];
 
+// Versões fortes dos amuletos (mesmo ícone; bônus 2x no Nv.15 e 3x no Nv.25).
+const STAT_LABELS: Record<string, string> = { hpBonus: 'HP máximo', atkBonus: 'ATK', defBonus: 'DEF', speedBonus: 'SPD', magicBonus: 'MAG' };
+const AMULET_TIERS = [
+  { level: 15 as const, mult: 2, of: 'do Caçador', rarity: 'rare' as const, sell: 2 },
+  { level: 25 as const, mult: 3, of: 'da Elite', rarity: 'epic' as const, sell: 4 },
+];
+for (const id of TIERED_AMULETS) {
+  const base = ALL_ITEMS.find((i) => i.id === id)!;
+  for (const t of AMULET_TIERS) {
+    const statBonus = Object.fromEntries(Object.entries(base.statBonus!).map(([k, v]) => [k, (v as number) * t.mult]));
+    ALL_ITEMS.push({
+      ...base,
+      id: `${id}_${t.level}`,
+      name: `${base.name} ${t.of}`,
+      description: `${Object.entries(statBonus).map(([k, v]) => `+${v} ${STAT_LABELS[k]}`).join(', ')}. Requer Nv.${t.level}.`,
+      rarity: t.rarity,
+      sellPrice: (base.sellPrice ?? 50) * t.sell,
+      levelReq: t.level,
+      statBonus,
+    });
+  }
+}
+
 // Mapa para lookup rápido por ID
 const ITEM_MAP: Record<string, ItemDef> = {};
 for (const item of ALL_ITEMS) {
@@ -1120,6 +1159,14 @@ export const CRAFTING_RECIPES: CraftingRecipe[] = [
     resultQuantity: 1,
     materials: { prey_essence: 1, fragment_ignis: 2 },
     goldCost: 60,
+    learnable: true,
+  },
+  {
+    id: 'guild_recipe_potion_supreme',
+    resultItemId: 'potion_hp_supreme',
+    resultQuantity: 1,
+    materials: { prey_essence: 2, fragment_terra: 2 },
+    goldCost: 200,
     learnable: true,
   },
   {

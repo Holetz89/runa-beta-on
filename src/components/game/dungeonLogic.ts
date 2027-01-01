@@ -14,6 +14,7 @@
 //
 // Ao sair para descansar/curar, algumas salas podem ser repovoadas com monstros.
 
+import { tierDrop } from './equipTiers';
 import { rollAncientEssence } from './loot';
 import type { DungeonState, DungeonRoom, DungeonType, RelicType, Enemy, TrapType, TrapAction } from './types';
 import { generateEnemy } from './gameLogic';
@@ -298,7 +299,7 @@ function rollTreasure(rng: () => number, dungeonLevel: number): { gold?: number;
     return { itemId, itemCount: count };
   } else if (roll < 0.90) {
     // Equipamento médio
-    const itemId = MEDIUM_EQUIPMENT_ITEMS[Math.floor(rng() * MEDIUM_EQUIPMENT_ITEMS.length)];
+    const itemId = tierDrop(MEDIUM_EQUIPMENT_ITEMS[Math.floor(rng() * MEDIUM_EQUIPMENT_ITEMS.length)], dungeonLevel, rng);
     return { itemId, itemCount: 1 };
   } else if (roll < 0.92) {
     // Catalisador de fusão (2%)
@@ -326,7 +327,7 @@ function rollSearchTreasure(rng: () => number, dungeonLevel: number): { gold?: n
   if (roll < 0.81) return { itemId: 'biofruit_overload', itemCount: 1 }; // 2%
   if (roll < 0.86) return { itemId: rollAncientEssence(rng), itemCount: 1 }; // 5%
   if (roll < 0.98) return { itemId: pick(SEARCH_CONSUMABLES), itemCount: 1 }; // 12%
-  if (roll < 0.995) return { itemId: pick(MEDIUM_EQUIPMENT_ITEMS), itemCount: 1 }; // 1,5%
+  if (roll < 0.995) return { itemId: tierDrop(pick(MEDIUM_EQUIPMENT_ITEMS), dungeonLevel, rng), itemCount: 1 }; // 1,5%
   return { itemId: pick(FUSION_CATALYST_IDS), itemCount: 1 }; // 0,5%
 }
 

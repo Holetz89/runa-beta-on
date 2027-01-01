@@ -24,6 +24,7 @@
 //   - PR (Pontos de Reputação): acumula para subir de rank. Não decai.
 // =============================================================================
 
+import { tieredAmuletIds } from './equipTiers';
 import type { ElementKey, ItemStatBonus, ItemDef } from './types';
 import { getWeekNumber } from './quests';
 
@@ -235,6 +236,7 @@ export const GUILD_RANKS: RankDef[] = [
       'guild_amulet_cacador_hp_atk', // +40 HP +5 ATK
       'guild_amulet_cacador_hp_def', // +40 HP +5 DEF
       'guild_amulet_cacador_hp_spd', // +50 HP +4 SPD +4 MAG
+      ...tieredAmuletIds(15),
     ],
     counterGoldPrice: 500,
   },
@@ -255,6 +257,7 @@ export const GUILD_RANKS: RankDef[] = [
       'guild_amulet_veterano_hp_atk', // +60 HP +7 ATK
       'guild_amulet_veterano_hp_def', // +60 HP +7 DEF
       'guild_amulet_veterano_hp_spd', // +70 HP +5 SPD +5 MAG
+      ...tieredAmuletIds(15),
     ],
     counterGoldPrice: 800,
   },
@@ -275,6 +278,7 @@ export const GUILD_RANKS: RankDef[] = [
       'guild_amulet_elite_hp_atk', // +90 HP +10 ATK +3 SPD
       'guild_amulet_elite_hp_def', // +90 HP +10 DEF +3 MAG
       'guild_amulet_elite_hp_spd', // +100 HP +6 SPD +6 MAG
+      ...tieredAmuletIds(25),
     ],
     counterGoldPrice: 1200,
   },
@@ -295,6 +299,7 @@ export const GUILD_RANKS: RankDef[] = [
       'guild_amulet_lenda_hp_atk', // +130 HP +13 ATK +5 SPD
       'guild_amulet_lenda_hp_def', // +130 HP +13 DEF +5 MAG
       'guild_amulet_lenda_hp_spd', // +150 HP +8 SPD +8 MAG
+      ...tieredAmuletIds(25),
     ],
     counterGoldPrice: 2000,
   },
@@ -488,9 +493,9 @@ const TONIC_STATS = [
 
 // `old` é o atributo que mantém o id antigo (saves e receitas já aprendidas continuam valendo)
 const TONIC_TIERS = [
-  { base: 'apprentice', old: 'atk', of: 'do Aprendiz', amount: 2, tier: 'basic', tokenCost: 3, goldCost: 80, essence: 1, fragments: 1, extra: {}, minRank: 'recruta', color: '#9e9e9e' },
-  { base: 'hunter', old: 'spd', of: 'do Caçador', amount: 3, tier: 'rare', tokenCost: 8, goldCost: 200, essence: 3, fragments: 2, extra: {}, minRank: 'cacador', color: '#27ae60' },
-  { base: 'legend', old: 'mag', of: 'da Elite', amount: 5, tier: 'epic', tokenCost: 15, goldCost: 500, essence: 5, fragments: 0, extra: { ancient_shard: 1, essence_crystal: 2 }, minRank: 'elite', color: '#8e44ad' },
+  { base: 'apprentice', old: 'atk', of: 'do Aprendiz', amount: 6, tier: 'basic', tokenCost: 3, goldCost: 80, essence: 1, fragments: 1, extra: {}, minRank: 'recruta', color: '#9e9e9e' },
+  { base: 'hunter', old: 'spd', of: 'do Caçador', amount: 12, tier: 'rare', tokenCost: 8, goldCost: 200, essence: 3, fragments: 2, extra: {}, minRank: 'cacador', color: '#27ae60' },
+  { base: 'legend', old: 'mag', of: 'da Elite', amount: 18, tier: 'epic', tokenCost: 15, goldCost: 500, essence: 5, fragments: 0, extra: { ancient_shard: 1, essence_crystal: 2 }, minRank: 'elite', color: '#8e44ad' },
 ] as const;
 
 export const GUILD_TONICS: GuildTonic[] = TONIC_TIERS.flatMap((t) => TONIC_STATS.map((s) => {
@@ -529,6 +534,17 @@ export const GUILD_RECIPES: GuildRecipeOffer[] = [
   },
   // ----- Raras (8 tokens, Cacador+) -----
   ...tonicOffers('rare'),
+  {
+    id: 'guild_recipe_potion_supreme',
+    resultItemId: 'potion_hp_supreme',
+    name: 'Poção Suprema (Receita)',
+    tier: 'rare',
+    tokenCost: 8,
+    goldCost: 200,
+    materials: { prey_essence: 2, fragment_terra: 2 },
+    description: 'Cura 350 HP. Receita de crafting — fabricável no Inventário.',
+    minRank: 'cacador',
+  },
   {
     id: 'guild_recipe_amulet_balance',
     resultItemId: 'guild_amulet_balance_rare',

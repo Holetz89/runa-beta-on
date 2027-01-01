@@ -44,6 +44,7 @@ import { rollCombatEvent } from '../combatEvents';
 import { BOSS_MONSTERS, rollBoss, getRoute, getRaidBoss, FORGOTTEN_REALM_ALPHA_REQUIREMENT } from '../battleRoutes';
 import { getBiomeForRoute, getBiomeElementBias, rollBiomeBiasedElement } from '../combatBiomes';
 import { getItemDef, generateItemUid } from '../itemsData';
+import { TIERED_AMULETS, tierDrop } from '../equipTiers';
 import { DUNGEON_DISCOVERY_CHANCE, DUNGEON_MIN_STREAK, DUNGEON_TYPES, getRoomEnemy, clearCurrentRoom } from '../dungeonLogic';
 import { DARK_REWARD_MULT } from '../dungeonConfig';
 import type { DungeonType } from '../types';
@@ -1358,6 +1359,12 @@ export function useBattle(params: UseBattleParams) {
       // Drops do boss: chance de catalisador + ouro extra.
       if (isBossRoom) {
         const bossBonusGold = Math.round((100 + d.level * 10) * darkMult);
+        // Equipamento do boss: 20% (30% na sombria), já no nível da masmorra.
+        if (gs.inventory && Math.random() < (d.dark ? 0.3 : 0.2)) {
+          const eqId = tierDrop(TIERED_AMULETS[Math.floor(Math.random() * TIERED_AMULETS.length)], d.level, Math.random);
+          gs.inventory.equipments.push({ uid: generateItemUid(), itemId: eqId });
+          addBattleLog(`O boss deixou cair: ${getItemDef(eqId)?.name ?? eqId}!`, '#b388ff');
+        }
         gs.gold += bossBonusGold;
         addBattleLog(`Bônus do boss: +${bossBonusGold} ouro!`, '#ffd700');
         // Catalisador ao derrotar o boss: 8% (15% na masmorra sombria).
@@ -3562,6 +3569,8 @@ export function useBattle(params: UseBattleParams) {
           const cap = getCurableHpMax(m, gs.day);
           m.hp = Math.min(cap, m.hp + Math.floor(Math.max(0, cap - m.hp) * 0.5));
         }
+        // Campeão: o tema da final segue tocando até sair do coliseu.
+        gs.championTheme = !!b.won && (gs as any).coliseum?.activeTournament?.bracket?.playerPlacement === 1;
         showScreen('coliseum');
         if (setTournamentResultModal) setTournamentResultModal(true);
         rerender();

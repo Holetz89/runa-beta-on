@@ -509,6 +509,7 @@ export interface SaveSlotData {
   dungeon?: DungeonState;
   // v0.41.7: Contador oculto de favor do Deus esquecido (pedestal da masmorra).
   pedestalFavor?: number;
+  championTheme?: boolean; // runtime: mantém o tema da final até sair do coliseu
   ebanoMark?: boolean; // visco do altar: a próxima invocação nasce Ébano
 }
 
@@ -650,6 +651,7 @@ export interface ItemDef {
   sellPrice: number;         // ouro recebido ao vender (0 se não vendível)
   // Para consumíveis de batalha/rancho:
   effect?: ItemEffect;
+  levelReq?: number; // nível mínimo do monstro para equipar
   // Para equipamentos (amuletos):
   statBonus?: ItemStatBonus;
   // v0.16.7: Pingente de Proteção — escudo automático no início de toda batalha.

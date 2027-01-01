@@ -137,10 +137,11 @@ function ranchTrackFor(day: number, weather: 'rain' | null | undefined, isNight:
 }
 
 // Trilha de cada tela; null = mantém a que está tocando (invocação, fusão...).
-function screenTrack(screen: string, gs: { day: number; weather?: 'rain' | null; battle?: unknown; monster?: unknown }): TrackName | null {
+function screenTrack(screen: string, gs: { championTheme?: boolean; day: number; weather?: 'rain' | null; battle?: unknown; monster?: unknown }): TrackName | null {
   // A música da abertura também acompanha a invocação e o rancho sem monstro.
   if (screen === 'title' || screen === 'summon' || (screen === 'ranch' && !gs.monster)) return 'title';
   if (screen === 'battle') return battleTrack(gs.battle);
+  if (screen === 'coliseum' && gs.championTheme) return 'coliseum_final';
   if (screen === 'city' || screen === 'dungeon' || screen === 'coliseum') return screen;
   if (screen !== 'ranch' && screen !== 'map') return null;
   const isNight = gs.day % 8 < 2 || gs.day % 8 > 6;
@@ -1527,6 +1528,7 @@ export default function RunaRancher() {
       if (frames.map) { cancelAnimationFrame(frames.map); frames.map = null; }
       if (frames.city) { cancelAnimationFrame(frames.city); frames.city = null; }
       gsRef.current.screen = id;
+      if (id !== 'coliseum') gsRef.current.championTheme = false;
       if (id !== 'fusion') gsRef.current.freezerSel = [];
       // inicializa quests diárias, semanais e mensais ao entrar no rancho
       if (id === 'ranch') {
@@ -2368,6 +2370,7 @@ export default function RunaRancher() {
       if (!eq) return;
       const def = getItemDef(eq.itemId);
       if (!def || def.category !== 'equipment') { addToast('Item não equipável.', 'danger'); return; }
+      if (def.levelReq && gs.monster.level < def.levelReq) { addToast(`Requer monstro Nv.${def.levelReq}.`, 'danger'); SFX.error(); return; }
       const m = gs.monster as any;
       // v0.16.2: Se já tem um amuleto equipado, devolve ao inventário e reverte bônus de HP max
       if (gs.monster.equippedItemId) {
