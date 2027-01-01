@@ -384,7 +384,7 @@ function simulateRound(bracket: TournamentBracket, round: number, participants: 
     const winnerP = participants[match.winner];
     if (winnerP && !winnerP.isPlayer) {
       const ratio = totalPoints > 0 ? Math.min(aPoints, bPoints) / Math.max(aPoints, bPoints) : 0.5;
-      const afterFight = Math.max(0.15, (winnerP.hpPct ?? 1) - (0.15 + ratio * 0.35 + rng() * 0.15));
+      const afterFight = Math.max(0.15, (winnerP.hpPct ?? 1) - (0.10 + ratio * 0.25 + rng() * 0.10));
       winnerP.hpPct = afterFight + (1 - afterFight) * 0.5;
     }
   }
