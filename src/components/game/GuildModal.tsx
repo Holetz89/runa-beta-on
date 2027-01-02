@@ -19,6 +19,7 @@
 import { useState, useEffect } from 'react';
 import type { InventoryState, Monster } from './types';
 import { GUILD_RANKS, MISSION_CATALOG, guildRecipesInCycle, ELEMENTAL_FRAGMENT_IDS, TOKEN_COSTS, PREY_CATALOG, type GuildMissionType } from './guild';
+import { buyTraining } from './guildLogic';
 import {
   getGuildRank,
   getRankProgress,
@@ -38,7 +39,7 @@ import {
   type MissionClaimResult, preyClues, PREY_CLUES } from './guildLogic';
 import { getItemDef } from './itemsData';
 import { RELIC_DEFS } from './dungeonLogic';
-import { formatGold, EL } from './data';
+import { formatGold, EL, TRAIN_TIERS } from './data';
 import { SFX } from './sound';
 
 // ===== v0.44.7: PADRÃO VISUAL DE BOTÕES DE COMPRA (referência: loja da cidade) =====
@@ -332,6 +333,27 @@ export function GuildModal(props: GuildModalProps) {
               onStartPrey={handleStartPrey}
             />
           )}
+          {tab === 'counter' && TRAIN_TIERS[(gs.trainingTier ?? 0) + 1] && (() => {
+            const t = TRAIN_TIERS[(gs.trainingTier ?? 0) + 1];
+            return (
+              <div className="rr-card p-3 mb-3">
+                <div className="text-sm font-bold" style={{ color: 'var(--rr-al)' }}><i className="fas fa-dumbbell mr-2"></i>Treino {t.name}</div>
+                <div className="text-xs mt-1" style={{ color: 'var(--rr-m)' }}>
+                  +{t.gain}~{t.gain + 1} por treino, {t.enCost} de energia, ouro ×{t.goldMult}. Liberação permanente.
+                </div>
+                <div className="text-xs" style={{ color: 'var(--rr-m)' }}>
+                  Requer rank {GUILD_RANKS.find((r) => r.id === t.rank)!.name} e monstro ativo Nv.{t.level}.
+                </div>
+                <button className="rr-btn rr-btn-sm mt-2 w-full" onClick={() => {
+                  const res = buyTraining(gs, monster?.level ?? 0);
+                  addToast(res.message, res.ok ? 'success' : 'danger');
+                  if (res.ok) { SFX.achievement(); onMutate(); setTick((v) => v + 1); } else SFX.error();
+                }}>
+                  Comprar: {formatGold(t.price)} ouro + {t.tokens} tokens
+                </button>
+              </div>
+            );
+          })()}
           {tab === 'counter' && (
             <CounterPanel
               guild={guild}

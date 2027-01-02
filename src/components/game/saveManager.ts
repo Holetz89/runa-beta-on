@@ -421,6 +421,8 @@ export function preloadSaveFields(gs: any, data: SaveSlotData, day: number): voi
   // v0.41.7: Favor do Deus esquecido (pedestal da masmorra)
   (gs as any).mortos = (data as any).mortos ?? [];
   gs.ebanoMark = (data as any).ebanoMark === true;
+  gs.trainingTier = (data as any).trainingTier ?? 0;
+  gs.trainingPick = (data as any).trainingPick ?? undefined;
   gs.pedestalFavor = (data as any).pedestalFavor != null ? (data as any).pedestalFavor : 0;
 }
 
@@ -509,6 +511,7 @@ export function serializeSaveData(gs: any, slotName: string): SaveSlotData {
     // v0.41.7: Favor do Deus esquecido (pedestal da masmorra).
     ...{ mortos: (gs as any).mortos ?? [] },
     ...{ ebanoMark: gs.ebanoMark === true },
+    ...{ trainingTier: gs.trainingTier ?? 0, trainingPick: gs.trainingPick },
     pedestalFavor: (gs as any).pedestalFavor ?? 0,
     savedAt: Date.now(),
     slotName,

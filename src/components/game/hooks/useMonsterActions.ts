@@ -25,7 +25,7 @@ import type { RanchEvent, EventEffectResult } from '../events';
 import type { GameSettings } from '../settings';
 import type { DeathModalData } from './useBattle';
 
-import { FOODS, TRAINS, formatGold, SUPPLEMENT_ENERGY } from '../data';
+import { FOODS, TRAINS, TRAIN_TIERS, activeTrainTier, formatGold, SUPPLEMENT_ENERGY } from '../data';
 import { makeFormKey } from '../monsterDraw';
 import {
   monsterAge,
@@ -503,7 +503,8 @@ export function useMonsterActions(params: UseMonsterActionsParams) {
   const trainMonster = useCallback(
     (idx: number) => {
       safe(() => {
-        const tr = TRAINS[idx];
+        const tier = TRAIN_TIERS[activeTrainTier(gsRef.current)];
+        const tr = { ...TRAINS[idx], gain: tier.gain, enCost: tier.enCost };
         const gs = gsRef.current;
         const m = gs.monster;
         if (!m) return;
@@ -515,7 +516,7 @@ export function useMonsterActions(params: UseMonsterActionsParams) {
         // Custo dinâmico: base + (stat atual / 10) * 15 — fica mais caro conforme o stat cresce.
         // Isso evita que treino de stats altos seja trivialmente barato.
         const currentStatVal = (m as any)[tr.stat] as number;
-        const dynamicCost = tr.cost + Math.floor(currentStatVal / 10) * 15;
+        const dynamicCost = Math.round((tr.cost + Math.floor(currentStatVal / 10) * 15) * tier.goldMult);
         if (gs.gold < dynamicCost) {
           addToast(`Sem ouro! (${formatGold(dynamicCost)})`, 'danger');
           SFX.error();

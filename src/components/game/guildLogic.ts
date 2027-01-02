@@ -12,6 +12,7 @@ import type { GuildState, GuildMissionType, RankId, ElementKey, Enemy } from './
 import {
   COUNTER_POTION_POOL, COUNTER_ELIXIR_POOL,
   getRankForPR,
+  GUILD_RANKS,
   getNextRank,
   buildMission,
   MISSION_COOLDOWN_DAYS,
@@ -26,6 +27,7 @@ import {
   createInitialGuildState,
 } from './guild';
 import { getWeekNumber } from './quests';
+import { TRAIN_TIERS } from './data';
 import { generateItemUid, getItemDef } from './itemsData';
 
 // ===== Result type padronizado =====
@@ -430,6 +432,24 @@ export function buyElementalFragment(gs: any, fragmentId: string, quantity: numb
     message: `+${quantity} ${frag.name} adicionado(s) ao inventário.`,
     toastType: 'success',
   };
+}
+
+// ===== Treinos avançados =====
+// Compra única: exige rank e um monstro ativo no nível pedido; depois vale para qualquer monstro.
+export function buyTraining(gs: any, monsterLevel: number): { ok: boolean; message: string } {
+  const g = getGuild(gs);
+  const next = (gs.trainingTier ?? 0) + 1;
+  const tier = TRAIN_TIERS[next];
+  if (!tier) return { ok: false, message: 'Você já tem todos os treinos.' };
+  const rankIdx = (id: string) => GUILD_RANKS.findIndex((r) => r.id === id);
+  if (rankIdx(getRankForPR(g.reputation).id) < rankIdx(tier.rank)) return { ok: false, message: `Requer rank ${GUILD_RANKS[rankIdx(tier.rank)].name}.` };
+  if (monsterLevel < tier.level) return { ok: false, message: `Requer monstro ativo Nv.${tier.level}.` };
+  if (gs.gold < tier.price || g.tokens < tier.tokens) return { ok: false, message: `Precisa de ${tier.price} ouro e ${tier.tokens} tokens.` };
+  gs.gold -= tier.price;
+  g.tokens -= tier.tokens;
+  gs.trainingTier = next;
+  gs.trainingPick = next;
+  return { ok: true, message: `Treino ${tier.name} liberado!` };
 }
 
 // ===== Aplicar bônus de rank (ouro/EXP) =====

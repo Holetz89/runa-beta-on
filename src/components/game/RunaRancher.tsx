@@ -65,7 +65,7 @@ import { getBiomeForRoute } from './combatBiomes';
 import StoryJournal from './runas/StoryJournal';
 import RevealFx from './runas/RevealFx';
 import { openChapters } from './runas/story';
-import { drawBattleScenery, drawContactShadow } from './runas/battleScenery';
+import { drawBattleScenery, drawContactShadow, variantScenery } from './runas/battleScenery';
 import { strikeOffset, type Strike } from './runas/battleMotion';
 import { type CombatEvent } from './combatEvents';
 import { getSeason } from './calendar';
@@ -1312,7 +1312,8 @@ export default function RunaRancher() {
       } else if (b.isColiseum || b.isPvP) {
         drawColiseumArena(ctx, w, h, t, gsRef.current.day, gsRef.current.weather);
       } else {
-        drawBattleScenery(ctx, w, h, b.scenery ?? gET(b.enemy), t);
+        b.sceneryAlt ??= Math.random() < 0.5; // sorteia a variante uma vez por batalha
+        drawBattleScenery(ctx, w, h, variantScenery(b.scenery ?? gET(b.enemy), b.sceneryAlt), t);
       }
       const enemyDraw: Monster = {
         name: b.enemy.name,
@@ -1533,6 +1534,7 @@ export default function RunaRancher() {
       if (frames.city) { cancelAnimationFrame(frames.city); frames.city = null; }
       gsRef.current.screen = id;
       if (id !== 'coliseum') gsRef.current.championTheme = false;
+      if (id !== 'dungeon' && id !== 'battle') gsRef.current.dungeonStreak = 0; // saiu da masmorra
       if (id !== 'fusion') gsRef.current.freezerSel = [];
       // inicializa quests diárias, semanais e mensais ao entrar no rancho
       if (id === 'ranch') {

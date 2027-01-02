@@ -7,7 +7,7 @@ import { maxEnergy } from '../loot';
 import { useState } from 'react';
 import type { GS } from '../ui';
 import type { Monster, ToastType } from '../types';
-import { EL, FOODS, TRAINS, formatGold } from '../data';
+import { EL, FOODS, TRAINS, TRAIN_TIERS, activeTrainTier, formatGold } from '../data';
 import { gE, gBE, gFN } from '../monsterDraw';
 import {
   monsterAge,
@@ -151,6 +151,7 @@ export default function RanchScreen({
   openJournal,
 }: RanchScreenProps) {
   const gs = gsRef.current;
+  const [, setTrainPick] = useState(0); // só para redesenhar ao trocar o nível do treino
   const m = gs.monster;
 
   return (
@@ -301,8 +302,20 @@ export default function RanchScreen({
               </button>
             </div>
           </div>
+          {(gs.trainingTier ?? 0) > 0 && (
+            <div className="flex gap-1 mb-2">
+              {TRAIN_TIERS.slice(0, (gs.trainingTier ?? 0) + 1).map((t, n) => (
+                <button key={t.name} className="rr-btn rr-btn-sm flex-1" style={{ padding: '5px 4px', fontSize: 11, opacity: activeTrainTier(gs) === n ? 1 : 0.45, borderColor: activeTrainTier(gs) === n ? 'var(--rr-al)' : undefined }}
+                  onClick={() => { gs.trainingPick = n; setTrainPick((v) => v + 1); }}>
+                  {t.name}
+                </button>
+              ))}
+            </div>
+          )}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            {TRAINS.map((tr, i) => {
+            {TRAINS.map((base, i) => {
+              const tier = TRAIN_TIERS[activeTrainTier(gs)];
+              const tr = { ...base, gain: tier.gain, enCost: tier.enCost };
               const mon = gs.monster;
               if (!mon) return null;
               const statAbbr: Record<string, string> = { attack: 'ATK', defense: 'DEF', speed: 'SPD', magic: 'MAG' };
@@ -312,7 +325,7 @@ export default function RanchScreen({
               const effectiveEnCost = tr.enCost + rainEnergySurcharge;
               // custo dinâmico espelha trainMonster: base + (stat atual / 10) * 15
               const currentStatVal = (mon as any)[tr.stat] as number;
-              const dynCost = tr.cost + Math.floor(currentStatVal / 10) * 15;
+              const dynCost = Math.round((tr.cost + Math.floor(currentStatVal / 10) * 15) * tier.goldMult);
               const canDo = gs.gold >= dynCost && mon.energy >= effectiveEnCost;
               const statCapKey = `max${tr.stat.charAt(0).toUpperCase()}${tr.stat.slice(1)}` as keyof typeof mon;
               const statCapped = mon[statCapKey] != null && currentStatVal >= (mon[statCapKey] as number);

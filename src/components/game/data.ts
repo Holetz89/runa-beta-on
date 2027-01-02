@@ -328,6 +328,19 @@ export const TRAINS: TrainDef[] = [
   { name: 'Arcano', icon: 'fa-wand-sparkles', stat: 'magic', gain: 3, cost: 10, enCost: 20 },
 ];
 
+// Níveis de treino: o básico é livre; os outros são comprados uma vez na guilda e valem para sempre.
+export const TRAIN_TIERS = [
+  { name: 'Básico', gain: 3, enCost: 20, goldMult: 1, level: 0, rank: 'recruta', price: 0, tokens: 0 },
+  { name: 'do Caçador', gain: 7, enCost: 30, goldMult: 2.5, level: 15, rank: 'cacador', price: 1500, tokens: 15 },
+  { name: 'da Elite', gain: 12, enCost: 40, goldMult: 5, level: 25, rank: 'elite', price: 5000, tokens: 40 },
+] as const;
+
+// Nível escolhido no menu (por padrão, o melhor já comprado).
+export function activeTrainTier(gs: { trainingTier?: number; trainingPick?: number }): number {
+  const owned = gs.trainingTier ?? 0;
+  return Math.min(gs.trainingPick ?? owned, owned);
+}
+
 export const EM: Record<ElementKey, string> = {
   ignis: 'volcanic',
   terra: 'desert',

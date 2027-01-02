@@ -718,6 +718,7 @@ export function generateEnemy(playerLevel: number, streak: number, routeMaxLevel
 
 // Custo de energia por ação de batalha (mais cansativo)
 export const BATTLE_START_ENERGY = 14;
+export const BATTLE_STREAK_ENERGY = 6; // batalhas seguidas e masmorra
 export const BATTLE_ACTION_ENERGY = 2; // por turno de ação
 // Task 2B: BATTLE_PER_WIN_ENERGY (bônus de +8 energia por vitória) removido.
 // Era dead code — declarado e importado em ui.tsx e RunaRancher.tsx, mas nunca

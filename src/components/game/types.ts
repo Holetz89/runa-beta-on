@@ -260,6 +260,7 @@ export interface BattleState {
   // — inimigos subsequentes tinham stats base, resultando em HP ~metade do esperado.
   difficultyMult?: number;
   routeName?: string; // Playtest log: nome da rota atual (para o log)
+  sceneryAlt?: boolean;
   scenery?: string; // cenário do bioma; sem ele, vale o elemento do inimigo
   isWildVisit?: boolean; // true se é combate de criatura visitante (sem streak, fundo do rancho)
   // Rastreamento de turnos para o battle-log: turnNumber incrementa a cada ação do jogador,
@@ -510,6 +511,9 @@ export interface SaveSlotData {
   // v0.41.7: Contador oculto de favor do Deus esquecido (pedestal da masmorra).
   pedestalFavor?: number;
   championTheme?: boolean; // runtime: mantém o tema da final até sair do coliseu
+  trainingTier?: number; // treino avançado comprado (0 = só o básico)
+  trainingPick?: number; // nível escolhido no menu
+  dungeonStreak?: number; // runtime: vitórias seguidas nesta visita à masmorra
   ebanoMark?: boolean; // visco do altar: a próxima invocação nasce Ébano
 }
 

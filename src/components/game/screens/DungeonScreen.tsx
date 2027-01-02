@@ -32,7 +32,7 @@ import type { TrapAction } from '../types';
 import { getItemDef } from '../itemsData';
 import { SFX } from '../sound';
 import { formatGold } from '../data';
-import { BATTLE_START_ENERGY } from '../gameLogic';
+import { BATTLE_STREAK_ENERGY } from '../gameLogic';
 import { DUNGEON_MOVE_ENERGY_COST } from '../dungeonConfig';
 import { InventoryModal } from '../InventoryModal';
 
@@ -327,7 +327,7 @@ export default function DungeonScreen({
     const mon = gsRef.current.monster;
     if (!d || !mon) return;
     const fight = !room.cleared && (!!room.repopulated || ((room.content === 'monster' || room.content === 'boss') && !!room.monster));
-    const need = DUNGEON_MOVE_ENERGY_COST + (fight ? BATTLE_START_ENERGY : 0);
+    const need = DUNGEON_MOVE_ENERGY_COST + (fight ? BATTLE_STREAK_ENERGY : 0);
     if (mon.energy < need) {
       addToast(`Energia insuficiente (precisa ${need}). Saia e descanse.`, 'danger');
       SFX.error();

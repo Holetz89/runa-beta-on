@@ -207,7 +207,7 @@ export const GUILD_RANKS: RankDef[] = [
     icon: 'fa-shield',
     emoji: '🥈',
     goldBonusPct: 0.05,
-    expBonusPct: 0,
+    expBonusPct: 0.05,
     weeklyTokens: 1,
     counterAmuletPool: [
       'guild_amulet_aprendiz_atk',    // +7 ATK
@@ -226,8 +226,8 @@ export const GUILD_RANKS: RankDef[] = [
     color: '#27ae60', // verde
     icon: 'fa-crosshairs',
     emoji: '🎯',
-    goldBonusPct: 0,
-    expBonusPct: 0.05,
+    goldBonusPct: 0.08,
+    expBonusPct: 0.08,
     weeklyTokens: 2,
     counterAmuletPool: [
       'guild_amulet_cacador_atk',    // +10 ATK
@@ -247,8 +247,8 @@ export const GUILD_RANKS: RankDef[] = [
     color: '#2980b9', // azul
     icon: 'fa-medal',
     emoji: '🔵',
-    goldBonusPct: 0.10,
-    expBonusPct: 0,
+    goldBonusPct: 0.1,
+    expBonusPct: 0.1,
     weeklyTokens: 3,
     counterAmuletPool: [
       'guild_amulet_veterano_atk',    // +15 ATK
@@ -268,8 +268,8 @@ export const GUILD_RANKS: RankDef[] = [
     color: '#8e44ad', // roxo
     icon: 'fa-crown',
     emoji: '🟣',
-    goldBonusPct: 0,
-    expBonusPct: 0.10,
+    goldBonusPct: 0.13,
+    expBonusPct: 0.13,
     weeklyTokens: 5,
     counterAmuletPool: [
       'guild_amulet_elite_atk',    // +20 ATK +5 SPD

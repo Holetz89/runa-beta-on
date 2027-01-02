@@ -37,6 +37,7 @@ import {
   getEffMagic,
   getEffSpeed,
   BATTLE_START_ENERGY,
+  BATTLE_STREAK_ENERGY,
   BATTLE_ACTION_ENERGY,
 } from '../gameLogic';
 import { getElementMultiplier, getElementRelation, getSkillElementMultiplier, getUnstableElementMultiplier } from '../elementTypes';
@@ -581,11 +582,12 @@ export function useBattle(params: UseBattleParams) {
       if (!d) { addToast('Nenhuma masmorra ativa!', 'danger'); return; }
       const enemy = getRoomEnemy(d, d.currentRoomId);
       if (!enemy) { addToast('Nenhum inimigo nesta sala.', 'info'); return; }
-      // Mesmo custo de uma batalha de rota (a sala já exigiu a energia ao entrar).
-      m.energy = Math.max(0, m.energy - BATTLE_START_ENERGY);
+      // Custo de batalha em sequência (a sala já exigiu a energia ao entrar).
+      m.energy = Math.max(0, m.energy - BATTLE_STREAK_ENERGY);
       // v0.41.3: player DEVE ser { monster, hp, maxHp, ... } — BattleScreen acessa
       //   b.player.monster.name. Antes era `player: m` (monstro direto) → crash.
       const b = {
+        scenery: d.dark ? 'dungeon_dark' : 'dungeon',
         player: { monster: m, hp: m.hp, maxHp: m.maxHp, happiness: m.happiness, energy: m.energy },
         enemy: { ...enemy, hp: enemy.maxHp, defending: false },
         turn: 'player' as const,
@@ -593,7 +595,7 @@ export function useBattle(params: UseBattleParams) {
         done: false,
         won: false,
         animTime: 0,
-        streak: 0,
+        streak: gs.dungeonStreak ?? 0,
         playerDied: false,
         isBoss: !!(enemy as any).isBossMonster,
         routeMaxLevel: d.level + 3,
@@ -1348,14 +1350,19 @@ export function useBattle(params: UseBattleParams) {
       const isBossRoom = d.currentRoomId === d.bossRoomId;
       // Recompensas: base + nível da masmorra; boss ×3.
       const darkMult = d.dark ? DARK_REWARD_MULT : 1;
-      const dGold = Math.floor((8 + d.level * 4 + Math.random() * 8) * (isBossRoom ? 3 : 1) * darkMult);
-      const dExp = Math.floor((15 + d.level * 6 + Math.random() * 8) * (isBossRoom ? 3 : 1) * darkMult);
+      // Sequência da visita (mesma curva das rotas) e bônus de rank da guilda.
+      const dBonus = applyRankBonus(gs,
+        Math.floor((8 + d.level * 4 + Math.random() * 8) * (isBossRoom ? 3 : 1) * darkMult * streakMult),
+        Math.floor((15 + d.level * 6 + Math.random() * 8) * (isBossRoom ? 3 : 1) * darkMult * streakMult));
+      const dGold = dBonus.gold;
+      const dExp = dBonus.exp;
+      gs.dungeonStreak = (b.streak || 0) + 1;
       gs.gold += dGold;
       m.exp += dExp;
       gs.wins++;
       gs.totalWins++;
       recordBattle(b, 'win', dGold, dExp);
-      addBattleLog(`Vitória na masmorra! +${dGold} ouro, +${dExp} EXP.${isBossRoom ? ' BOSS DERROTADO!' : ''}`, isBossRoom ? '#ffd700' : '#2ecc71');
+      addBattleLog(`Vitória na masmorra! +${dGold} ouro, +${dExp} EXP. (Sequência ${gs.dungeonStreak})${isBossRoom ? ' BOSS DERROTADO!' : ''}`, isBossRoom ? '#ffd700' : '#2ecc71');
       // Limpa a sala atual e revela o nível da masmorra (primeiro combate).
       clearCurrentRoom(d);
       // Drops do boss: chance de catalisador + ouro extra.
