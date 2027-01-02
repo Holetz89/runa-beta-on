@@ -18,6 +18,10 @@ export const DUNGEON_MIN_STREAK = 3;
 // Validade da masmorra, em dias corridos (colapsa após esse prazo).
 export const DUNGEON_DURATION_DAYS = 30;
 
+// ===== CAMINHADA =====
+// Energia gasta ao mudar de sala. Cada combate custa o mesmo que nas rotas.
+export const DUNGEON_MOVE_ENERGY_COST = 2;
+
 // ===== BUSCA (dentro da masmorra) =====
 // Energia gasta por busca.
 export const DUNGEON_SEARCH_ENERGY_COST = 8;

@@ -581,6 +581,8 @@ export function useBattle(params: UseBattleParams) {
       if (!d) { addToast('Nenhuma masmorra ativa!', 'danger'); return; }
       const enemy = getRoomEnemy(d, d.currentRoomId);
       if (!enemy) { addToast('Nenhum inimigo nesta sala.', 'info'); return; }
+      // Mesmo custo de uma batalha de rota (a sala já exigiu a energia ao entrar).
+      m.energy = Math.max(0, m.energy - BATTLE_START_ENERGY);
       // v0.41.3: player DEVE ser { monster, hp, maxHp, ... } — BattleScreen acessa
       //   b.player.monster.name. Antes era `player: m` (monstro direto) → crash.
       const b = {

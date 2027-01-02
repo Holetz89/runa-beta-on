@@ -32,6 +32,8 @@ import type { TrapAction } from '../types';
 import { getItemDef } from '../itemsData';
 import { SFX } from '../sound';
 import { formatGold } from '../data';
+import { BATTLE_START_ENERGY } from '../gameLogic';
+import { DUNGEON_MOVE_ENERGY_COST } from '../dungeonConfig';
 import { InventoryModal } from '../InventoryModal';
 
 interface DungeonScreenProps {
@@ -320,6 +322,24 @@ export default function DungeonScreen({
     }
   }, [d, addToast, onMutate, startDungeonBattle]);
 
+  // Andar custa energia; entrar numa sala com inimigo exige também o custo do combate.
+  const walkTo = useCallback((room: DungeonRoom) => {
+    const mon = gsRef.current.monster;
+    if (!d || !mon) return;
+    const fight = !room.cleared && (!!room.repopulated || ((room.content === 'monster' || room.content === 'boss') && !!room.monster));
+    const need = DUNGEON_MOVE_ENERGY_COST + (fight ? BATTLE_START_ENERGY : 0);
+    if (mon.energy < need) {
+      addToast(`Energia insuficiente (precisa ${need}). Saia e descanse.`, 'danger');
+      SFX.error();
+      return;
+    }
+    const moved = moveToRoom(d, room.id);
+    if (!moved) return;
+    mon.energy -= DUNGEON_MOVE_ENERGY_COST;
+    SFX.click();
+    onEnterRoom(moved);
+  }, [d, addToast, onEnterRoom, gsRef]);
+
   // v0.41.4: tryEnterRoom — intercepta salas com monstro/bloqueio e abre o modal
   //   "Lutar ou Recuar" em vez de entrar direto. Salas sem monstro (tesouro, vazia,
   //   relíquia) entram normalmente.
@@ -339,9 +359,8 @@ export default function DungeonScreen({
       return;
     }
     // Sem monstro: entra direto.
-    const moved = moveToRoom(d, room.id);
-    if (moved) { SFX.click(); onEnterRoom(moved); }
-  }, [d, addToast, onEnterRoom, onMutate]);
+    walkTo(room);
+  }, [d, addToast, walkTo, onMutate]);
 
   // ===== Click em sala (mover se adjacente) =====
   const handleCanvasClick = useCallback((e: React.MouseEvent<HTMLCanvasElement>) => {
@@ -680,11 +699,7 @@ export default function DungeonScreen({
         const isMystery = !!r.repopulated; // "?" — não revela que é monstro
         const handleFight = () => {
           setPendingMonsterRoom(null);
-          const moved = moveToRoom(d, r.id);
-          if (moved) {
-            SFX.click();
-            onEnterRoom(moved); // onEnterRoom limpa repopulated + inicia combate
-          }
+          walkTo(r); // onEnterRoom limpa repopulated + inicia combate
         };
         const handleRetreat = () => {
           setPendingMonsterRoom(null);
